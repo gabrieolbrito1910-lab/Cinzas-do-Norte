@@ -1,0 +1,35 @@
+extends SceneTree
+## Mede o custo por quadro do jogo: godot -s res://tests/desempenho.gd
+## Mostra o tempo de processo, de física e quantos desenhos são enviados por quadro.
+
+var main: Node
+
+
+func _initialize() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	_rodar.call_deferred()
+
+
+func _rodar() -> void:
+	for i in 30:
+		await process_frame
+	var p = main.player
+	p.entrada = Vector2(0.3, -1).normalized()
+	var soma_proc := 0.0
+	var soma_fis := 0.0
+	var soma_draw := 0.0
+	var soma_obj := 0.0
+	var quadros := 240
+	var inicio := Time.get_ticks_usec()
+	for i in quadros:
+		await process_frame
+		soma_proc += Performance.get_monitor(Performance.TIME_PROCESS)
+		soma_fis += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		soma_draw += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		soma_obj += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+	var total_ms := (Time.get_ticks_usec() - inicio) / 1000.0 / quadros
+	print("DESEMPENHO quadro=%.2f ms  processo=%.2f ms  fisica=%.2f ms  draw_calls=%d  primitivas=%d" % [
+		total_ms, soma_proc / quadros * 1000.0, soma_fis / quadros * 1000.0, int(soma_draw / quadros), int(soma_obj / quadros)])
+	quit()

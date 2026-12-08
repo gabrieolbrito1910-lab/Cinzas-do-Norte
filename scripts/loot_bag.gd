@@ -26,7 +26,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	tempo += delta
-	queue_redraw()
+	if global_position.distance_squared_to(main.player.global_position) < 700.0 * 700.0:
+		queue_redraw()
 
 
 func _draw() -> void:

@@ -21,6 +21,7 @@ var painel_mochila: PanelContainer
 var lista_itens: VBoxContainer
 var rotulo_equip: Label
 var grade_slots: GridContainer
+var texto_usar := "USAR"
 
 
 func _ready() -> void:
@@ -36,7 +37,7 @@ func _layout() -> void:
 		{"id": "atacar", "texto": _texto_ataque(), "centro": Vector2(t.x - 135, t.y - 135), "raio": 72.0, "cor": Color(0.85, 0.35, 0.25)},
 		{"id": "esquivar", "texto": "ROLAR", "centro": Vector2(t.x - 285, t.y - 85), "raio": 48.0, "cor": Color(0.35, 0.6, 0.85)},
 		{"id": "magia", "texto": "FOGO", "centro": Vector2(t.x - 105, t.y - 285), "raio": 44.0, "cor": Color(0.95, 0.55, 0.2)},
-		{"id": "usar", "texto": _texto_usar(), "centro": Vector2(t.x - 250, t.y - 235), "raio": 42.0, "cor": Color(0.75, 0.75, 0.7)},
+		{"id": "usar", "texto": texto_usar, "centro": Vector2(t.x - 250, t.y - 235), "raio": 42.0, "cor": Color(0.75, 0.75, 0.7)},
 		{"id": "comer", "texto": "COMER", "centro": Vector2(t.x - 410, t.y - 70), "raio": 34.0, "cor": Color(0.85, 0.55, 0.3)},
 		{"id": "pocao", "texto": "POÇÃO", "centro": Vector2(t.x - 400, t.y - 165), "raio": 34.0, "cor": Color(0.85, 0.25, 0.3)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
@@ -89,6 +90,7 @@ func _process(delta: float) -> void:
 	elif not painel_mochila.visible:
 		if toques.values().has("atacar"):
 			main.player.atacar()
+	texto_usar = _texto_usar()
 	_layout()
 	queue_redraw()
 
@@ -381,6 +383,8 @@ func _draw() -> void:
 	draw_rect(Rect2(px, 64, 250, 8), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(px, 64, 250 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 8), Color(1, 0.8, 0.3))
 	draw_string(fonte, Vector2(px, 92), "XP %d / %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.85, 0.8))
+	# contador de FPS (para medir no celular)
+	draw_string(fonte, Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
 	# chefe
 	var chefe: Node2D = main.chefe_em_combate()
 	if chefe:
@@ -397,7 +401,7 @@ func _draw() -> void:
 		_texto_centro(Vector2(size.x / 2.0, y), m[0], 20, cor, size.x - 200)
 		y += 28
 	# dica de interação
-	var dica := _texto_usar()
+	var dica := texto_usar
 	if dica != "USAR" and not morte_ativa:
 		_texto_centro(Vector2(size.x / 2.0, size.y * 0.62), "Toque em %s" % dica, 20, Color(1, 0.9, 0.6))
 	# joystick

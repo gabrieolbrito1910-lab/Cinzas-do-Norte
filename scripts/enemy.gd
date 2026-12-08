@@ -4,6 +4,8 @@ extends CharacterBody2D
 const Visual = preload("res://scripts/visual.gd")
 
 const DISTANCIA_MAX_CASA := 950.0
+const DISTANCIA_ACORDAR := 1100.0
+const DISTANCIA_DESENHO := 800.0
 
 var main: Node
 var tipo := "lobo"
@@ -66,6 +68,14 @@ func _physics_process(delta: float) -> void:
 	var jogador: Node2D = main.player
 	var ate_jogador: Vector2 = jogador.global_position - global_position
 	var dist := ate_jogador.length()
+	# longe do jogador e sem nada para fazer: dorme (não anda, não calcula física, não desenha)
+	if dist > DISTANCIA_ACORDAR and (estado == "parado" or not jogador_vivo_rapido(jogador)):
+		if visible:
+			visible = false
+		return
+	var na_tela := dist < DISTANCIA_DESENHO
+	if visible != na_tela:
+		visible = na_tela
 	var jogador_vivo: bool = jogador.estado != "morto"
 	var vel: float = def["vel"] * (1.25 if furioso else 1.0)
 	cd -= delta
@@ -120,7 +130,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	tempo += delta
 	passo += get_real_velocity().length() * delta * 0.12
-	queue_redraw()
+	if na_tela:
+		queue_redraw()
+
+
+func jogador_vivo_rapido(jogador: Node2D) -> bool:
+	return jogador.estado != "morto"
 
 
 func _iniciar_ataque(ate_jogador: Vector2) -> void:

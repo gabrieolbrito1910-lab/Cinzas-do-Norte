@@ -105,7 +105,7 @@ func gerar(semente: int) -> void:
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
 	_criar_bordas()
-	queue_redraw()
+	_montar_desenho()
 
 
 func _criar_colisor(pos: Vector2, raio: float) -> void:
@@ -139,39 +139,79 @@ func _criar_bordas() -> void:
 		add_child(corpo)
 
 
-func _draw() -> void:
+const TAM_PEDACO := 750.0
+
+## O chão vira uma textura pequena (1 pixel por célula) esticada: 1 desenho só.
+## Árvores, rochas e lagos ficam em pedaços de 750x750, e o Godot pula
+## os pedaços que estão fora da tela.
+func _montar_desenho() -> void:
+	var imagem := Image.create(colunas, linhas, false, Image.FORMAT_RGBA8)
 	var cor_agua := Color(0.16, 0.27, 0.34)
-	var cor_agua_borda := Color(0.24, 0.38, 0.46)
 	for y in linhas:
 		for x in colunas:
 			var i := y * colunas + x
-			var r := Rect2(x * CELULA, y * CELULA, CELULA + 1, CELULA + 1)
-			if agua[i] == 1:
-				draw_rect(r, cor_agua)
-			else:
-				draw_rect(r, cores[i])
-	# reflexos simples nos lagos
+			imagem.set_pixel(x, y, cor_agua if agua[i] == 1 else cores[i])
+	var chao := Sprite2D.new()
+	chao.name = "Chao"
+	chao.texture = ImageTexture.create_from_image(imagem)
+	chao.centered = false
+	chao.scale = Vector2(CELULA, CELULA)
+	chao.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	chao.z_index = -2
+	add_child(chao)
+
+	var grupos := {}
+	for arvore in arvores:
+		_no_pedaco(grupos, arvore[0], ["arvore", arvore])
+	for rocha in rochas:
+		_no_pedaco(grupos, rocha[0], ["rocha", rocha])
 	for y in linhas:
 		for x in colunas:
 			if agua[y * colunas + x] == 1 and (x * 7 + y * 13) % 5 == 0:
 				var p := Vector2(x * CELULA + 20, y * CELULA + 40)
-				draw_line(p, p + Vector2(28, 0), cor_agua_borda, 2.0)
-	# arena do chefe
-	draw_circle(arena_chefe, 470.0, Color(0.3, 0.12, 0.1, 0.35))
-	draw_arc(arena_chefe, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true)
-	# rochas
-	for rocha in rochas:
-		var p: Vector2 = rocha[0]
-		var r: float = rocha[1]
-		draw_circle(p + Vector2(4, 5), r, Color(0, 0, 0, 0.25))
-		draw_circle(p, r, Color(0.42, 0.42, 0.45))
-		draw_circle(p + Vector2(-r * 0.25, -r * 0.25), r * 0.45, Color(0.5, 0.5, 0.53))
-	# árvores: verdes no sul, secas e cinzas no norte
-	for arvore in arvores:
-		var p: Vector2 = arvore[0]
-		var r: float = arvore[1]
-		var z: float = arvore[2]
-		var copa := Color(0.12, 0.27, 0.16).lerp(Color(0.3, 0.3, 0.32), smoothstep(0.4, 0.75, z))
-		draw_circle(p + Vector2(6, 8), r, Color(0, 0, 0, 0.3))
-		draw_circle(p, r, copa)
-		draw_circle(p + Vector2(-r * 0.3, -r * 0.3), r * 0.5, copa.lightened(0.12))
+				_no_pedaco(grupos, p, ["reflexo", p])
+	for chave in grupos.keys():
+		var pedaco := Node2D.new()
+		pedaco.z_index = -1
+		add_child(pedaco)
+		pedaco.draw.connect(_desenhar_pedaco.bind(pedaco, grupos[chave]))
+		pedaco.queue_redraw()
+	var arena := Node2D.new()
+	arena.z_index = -1
+	add_child(arena)
+	arena.draw.connect(func():
+		arena.draw_circle(arena_chefe, 470.0, Color(0.3, 0.12, 0.1, 0.35))
+		arena.draw_arc(arena_chefe, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true))
+	arena.queue_redraw()
+
+
+func _no_pedaco(grupos: Dictionary, pos: Vector2, coisa: Array) -> void:
+	var chave := Vector2i(int(pos.x / TAM_PEDACO), int(pos.y / TAM_PEDACO))
+	if not grupos.has(chave):
+		grupos[chave] = []
+	grupos[chave].append(coisa)
+
+
+func _desenhar_pedaco(no: Node2D, coisas: Array) -> void:
+	var cor_reflexo := Color(0.24, 0.38, 0.46)
+	# reflexos e rochas primeiro, árvores por cima
+	for coisa in coisas:
+		match String(coisa[0]):
+			"reflexo":
+				var p: Vector2 = coisa[1]
+				no.draw_line(p, p + Vector2(28, 0), cor_reflexo, 2.0)
+			"rocha":
+				var p: Vector2 = coisa[1][0]
+				var r: float = coisa[1][1]
+				no.draw_circle(p + Vector2(4, 5), r, Color(0, 0, 0, 0.25))
+				no.draw_circle(p, r, Color(0.42, 0.42, 0.45))
+				no.draw_circle(p + Vector2(-r * 0.25, -r * 0.25), r * 0.45, Color(0.5, 0.5, 0.53))
+	for coisa in coisas:
+		if String(coisa[0]) == "arvore":
+			var p: Vector2 = coisa[1][0]
+			var r: float = coisa[1][1]
+			var z: float = coisa[1][2]
+			var copa := Color(0.12, 0.27, 0.16).lerp(Color(0.3, 0.3, 0.32), smoothstep(0.4, 0.75, z))
+			no.draw_circle(p + Vector2(6, 8), r, Color(0, 0, 0, 0.3))
+			no.draw_circle(p, r, copa)
+			no.draw_circle(p + Vector2(-r * 0.3, -r * 0.3), r * 0.5, copa.lightened(0.12))
