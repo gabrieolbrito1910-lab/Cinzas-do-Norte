@@ -1,0 +1,57 @@
+# Cinzas do Norte
+
+RPG de sobrevivência em mundo aberto para Android, feito em Godot 4.7.
+Mistura o mapa aberto e a morte punitiva do Tibia com o combate de esquiva e stamina do Elden Ring.
+Visual minimalista: tudo é desenhado com formas, sem sprites.
+
+## Baixar no celular
+
+Cada envio para `main` gera um APK novo. O link fixo fica em
+**Releases → Build de teste → cinzas-do-norte.apk**.
+O APK é sempre assinado com a mesma chave de debug (`android/debug.keystore`),
+então a versão nova instala por cima da antiga sem apagar o save.
+
+## Controles
+
+| Celular | PC (teste) | Ação |
+|---|---|---|
+| Joystick (metade esquerda) | WASD / setas | Andar |
+| ATACAR (segurar repete) | J | Golpe em arco, gasta fôlego |
+| ROLAR | Espaço / K | Esquiva com invencibilidade |
+| FOGO | L | Bola de fogo, gasta mana |
+| USAR | E | Descansar na fogueira, colher, beber água |
+| COMER / POÇÃO | F / Q | Comer a melhor comida / beber poção |
+| MOCHILA | I / Tab | Itens e equipamento (pausa o jogo) |
+
+## Regras do protótipo
+
+- **Mundo**: 6000×6000, sul verde e seguro, norte cinza e perigoso. Chefe no extremo norte.
+- **Inimigos**: lobo, esqueleto, espectro, troll e o Guardião das Cinzas. Todo golpe tem aviso vermelho: role para escapar.
+- **Fogueiras**: recuperam tudo, salvam o jogo, viram o ponto de renascer e fazem os inimigos voltarem.
+- **Sobrevivência**: fome e sede caem com o tempo; em zero, você perde vida. Frutas, carne e lagos.
+- **Morte**: perde 10% da XP (pode cair de nível), a mochila inteira e 10% de chance de perder cada item equipado.
+- **XP**: fórmula do Tibia (nível 2 = 100, nível 5 = 800).
+
+Valores de balanceamento ficam em `scripts/data.gd`.
+
+## Estrutura
+
+```
+scenes/main.tscn        cena inicial
+scripts/main.gd         monta o jogo, morte, fogueiras, save
+scripts/world.gd        mapa procedural
+scripts/player.gd       jogador
+scripts/enemy.gd        IA dos inimigos
+scripts/hud.gd          toque, botões, barras, mochila
+scripts/data.gd         itens, inimigos, XP
+tests/teste_jogo.gd     teste automático (roda no GitHub Actions)
+tests/captura.gd        tira prints do jogo
+```
+
+## Rodar no PC
+
+Abra a pasta no Godot 4.7 e aperte F5. Teste automático:
+
+```
+godot --headless -s res://tests/teste_jogo.gd
+```
