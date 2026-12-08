@@ -1,9 +1,12 @@
 extends Node2D
 ## Saco de loot deixado por um inimigo. É pego ao passar por cima.
 
+const Visual = preload("res://scripts/visual.gd")
+
 var main: Node
 var itens := {}
 var vida_util := 150.0
+var tempo := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -21,14 +24,21 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+func _process(delta: float) -> void:
+	tempo += delta
+	queue_redraw()
+
+
 func _draw() -> void:
 	draw_circle(Vector2(2, 4), 9, Color(0, 0, 0, 0.3))
 	draw_rect(Rect2(-8, -7, 16, 14), Color(0.45, 0.32, 0.18))
 	draw_rect(Rect2(-8, -7, 16, 4), Color(0.6, 0.45, 0.25))
-	var raro := false
+	# mostra o melhor item flutuando em cima do saco
+	var destaque := ""
 	for id in itens.keys():
-		var tipo: String = Data.ITENS[id]["tipo"]
-		if tipo == "arma" or tipo == "armadura":
-			raro = true
-	if raro:
-		draw_arc(Vector2.ZERO, 14, 0, TAU, 24, Color(1, 0.8, 0.3, 0.9), 2.0, true)
+		if Data.equipavel(id):
+			destaque = id
+	if destaque != "":
+		var y := -24.0 + sin(tempo * 3.0) * 3.0
+		draw_circle(Vector2(0, y), 15, Color(1, 0.8, 0.3, 0.18))
+		Visual.icone(self, destaque, Vector2(0, y), 24.0, tempo)

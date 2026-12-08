@@ -2,6 +2,8 @@ extends Control
 ## Interface de toque: joystick flutuante (esquerda), botões de ação (direita),
 ## barras, mensagens, mochila e tela de morte. Aceita vários dedos ao mesmo tempo.
 
+const IconItem = preload("res://scripts/icon_item.gd")
+
 const RAIO_JOYSTICK := 75.0
 
 var main: Node
@@ -18,6 +20,7 @@ var t_morte := 0.0
 var painel_mochila: PanelContainer
 var lista_itens: VBoxContainer
 var rotulo_equip: Label
+var grade_slots: GridContainer
 
 
 func _ready() -> void:
@@ -30,7 +33,7 @@ func _ready() -> void:
 func _layout() -> void:
 	var t := size
 	botoes = [
-		{"id": "atacar", "texto": "ATACAR", "centro": Vector2(t.x - 135, t.y - 135), "raio": 72.0, "cor": Color(0.85, 0.35, 0.25)},
+		{"id": "atacar", "texto": _texto_ataque(), "centro": Vector2(t.x - 135, t.y - 135), "raio": 72.0, "cor": Color(0.85, 0.35, 0.25)},
 		{"id": "esquivar", "texto": "ROLAR", "centro": Vector2(t.x - 285, t.y - 85), "raio": 48.0, "cor": Color(0.35, 0.6, 0.85)},
 		{"id": "magia", "texto": "FOGO", "centro": Vector2(t.x - 105, t.y - 285), "raio": 44.0, "cor": Color(0.95, 0.55, 0.2)},
 		{"id": "usar", "texto": _texto_usar(), "centro": Vector2(t.x - 250, t.y - 235), "raio": 42.0, "cor": Color(0.75, 0.75, 0.7)},
@@ -38,6 +41,17 @@ func _layout() -> void:
 		{"id": "pocao", "texto": "POÇÃO", "centro": Vector2(t.x - 400, t.y - 165), "raio": 34.0, "cor": Color(0.85, 0.25, 0.3)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 	]
+
+
+func _texto_ataque() -> String:
+	if main == null or main.player == null:
+		return "ATACAR"
+	match String(main.player.classe_arma()):
+		"arco":
+			return "ATIRAR"
+		"cajado":
+			return "ORBE"
+	return "ATACAR"
 
 
 func _texto_usar() -> String:
@@ -172,39 +186,65 @@ func _criar_mochila() -> void:
 	painel_mochila.visible = false
 	painel_mochila.process_mode = Node.PROCESS_MODE_ALWAYS
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.1, 0.1, 0.12, 0.96)
+	estilo.bg_color = Color(0.1, 0.1, 0.12, 0.97)
 	estilo.border_color = Color(0.55, 0.4, 0.25)
 	estilo.set_border_width_all(3)
 	estilo.set_corner_radius_all(12)
-	estilo.set_content_margin_all(18)
+	estilo.set_content_margin_all(16)
 	painel_mochila.add_theme_stylebox_override("panel", estilo)
 	add_child(painel_mochila)
 
-	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 10)
-	painel_mochila.add_child(coluna)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 18)
+	painel_mochila.add_child(linha)
+
+	# coluna da esquerda: boneco e slots de equipamento
+	var esquerda := VBoxContainer.new()
+	esquerda.add_theme_constant_override("separation", 8)
+	linha.add_child(esquerda)
 	var titulo := Label.new()
-	titulo.text = "MOCHILA"
-	titulo.add_theme_font_size_override("font_size", 30)
+	titulo.text = "EQUIPAMENTO"
+	titulo.add_theme_font_size_override("font_size", 22)
 	titulo.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
-	coluna.add_child(titulo)
+	esquerda.add_child(titulo)
+	grade_slots = GridContainer.new()
+	grade_slots.columns = 3
+	grade_slots.add_theme_constant_override("h_separation", 6)
+	grade_slots.add_theme_constant_override("v_separation", 6)
+	esquerda.add_child(grade_slots)
 	rotulo_equip = Label.new()
-	rotulo_equip.add_theme_font_size_override("font_size", 20)
-	coluna.add_child(rotulo_equip)
+	rotulo_equip.add_theme_font_size_override("font_size", 17)
+	esquerda.add_child(rotulo_equip)
+	var dica := Label.new()
+	dica.text = "Toque num slot para guardar."
+	dica.add_theme_font_size_override("font_size", 14)
+	dica.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
+	esquerda.add_child(dica)
+
+	# coluna da direita: itens da mochila
+	var direita := VBoxContainer.new()
+	direita.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	direita.add_theme_constant_override("separation", 8)
+	linha.add_child(direita)
+	var titulo2 := Label.new()
+	titulo2.text = "MOCHILA"
+	titulo2.add_theme_font_size_override("font_size", 22)
+	titulo2.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
+	direita.add_child(titulo2)
 	var rolagem := ScrollContainer.new()
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	coluna.add_child(rolagem)
+	direita.add_child(rolagem)
 	lista_itens = VBoxContainer.new()
 	lista_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista_itens.add_theme_constant_override("separation", 8)
+	lista_itens.add_theme_constant_override("separation", 6)
 	rolagem.add_child(lista_itens)
 	var fechar := Button.new()
 	fechar.text = "Fechar"
-	fechar.custom_minimum_size = Vector2(0, 64)
-	fechar.add_theme_font_size_override("font_size", 24)
+	fechar.custom_minimum_size = Vector2(0, 58)
+	fechar.add_theme_font_size_override("font_size", 22)
 	fechar.pressed.connect(alternar_mochila)
-	coluna.add_child(fechar)
+	direita.add_child(fechar)
 
 
 func alternar_mochila() -> void:
@@ -214,8 +254,8 @@ func alternar_mochila() -> void:
 	dedo_joystick = -1
 	main.player.entrada = Vector2.ZERO
 	if painel_mochila.visible:
-		var largura := minf(720.0, size.x - 80.0)
-		var altura := size.y - 60.0
+		var largura := minf(1000.0, size.x - 60.0)
+		var altura := size.y - 40.0
 		painel_mochila.size = Vector2(largura, altura)
 		painel_mochila.position = (size - painel_mochila.size) / 2.0
 		_atualizar_mochila()
@@ -223,18 +263,41 @@ func alternar_mochila() -> void:
 
 func _atualizar_mochila() -> void:
 	var p: Node = main.player
-	var nome_armadura := "nenhuma" if p.armadura == "" else Data.nome_item(p.armadura)
-	rotulo_equip.text = "Arma: %s (+%d)   ·   Armadura: %s (%d)" % [Data.nome_item(p.arma), p.dano_arma(), nome_armadura, p.defesa()]
+	rotulo_equip.text = "Ataque %d   Defesa %d\nMagia %d   Velocidade +%d%%" % [6 + p.nivel + p.dano_arma(), p.defesa(), p.poder_magico(), int(round(p.bonus_velocidade() * 100))]
+	# slots: elmo em cima, capa / armadura / arma no meio, escudo / calça / botas embaixo
+	for filho in grade_slots.get_children():
+		filho.queue_free()
+	for slot in ["capa", "elmo", "escudo", "arma", "armadura", "calca", "", "botas", ""]:
+		if slot == "":
+			var vazio := Control.new()
+			vazio.custom_minimum_size = Vector2(84, 84)
+			grade_slots.add_child(vazio)
+			continue
+		var botao := Button.new()
+		botao.custom_minimum_size = Vector2(84, 84)
+		botao.flat = true
+		var icone := IconItem.new()
+		icone.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var id: String = p.equip.get(slot, "")
+		icone.id = "" if id == "punhos" else id
+		icone.rotulo_vazio = Data.NOME_SLOT[slot]
+		botao.add_child(icone)
+		var s: String = slot
+		botao.pressed.connect(func():
+			p.desequipar(s)
+			_atualizar_mochila())
+		grade_slots.add_child(botao)
+
 	for filho in lista_itens.get_children():
 		filho.queue_free()
 	if p.mochila.is_empty():
 		var vazio := Label.new()
 		vazio.text = "Vazia. Cace monstros e colha frutas."
-		vazio.add_theme_font_size_override("font_size", 22)
+		vazio.add_theme_font_size_override("font_size", 20)
 		lista_itens.add_child(vazio)
 		return
 	var ids: Array = p.mochila.keys()
-	ids.sort()
+	ids.sort_custom(func(a, b): return String(Data.ITENS[a]["tipo"]) + a < String(Data.ITENS[b]["tipo"]) + b)
 	for id in ids:
 		var item: Dictionary = Data.ITENS[id]
 		var acao := ""
@@ -243,19 +306,41 @@ func _atualizar_mochila() -> void:
 				acao = "Comer"
 			"pocao":
 				acao = "Beber"
-			"arma":
-				acao = "Equipar (+%d)" % int(item["dano"])
-			"armadura":
-				acao = "Vestir (%d def)" % int(item["defesa"])
+		if item.has("slot"):
+			acao = "Equipar"
 		var botao := Button.new()
-		botao.custom_minimum_size = Vector2(0, 60)
-		botao.add_theme_font_size_override("font_size", 22)
-		botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		botao.text = "  %dx %s%s" % [p.mochila[id], item["nome"], ("   →  " + acao) if acao != "" else ""]
-		botao.add_theme_color_override("font_color", item["cor"])
+		botao.custom_minimum_size = Vector2(0, 66)
 		botao.disabled = acao == ""
+		var caixa := HBoxContainer.new()
+		caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+		caixa.offset_left = 6
+		caixa.offset_right = -10
+		caixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		caixa.add_theme_constant_override("separation", 10)
+		botao.add_child(caixa)
+		var icone := IconItem.new()
+		icone.id = id
+		icone.custom_minimum_size = Vector2(58, 58)
+		icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		caixa.add_child(icone)
+		var texto := Label.new()
+		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texto.add_theme_font_size_override("font_size", 18)
+		var resumo := Data.resumo_item(id)
+		texto.text = "%dx %s%s" % [p.mochila[id], item["nome"], ("\n" + resumo) if resumo != "" else ""]
+		caixa.add_child(texto)
+		var rotulo_acao := Label.new()
+		rotulo_acao.text = acao
+		rotulo_acao.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		rotulo_acao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rotulo_acao.add_theme_font_size_override("font_size", 18)
+		rotulo_acao.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
+		caixa.add_child(rotulo_acao)
+		var item_id: String = id
 		botao.pressed.connect(func():
-			p.usar_item(id)
+			p.usar_item(item_id)
 			_atualizar_mochila())
 		lista_itens.add_child(botao)
 
@@ -333,7 +418,7 @@ func _draw() -> void:
 		var desativado := false
 		if b["id"] == "magia" and p.mana < p.CUSTO_MAGIA:
 			desativado = true
-		if (b["id"] == "atacar" and p.stamina < p.CUSTO_ATAQUE) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
+		if (b["id"] == "atacar" and p.stamina < p.custo_ataque()) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
 			desativado = true
 		var alfa := 0.25 if desativado else (0.75 if apertado else 0.45)
 		draw_circle(b["centro"], raio, Color(cor, alfa))

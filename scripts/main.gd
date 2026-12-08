@@ -59,7 +59,7 @@ func _ready() -> void:
 	_itens_iniciais()
 
 	camera = Camera2D.new()
-	camera.zoom = Vector2(1.35, 1.35)
+	camera.zoom = Vector2(1.6, 1.6)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
 	camera.limit_left = 0
@@ -101,9 +101,11 @@ func _configurar_teclas() -> void:
 
 
 func _itens_iniciais() -> void:
-	player.mochila = {"frutas": 3, "pocao_vida": 1}
-	player.arma = "espada_curta"
-	player.armadura = ""
+	# começa com espada, mas leva um arco e um cajado para testar as outras classes
+	player.mochila = {"frutas": 3, "pocao_vida": 1, "arco_curto": 1, "cajado_aprendiz": 1}
+	player.limpar_equipamento()
+	player.equip["arma"] = "espada_curta"
+	player.equip["capa"] = "capa_viajante"
 
 
 func _gerar_spawns() -> void:
@@ -254,9 +256,11 @@ func descansar(fogueira: Node2D) -> void:
 
 # ---------- eventos ----------
 
-func criar_projetil(pos: Vector2, dir: Vector2, dano: int) -> void:
+func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0) -> void:
 	var p := Projectile.new()
 	p.main = self
+	p.tipo = tipo
+	p.alcance = alcance
 	p.position = pos
 	p.direcao = dir
 	p.dano = dano
@@ -305,12 +309,11 @@ func jogador_morreu() -> void:
 	for id in player.mochila.keys():
 		qtd_mochila += int(player.mochila[id])
 	player.mochila = {}
-	if player.arma != "punhos" and randf() < Data.CHANCE_PERDER_EQUIPADO:
-		perdidos.append(Data.nome_item(player.arma))
-		player.arma = "punhos"
-	if player.armadura != "" and randf() < Data.CHANCE_PERDER_EQUIPADO:
-		perdidos.append(Data.nome_item(player.armadura))
-		player.armadura = ""
+	for slot in Data.SLOTS:
+		var id: String = player.equip[slot]
+		if id != "" and id != "punhos" and randf() < Data.CHANCE_PERDER_EQUIPADO:
+			perdidos.append(Data.nome_item(id))
+			player.equip[slot] = "punhos" if slot == "arma" else ""
 	var linhas: Array = ["Você perdeu %d de experiência." % perda_xp]
 	if player.nivel < nivel_antes:
 		linhas.append("Você caiu para o nível %d." % player.nivel)
@@ -341,14 +344,13 @@ func renascer() -> void:
 
 func salvar() -> void:
 	var dados := {
-		"versao": 1,
+		"versao": 2,
 		"xp": player.xp,
 		"vida": player.vida,
 		"fome": player.fome,
 		"sede": player.sede,
 		"mochila": player.mochila,
-		"arma": player.arma,
-		"armadura": player.armadura,
+		"equip": player.equip,
 		"renascer": [player.ponto_renascer.x, player.ponto_renascer.y],
 		"fogueiras": fogueiras.map(func(f): return f.acesa),
 		"chefe_derrotado": chefe_derrotado,
@@ -378,10 +380,17 @@ func _carregar() -> void:
 			if Data.ITENS.has(id):
 				mochila[id] = int(salva[id])
 	player.mochila = mochila
-	var arma := String(dados.get("arma", "espada_curta"))
-	player.arma = arma if Data.ITENS.has(arma) else "punhos"
-	var armadura := String(dados.get("armadura", ""))
-	player.armadura = armadura if Data.ITENS.has(armadura) else ""
+	player.limpar_equipamento()
+	var equip_salvo = dados.get("equip", {})
+	if typeof(equip_salvo) != TYPE_DICTIONARY:
+		equip_salvo = {}
+	if equip_salvo.is_empty():
+		# save antigo (versão 1) só tinha arma e armadura
+		equip_salvo = {"arma": dados.get("arma", "espada_curta"), "armadura": dados.get("armadura", "")}
+	for slot in Data.SLOTS:
+		var id := String(equip_salvo.get(slot, ""))
+		if Data.ITENS.has(id) and String(Data.ITENS[id].get("slot", "")) == slot:
+			player.equip[slot] = id
 	var r = dados.get("renascer", [world.inicio.x, world.inicio.y])
 	player.ponto_renascer = Vector2(float(r[0]), float(r[1]))
 	player.position = player.ponto_renascer

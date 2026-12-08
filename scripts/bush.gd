@@ -29,5 +29,5 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 15, Color(0.2, 0.33, 0.2))
 	draw_circle(Vector2(-4, -4), 8, Color(0.25, 0.4, 0.24))
 	if com_frutas:
-		for p in [Vector2(-6, 2), Vector2(5, -5), Vector2(4, 6), Vector2(-2, -8)]:
+		for p: Vector2 in [Vector2(-6, 2), Vector2(5, -5), Vector2(4, 6), Vector2(-2, -8)]:
 			draw_circle(p, 3, Color(0.8, 0.2, 0.45))

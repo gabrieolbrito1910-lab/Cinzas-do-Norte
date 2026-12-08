@@ -111,8 +111,35 @@ func _rodar() -> void:
 	checar(paused, "mochila pausa")
 	await process_frame
 	p.usar_item("espada_ferro")
-	checar(p.arma == "espada_ferro", "equipa arma")
+	checar(p.equip["arma"] == "espada_ferro", "equipa arma")
+	p.adicionar_item("escudo_madeira", 1)
+	p.usar_item("escudo_madeira")
+	checar(p.equip["escudo"] == "escudo_madeira", "equipa escudo")
+	p.adicionar_item("arco_curto", 1)
+	p.usar_item("arco_curto")
+	checar(p.equip["escudo"] == "" and p.mochila.has("escudo_madeira"), "arco de duas mãos guarda o escudo")
+	for peca in ["elmo_ferro", "armadura_ferro", "calca_ferro", "botas_ferro", "capa_viajante"]:
+		p.adicionar_item(peca, 1)
+		p.usar_item(peca)
+	checar(p.defesa() == 3 + 7 + 3 + 2 + 1, "defesa soma o set (%d)" % p.defesa())
 	main.hud.alternar_mochila()
+
+	# classes de arma: arco e cajado atiram projéteis
+	for classe_teste in [["arco_longo", "flecha"], ["cajado_runico", "orbe"]]:
+		p.adicionar_item(classe_teste[0], 1)
+		p.usar_item(classe_teste[0])
+		p.stamina = 100
+		p.mana = p.mana_max()
+		p.cd_ataque = 0
+		p.estado = "normal"
+		p.atacar()
+		var achou := false
+		for filho in main.entidades.get_children():
+			if "tipo" in filho and filho.get("tipo") == classe_teste[1]:
+				achou = true
+		checar(achou, "%s dispara %s" % [classe_teste[0], classe_teste[1]])
+		await esperar(20)
+	checar(p.poder_magico() >= 10, "cajado rúnico dá magia (%d)" % p.poder_magico())
 
 	# chefe
 	var chefe: Node2D = null

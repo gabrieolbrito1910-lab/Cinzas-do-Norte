@@ -1,13 +1,25 @@
 extends CharacterBody2D
-## O personagem: movimento, ataque, esquiva, magia, stamina e sobrevivência.
+## O personagem: movimento, ataque por classe de arma, esquiva, magia,
+## stamina, sobrevivência e equipamento (7 slots).
+
+const Visual = preload("res://scripts/visual.gd")
 
 const VELOCIDADE := 190.0
 const VEL_ESQUIVA := 540.0
-const CUSTO_ATAQUE := 18.0
 const CUSTO_ESQUIVA := 24.0
 const CUSTO_MAGIA := 12.0
+const CUSTO_ORBE := 3.0
 const FOME_POR_SEG := 0.22
 const SEDE_POR_SEG := 0.32
+
+# como cada classe de arma ataca: fôlego, recarga, duração da animação
+const ATAQUES := {
+	"punho": {"stamina": 12.0, "recarga": 0.35, "duracao": 0.2, "mult": 1.0},
+	"espada": {"stamina": 18.0, "recarga": 0.42, "duracao": 0.22, "mult": 1.0},
+	"machado": {"stamina": 24.0, "recarga": 0.62, "duracao": 0.3, "mult": 1.2},
+	"arco": {"stamina": 12.0, "recarga": 0.55, "duracao": 0.28, "mult": 1.0},
+	"cajado": {"stamina": 6.0, "recarga": 0.45, "duracao": 0.25, "mult": 1.0},
+}
 
 var main: Node
 
@@ -19,14 +31,14 @@ var stamina := 100.0
 var fome := 100.0
 var sede := 100.0
 var mochila := {}            # id -> quantidade
-var arma := "espada_curta"
-var armadura := ""
+var equip := {}              # slot -> id ("" = vazio)
 var ponto_renascer := Vector2.ZERO
 
 var entrada := Vector2.ZERO  # vem do joystick
 var direcao := Vector2.DOWN
 var estado := "normal"       # normal, ataque, esquiva, morto
 var t_estado := 0.0
+var duracao_estado := 0.2
 var cd_ataque := 0.0
 var cd_magia := 0.0
 var t_pausa_stamina := 0.0
@@ -35,6 +47,12 @@ var t_combate := 0.0
 var flash := 0.0
 var em_agua := false
 var t_aviso := 0.0
+var passo := 0.0
+var tempo := 0.0
+
+
+func _init() -> void:
+	limpar_equipamento()
 
 
 func _ready() -> void:
@@ -49,14 +67,39 @@ func _ready() -> void:
 	add_to_group("jogador")
 
 
+func limpar_equipamento() -> void:
+	equip = {}
+	for slot in Data.SLOTS:
+		equip[slot] = ""
+	equip["arma"] = "punhos"
+
+
 # ---------- atributos ----------
+
+func _soma(chave: String) -> float:
+	var total := 0.0
+	for slot in equip.keys():
+		var id: String = equip[slot]
+		if id != "" and Data.ITENS.has(id):
+			total += float(Data.ITENS[id].get(chave, 0))
+	return total
+
+
+func arma_id() -> String:
+	var id: String = equip.get("arma", "")
+	return id if id != "" else "punhos"
+
+
+func classe_arma() -> String:
+	return String(Data.ITENS[arma_id()].get("classe", "punho"))
+
 
 func vida_max() -> float:
 	return 100.0 + 15.0 * (nivel - 1)
 
 
 func mana_max() -> float:
-	return 40.0 + 6.0 * (nivel - 1)
+	return 40.0 + 6.0 * (nivel - 1) + _soma("mana")
 
 
 func stamina_max() -> float:
@@ -64,23 +107,34 @@ func stamina_max() -> float:
 
 
 func dano_arma() -> int:
-	return int(Data.ITENS[arma]["dano"])
+	return int(Data.ITENS[arma_id()].get("dano", 0))
 
 
 func defesa() -> int:
-	if armadura == "":
-		return 0
-	return int(Data.ITENS[armadura]["defesa"])
+	return int(_soma("defesa"))
+
+
+func poder_magico() -> int:
+	return int(_soma("magia"))
+
+
+func bonus_velocidade() -> float:
+	return _soma("vel")
 
 
 func rolar_dano() -> int:
-	var base := 6.0 + nivel + dano_arma()
+	var base := (6.0 + nivel + dano_arma()) * float(ATAQUES[classe_arma()]["mult"])
 	return int(round(base * randf_range(0.8, 1.2)))
+
+
+func custo_ataque() -> float:
+	return float(ATAQUES[classe_arma()]["stamina"])
 
 
 # ---------- ciclo ----------
 
 func _physics_process(delta: float) -> void:
+	tempo += delta
 	if estado == "morto":
 		velocity = Vector2.ZERO
 		queue_redraw()
@@ -102,11 +156,11 @@ func _physics_process(delta: float) -> void:
 
 	match estado:
 		"normal":
-			velocity = dir * VELOCIDADE * (0.55 if em_agua else 1.0)
+			velocity = dir * VELOCIDADE * (1.0 + bonus_velocidade()) * (0.55 if em_agua else 1.0)
 			if dir.length() > 0.15:
 				direcao = dir.normalized()
 		"ataque":
-			velocity = direcao * 40.0
+			velocity = direcao * 40.0 if classe_arma() != "arco" else Vector2.ZERO
 			t_estado -= delta
 			if t_estado <= 0.0:
 				estado = "normal"
@@ -117,6 +171,7 @@ func _physics_process(delta: float) -> void:
 				estado = "normal"
 				collision_mask = 1 | 4
 	move_and_slide()
+	passo += get_real_velocity().length() * delta * 0.11
 	_sobrevivencia(delta)
 	_regenerar(delta)
 	queue_redraw()
@@ -141,7 +196,8 @@ func _regenerar(delta: float) -> void:
 	if t_pausa_stamina <= 0.0 and estado != "esquiva":
 		stamina = minf(stamina_max(), stamina + 38.0 * delta)
 	var fora_combate := t_combate <= 0.0
-	mana = minf(mana_max(), mana + (2.5 if fora_combate else 0.8) * delta)
+	var regen_mana := (2.5 if fora_combate else 0.8) * (1.0 + poder_magico() * 0.03)
+	mana = minf(mana_max(), mana + regen_mana * delta)
 	if fora_combate and fome > 40.0 and sede > 40.0:
 		vida = minf(vida_max(), vida + (1.5 + nivel * 0.15) * delta)
 
@@ -151,24 +207,53 @@ func _regenerar(delta: float) -> void:
 func atacar() -> void:
 	if estado != "normal" or cd_ataque > 0.0:
 		return
-	if stamina < CUSTO_ATAQUE:
+	var classe := classe_arma()
+	if stamina < custo_ataque():
 		_sem_stamina()
 		return
-	var alvo: Node2D = main.inimigo_mais_proximo(global_position, 110.0)
-	if alvo:
-		direcao = (alvo.global_position - global_position).normalized()
-	stamina -= CUSTO_ATAQUE
+	var cfg: Dictionary = ATAQUES[classe]
+	match classe:
+		"arco":
+			var alcance: float = Data.ITENS[arma_id()].get("alcance", 450.0)
+			_mirar(alcance)
+			main.criar_projetil(global_position + direcao * 26.0, direcao, rolar_dano(), "flecha", alcance)
+		"cajado":
+			if mana >= CUSTO_ORBE:
+				_mirar(380.0)
+				mana -= CUSTO_ORBE
+				var dano := int(round((7.0 + nivel + dano_arma() + poder_magico() * 0.8) * randf_range(0.9, 1.1)))
+				main.criar_projetil(global_position + direcao * 30.0, direcao, dano, "orbe", 380.0)
+			else:
+				# sem mana, o cajado vira um bastão fraco
+				_mirar(110.0)
+				_golpe_corpo_a_corpo(60.0, int(round(rolar_dano() * 0.6)))
+		_:
+			_mirar(110.0)
+			var arco_graus := 80.0 if classe == "machado" else 65.0
+			_golpe_corpo_a_corpo(arco_graus, -1)
+	stamina -= custo_ataque()
 	t_pausa_stamina = 0.7
 	estado = "ataque"
-	t_estado = 0.22
-	cd_ataque = 0.42
+	duracao_estado = float(cfg["duracao"])
+	t_estado = duracao_estado
+	cd_ataque = float(cfg["recarga"])
 	t_combate = 5.0
+
+
+func _mirar(distancia: float) -> void:
+	var alvo: Node2D = main.inimigo_mais_proximo(global_position, distancia)
+	if alvo:
+		direcao = (alvo.global_position - global_position).normalized()
+
+
+func _golpe_corpo_a_corpo(arco_graus: float, dano_fixo: int) -> void:
+	var alcance := 50.0 if classe_arma() != "machado" else 56.0
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		var ate: Vector2 = e.global_position - global_position
 		var distancia := ate.length()
-		var no_arco := absf(direcao.angle_to(ate)) <= deg_to_rad(65)
-		if (distancia <= 50.0 + e.raio and no_arco) or distancia <= e.raio + 18.0:
-			e.receber_dano(rolar_dano(), global_position)
+		var no_arco := absf(direcao.angle_to(ate)) <= deg_to_rad(arco_graus)
+		if (distancia <= alcance + e.raio and no_arco) or distancia <= e.raio + 18.0:
+			e.receber_dano(dano_fixo if dano_fixo > 0 else rolar_dano(), global_position)
 
 
 func esquivar() -> void:
@@ -186,7 +271,8 @@ func esquivar() -> void:
 	stamina -= CUSTO_ESQUIVA
 	t_pausa_stamina = 0.6
 	estado = "esquiva"
-	t_estado = 0.28
+	duracao_estado = 0.28
+	t_estado = duracao_estado
 	invulneravel = 0.34
 	collision_mask = 1  # atravessa inimigos durante o rolamento
 
@@ -197,16 +283,12 @@ func magia() -> void:
 	if mana < CUSTO_MAGIA:
 		main.hud.mensagem("Sem mana.", Color(0.5, 0.6, 1))
 		return
-	var alvo: Node2D = main.inimigo_mais_proximo(global_position, 520.0)
-	var dir := direcao
-	if alvo:
-		dir = (alvo.global_position - global_position).normalized()
-		direcao = dir
+	_mirar(520.0)
 	mana -= CUSTO_MAGIA
 	cd_magia = 0.6
 	t_combate = 5.0
-	var dano := int(round((14.0 + nivel * 2.5) * randf_range(0.9, 1.1)))
-	main.criar_projetil(global_position + dir * 20.0, dir, dano)
+	var dano := int(round((14.0 + nivel * 2.5 + poder_magico() * 1.2) * randf_range(0.9, 1.1)))
+	main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "fogo", 560.0)
 
 
 func _sem_stamina() -> void:
@@ -218,7 +300,8 @@ func _sem_stamina() -> void:
 func receber_dano(quantidade: float, origem: Vector2) -> bool:
 	if invulneravel > 0.0 or estado == "morto":
 		return false
-	var final := maxi(1, int(round(quantidade * (1.0 - defesa() * 0.04))))
+	# cada ponto de defesa reduz o dano; 25 de defesa corta metade
+	var final := maxi(1, int(round(quantidade * 100.0 / (100.0 + defesa() * 4.0))))
 	vida -= final
 	flash = 0.15
 	invulneravel = 0.2
@@ -250,7 +333,7 @@ func ganhar_xp(qtd: int) -> void:
 		main.texto_flutuante("NÍVEL %d" % nivel, global_position + Vector2(0, -40), Color(1, 0.85, 0.3))
 
 
-# ---------- mochila ----------
+# ---------- mochila e equipamento ----------
 
 func adicionar_item(id: String, qtd: int = 1) -> void:
 	mochila[id] = int(mochila.get(id, 0)) + qtd
@@ -264,10 +347,40 @@ func remover_item(id: String, qtd: int = 1) -> void:
 		mochila[id] = resto
 
 
+func equipar(id: String) -> void:
+	var item: Dictionary = Data.ITENS[id]
+	var slot: String = item["slot"]
+	if slot == "escudo" and classe_arma() in Data.DUAS_MAOS:
+		main.hud.mensagem("Sua arma usa as duas mãos.", Color(1, 0.7, 0.4))
+		return
+	remover_item(id)
+	desequipar(slot, false)
+	equip[slot] = id
+	if slot == "arma" and String(item.get("classe", "")) in Data.DUAS_MAOS and equip["escudo"] != "":
+		desequipar("escudo", false)
+		main.hud.mensagem("O escudo voltou para a mochila.", Color(0.9, 0.85, 0.6))
+	mana = minf(mana, mana_max())
+	main.hud.mensagem("Equipou: %s." % item["nome"])
+
+
+func desequipar(slot: String, avisar: bool = true) -> void:
+	var atual: String = equip.get(slot, "")
+	if atual == "" or atual == "punhos":
+		return
+	adicionar_item(atual)
+	equip[slot] = "punhos" if slot == "arma" else ""
+	mana = minf(mana, mana_max())
+	if avisar:
+		main.hud.mensagem("Guardou: %s." % Data.nome_item(atual))
+
+
 func usar_item(id: String) -> void:
 	if not mochila.has(id):
 		return
 	var item: Dictionary = Data.ITENS[id]
+	if item.has("slot"):
+		equipar(id)
+		return
 	match String(item["tipo"]):
 		"comida":
 			fome = minf(100.0, fome + float(item["fome"]))
@@ -279,18 +392,6 @@ func usar_item(id: String) -> void:
 			mana = minf(mana_max(), mana + float(item.get("mana", 0)))
 			remover_item(id)
 			main.hud.mensagem("Você bebeu: %s." % item["nome"])
-		"arma":
-			remover_item(id)
-			if arma != "punhos":
-				adicionar_item(arma)
-			arma = id
-			main.hud.mensagem("Equipou: %s." % item["nome"])
-		"armadura":
-			remover_item(id)
-			if armadura != "":
-				adicionar_item(armadura)
-			armadura = id
-			main.hud.mensagem("Vestiu: %s." % item["nome"])
 		_:
 			main.hud.mensagem("%s não tem uso ainda." % item["nome"])
 
@@ -316,31 +417,28 @@ func usar_pocao() -> void:
 		main.hud.mensagem("Sem poções de vida.", Color(1, 0.6, 0.6))
 
 
-# ---------- desenho minimalista ----------
+# ---------- desenho ----------
+
+func dados_animacao() -> Dictionary:
+	var progresso := -1.0
+	var puxada := 0.0
+	if estado == "ataque":
+		progresso = clampf(1.0 - t_estado / duracao_estado, 0.0, 1.0)
+		if classe_arma() == "arco":
+			puxada = 1.0 - progresso  # acabou de soltar a flecha
+	if classe_arma() == "arco" and estado == "normal" and cd_ataque <= 0.0 and t_combate > 0.0:
+		puxada = 0.8  # pronto para atirar
+	return {"passo": passo, "t": tempo, "ataque": progresso, "puxada": puxada, "flash": flash > 0.0}
+
 
 func _draw() -> void:
 	if estado == "morto":
 		draw_circle(Vector2.ZERO, 13, Color(0.3, 0.3, 0.3, 0.6))
 		return
-	var alfa := 0.55 if estado == "esquiva" else 1.0
-	draw_set_transform(Vector2(0, 10), 0.0, Vector2(1.0, 0.45))
-	draw_circle(Vector2.ZERO, 14, Color(0, 0, 0, 0.35))
+	draw_colored_polygon(Visual.elipse(Vector2(0, 11), Vector2(15, 0), Vector2(0, 6)), Color(0, 0, 0, 0.3))
+	if estado == "esquiva":
+		draw_circle(-direcao * 14.0, 11, Color(1, 1, 1, 0.12))
+		draw_circle(-direcao * 26.0, 8, Color(1, 1, 1, 0.06))
+	draw_set_transform(Vector2.ZERO, direcao.angle(), Vector2.ONE)
+	Visual.personagem(self, equip, dados_animacao())
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var corpo := Color(0.92, 0.86, 0.72, alfa)
-	if flash > 0.0:
-		corpo = Color(1, 1, 1, alfa)
-	draw_circle(Vector2.ZERO, 13, Color(0.2, 0.18, 0.15, alfa))
-	draw_circle(Vector2.ZERO, 11, corpo)
-	if armadura != "":
-		draw_arc(Vector2.ZERO, 11, 0, TAU, 24, Data.ITENS[armadura]["cor"], 3.0, true)
-	# ponta indicando direção
-	var ponta := direcao * 19.0
-	var lado := direcao.orthogonal() * 6.0
-	draw_colored_polygon(PackedVector2Array([ponta, direcao * 11.0 + lado, direcao * 11.0 - lado]), Color(0.95, 0.55, 0.25, alfa))
-	if estado == "ataque":
-		var progresso := 1.0 - t_estado / 0.22
-		var ang := direcao.angle()
-		var cor_arma: Color = Data.ITENS[arma]["cor"]
-		draw_arc(Vector2.ZERO, 44, ang - 1.1, ang - 1.1 + 2.2 * progresso, 16, Color(cor_arma, 0.9), 5.0, true)
-	if mana < mana_max() and cd_magia > 0.3:
-		draw_circle(direcao * 22.0, 4, Color(1, 0.6, 0.2, 0.8))

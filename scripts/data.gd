@@ -1,19 +1,89 @@
 extends Node
-## Tabelas do jogo: itens, inimigos e fórmula de XP.
+## Tabelas do jogo: itens, sets, inimigos e fórmula de XP.
 ## Para balancear o jogo, quase tudo se ajusta aqui.
 
 # Penalidade de morte (estilo Tibia antigo)
 const PERDA_XP_MORTE := 0.10        # perde 10% de toda a XP
 const CHANCE_PERDER_EQUIPADO := 0.10 # cada item equipado tem 10% de chance de cair
 
+const SLOTS := ["arma", "escudo", "elmo", "armadura", "calca", "botas", "capa"]
+const NOME_SLOT := {
+	"arma": "Arma", "escudo": "Escudo", "elmo": "Elmo", "armadura": "Armadura",
+	"calca": "Calça", "botas": "Botas", "capa": "Capa",
+}
+const DUAS_MAOS := ["arco", "cajado"]
+
+# Cores base de cada set
+const C_COURO := Color(0.55, 0.38, 0.22)
+const C_COURO2 := Color(0.36, 0.24, 0.13)
+const C_FERRO := Color(0.66, 0.68, 0.73)
+const C_FERRO2 := Color(0.42, 0.44, 0.5)
+const C_MAGO := Color(0.28, 0.3, 0.62)
+const C_MAGO2 := Color(0.9, 0.75, 0.35)
+const C_CACA := Color(0.27, 0.42, 0.27)
+const C_CACA2 := Color(0.5, 0.36, 0.2)
+const C_CINZA := Color(0.2, 0.19, 0.21)
+const C_CINZA2 := Color(1.0, 0.5, 0.18)
+
+## Campos dos itens equipáveis:
+## slot, classe (armas), estilo (desenho), cor, cor2,
+## dano, defesa, magia (força das magias), mana (mana máxima), vel (velocidade extra)
 const ITENS := {
-	"punhos": {"nome": "Punhos", "tipo": "arma", "dano": 0, "cor": Color(0.8, 0.7, 0.6)},
-	"espada_curta": {"nome": "Espada curta", "tipo": "arma", "dano": 3, "cor": Color(0.7, 0.7, 0.75)},
-	"espada_ferro": {"nome": "Espada de ferro", "tipo": "arma", "dano": 7, "cor": Color(0.8, 0.82, 0.88)},
-	"machado_troll": {"nome": "Machado do troll", "tipo": "arma", "dano": 12, "cor": Color(0.55, 0.6, 0.45)},
-	"lamina_cinzas": {"nome": "Lâmina das Cinzas", "tipo": "arma", "dano": 20, "cor": Color(0.95, 0.5, 0.25)},
-	"armadura_couro": {"nome": "Armadura de couro", "tipo": "armadura", "defesa": 3, "cor": Color(0.55, 0.38, 0.22)},
-	"armadura_ferro": {"nome": "Armadura de ferro", "tipo": "armadura", "defesa": 7, "cor": Color(0.7, 0.72, 0.78)},
+	# ----- armas: espadas (uma mão) -----
+	"punhos": {"nome": "Punhos", "tipo": "arma", "slot": "arma", "classe": "punho", "dano": 0, "cor": Color(0.9, 0.76, 0.6)},
+	"espada_curta": {"nome": "Espada curta", "tipo": "arma", "slot": "arma", "classe": "espada", "dano": 3, "lamina": 16.0, "cor": Color(0.72, 0.73, 0.78), "cor2": Color(0.45, 0.3, 0.18)},
+	"espada_ferro": {"nome": "Espada de ferro", "tipo": "arma", "slot": "arma", "classe": "espada", "dano": 7, "lamina": 21.0, "cor": Color(0.82, 0.84, 0.9), "cor2": Color(0.55, 0.56, 0.62)},
+	"lamina_cinzas": {"nome": "Lâmina das Cinzas", "tipo": "arma", "slot": "arma", "classe": "espada", "dano": 20, "lamina": 28.0, "cor": Color(0.3, 0.28, 0.3), "cor2": C_CINZA2, "brilho": true},
+	# ----- machados (uma mão, mais lentos e fortes) -----
+	"machado_lenhador": {"nome": "Machado de lenhador", "tipo": "arma", "slot": "arma", "classe": "machado", "dano": 6, "tam": 1.0, "cor": Color(0.7, 0.7, 0.74), "cor2": Color(0.5, 0.34, 0.2)},
+	"machado_troll": {"nome": "Machado do troll", "tipo": "arma", "slot": "arma", "classe": "machado", "dano": 13, "tam": 1.3, "cor": Color(0.5, 0.56, 0.42), "cor2": Color(0.35, 0.24, 0.14)},
+	# ----- arcos (duas mãos, atacam de longe) -----
+	"arco_curto": {"nome": "Arco curto", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 4, "alcance": 420.0, "tam": 0.9, "cor": Color(0.55, 0.38, 0.2), "cor2": Color(0.85, 0.8, 0.7)},
+	"arco_longo": {"nome": "Arco longo", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 9, "alcance": 520.0, "tam": 1.15, "cor": Color(0.42, 0.28, 0.15), "cor2": Color(0.75, 0.75, 0.8)},
+	"arco_espectral": {"nome": "Arco espectral", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 13, "alcance": 560.0, "tam": 1.1, "cor": Color(0.55, 0.7, 0.9), "cor2": Color(0.8, 0.95, 1.0), "brilho": true},
+	"arco_cinzas": {"nome": "Arco das Cinzas", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 18, "alcance": 600.0, "tam": 1.2, "cor": C_CINZA, "cor2": C_CINZA2, "brilho": true},
+	# ----- cajados (duas mãos, soltam orbes e fortalecem magias) -----
+	"cajado_aprendiz": {"nome": "Cajado de aprendiz", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "aprendiz", "dano": 2, "magia": 4, "cor": Color(0.4, 0.75, 1.0), "cor2": Color(0.5, 0.35, 0.2)},
+	"cajado_runico": {"nome": "Cajado rúnico", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 4, "magia": 10, "cor": Color(0.55, 0.45, 1.0), "cor2": Color(0.3, 0.28, 0.35)},
+	"cajado_cinzas": {"nome": "Cajado das Cinzas", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "cinzas", "dano": 6, "magia": 20, "cor": C_CINZA2, "cor2": C_CINZA},
+
+	# ----- escudos -----
+	"escudo_madeira": {"nome": "Escudo de madeira", "tipo": "escudo", "slot": "escudo", "estilo": "madeira", "defesa": 3, "cor": Color(0.5, 0.34, 0.2), "cor2": Color(0.6, 0.6, 0.65)},
+	"escudo_ferro": {"nome": "Escudo de ferro", "tipo": "escudo", "slot": "escudo", "estilo": "ferro", "defesa": 6, "cor": C_FERRO, "cor2": Color(0.6, 0.15, 0.15)},
+	"escudo_cinzas": {"nome": "Escudo das Cinzas", "tipo": "escudo", "slot": "escudo", "estilo": "cinzas", "defesa": 10, "cor": C_CINZA, "cor2": C_CINZA2},
+
+	# ----- set de couro (iniciante) -----
+	"capuz_couro": {"nome": "Capuz de couro", "tipo": "elmo", "slot": "elmo", "estilo": "couro", "defesa": 1, "cor": C_COURO, "cor2": C_COURO2},
+	"armadura_couro": {"nome": "Armadura de couro", "tipo": "armadura", "slot": "armadura", "estilo": "couro", "defesa": 3, "cor": C_COURO, "cor2": C_COURO2},
+	"calca_couro": {"nome": "Calça de couro", "tipo": "calca", "slot": "calca", "estilo": "couro", "defesa": 1, "cor": C_COURO2, "cor2": C_COURO},
+	"botas_couro": {"nome": "Botas de couro", "tipo": "botas", "slot": "botas", "estilo": "couro", "defesa": 1, "cor": C_COURO2, "cor2": C_COURO},
+	# ----- set de ferro (cavaleiro) -----
+	"elmo_ferro": {"nome": "Elmo de ferro", "tipo": "elmo", "slot": "elmo", "estilo": "ferro", "defesa": 3, "cor": C_FERRO, "cor2": C_FERRO2},
+	"armadura_ferro": {"nome": "Armadura de ferro", "tipo": "armadura", "slot": "armadura", "estilo": "ferro", "defesa": 7, "cor": C_FERRO, "cor2": C_FERRO2},
+	"calca_ferro": {"nome": "Calça de ferro", "tipo": "calca", "slot": "calca", "estilo": "ferro", "defesa": 3, "cor": C_FERRO2, "cor2": C_FERRO},
+	"botas_ferro": {"nome": "Botas de ferro", "tipo": "botas", "slot": "botas", "estilo": "ferro", "defesa": 2, "cor": C_FERRO2, "cor2": C_FERRO},
+	# ----- set de mago -----
+	"chapeu_mago": {"nome": "Chapéu de mago", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 3, "mana": 15, "cor": C_MAGO, "cor2": C_MAGO2},
+	"manto_mago": {"nome": "Manto de mago", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 1, "magia": 5, "mana": 30, "cor": C_MAGO, "cor2": C_MAGO2},
+	"calca_mago": {"nome": "Calça de linho arcano", "tipo": "calca", "slot": "calca", "estilo": "mago", "defesa": 1, "magia": 2, "mana": 10, "cor": Color(0.22, 0.22, 0.45), "cor2": C_MAGO2},
+	"botas_mago": {"nome": "Sandálias do sábio", "tipo": "botas", "slot": "botas", "estilo": "mago", "defesa": 0, "mana": 10, "vel": 0.04, "cor": Color(0.6, 0.48, 0.3), "cor2": C_MAGO2},
+	"capa_mago": {"nome": "Capa estrelada", "tipo": "capa", "slot": "capa", "estilo": "mago", "defesa": 0, "magia": 3, "mana": 10, "cor": Color(0.2, 0.2, 0.48), "cor2": C_MAGO2},
+	# ----- set de caçador (arqueiro) -----
+	"capuz_cacador": {"nome": "Capuz de caçador", "tipo": "elmo", "slot": "elmo", "estilo": "cacador", "defesa": 1, "vel": 0.03, "cor": C_CACA, "cor2": Color(0.85, 0.3, 0.2)},
+	"gibao_cacador": {"nome": "Gibão de caçador", "tipo": "armadura", "slot": "armadura", "estilo": "cacador", "defesa": 4, "vel": 0.04, "cor": C_CACA, "cor2": C_CACA2},
+	"calca_cacador": {"nome": "Calça de caçador", "tipo": "calca", "slot": "calca", "estilo": "cacador", "defesa": 2, "cor": Color(0.32, 0.27, 0.18), "cor2": C_CACA},
+	"botas_cacador": {"nome": "Botas de caçador", "tipo": "botas", "slot": "botas", "estilo": "cacador", "defesa": 1, "vel": 0.08, "cor": C_CACA2, "cor2": C_CACA},
+	"capa_cacador": {"nome": "Capa da floresta", "tipo": "capa", "slot": "capa", "estilo": "cacador", "defesa": 1, "vel": 0.04, "cor": Color(0.2, 0.33, 0.2), "cor2": C_CACA2},
+	# ----- set das cinzas (chefe) -----
+	"elmo_cinzas": {"nome": "Elmo das Cinzas", "tipo": "elmo", "slot": "elmo", "estilo": "cinzas", "defesa": 5, "magia": 2, "cor": C_CINZA, "cor2": C_CINZA2},
+	"armadura_cinzas": {"nome": "Armadura das Cinzas", "tipo": "armadura", "slot": "armadura", "estilo": "cinzas", "defesa": 10, "magia": 3, "cor": C_CINZA, "cor2": C_CINZA2},
+	"calca_cinzas": {"nome": "Calça das Cinzas", "tipo": "calca", "slot": "calca", "estilo": "cinzas", "defesa": 4, "cor": C_CINZA, "cor2": C_CINZA2},
+	"botas_cinzas": {"nome": "Botas das Cinzas", "tipo": "botas", "slot": "botas", "estilo": "cinzas", "defesa": 3, "vel": 0.05, "cor": C_CINZA, "cor2": C_CINZA2},
+	"capa_cinzas": {"nome": "Manto de brasas", "tipo": "capa", "slot": "capa", "estilo": "cinzas", "defesa": 3, "magia": 3, "cor": Color(0.35, 0.08, 0.06), "cor2": C_CINZA2},
+	# ----- capa simples -----
+	"capa_viajante": {"nome": "Capa de viajante", "tipo": "capa", "slot": "capa", "estilo": "couro", "defesa": 1, "cor": Color(0.45, 0.2, 0.15), "cor2": Color(0.75, 0.6, 0.3)},
+
+	# ----- consumíveis e materiais -----
 	"carne": {"nome": "Carne", "tipo": "comida", "fome": 30, "sede": 0, "cor": Color(0.75, 0.3, 0.3)},
 	"frutas": {"nome": "Frutas silvestres", "tipo": "comida", "fome": 12, "sede": 8, "cor": Color(0.7, 0.2, 0.5)},
 	"pocao_vida": {"nome": "Poção de vida", "tipo": "pocao", "vida": 70, "cor": Color(0.9, 0.2, 0.2)},
@@ -28,32 +98,45 @@ const INIMIGOS := {
 	"lobo": {
 		"nome": "Lobo", "vida": 32, "dano": 8, "vel": 150.0, "raio": 13.0,
 		"xp": 18, "aggro": 270.0, "alcance": 26.0, "preparo": 0.38, "recarga": 1.1,
-		"forma": "triangulo", "cor": Color(0.55, 0.55, 0.58),
-		"loot": [["carne", 0.7, 1, 2], ["osso", 0.3, 1, 1]],
+		"cor": Color(0.55, 0.55, 0.58),
+		"loot": [["carne", 0.7, 1, 2], ["osso", 0.3, 1, 1], ["capuz_couro", 0.05, 1, 1],
+			["botas_couro", 0.05, 1, 1], ["arco_curto", 0.04, 1, 1]],
 	},
 	"esqueleto": {
 		"nome": "Esqueleto", "vida": 58, "dano": 13, "vel": 95.0, "raio": 14.0,
 		"xp": 40, "aggro": 240.0, "alcance": 32.0, "preparo": 0.5, "recarga": 1.3,
-		"forma": "quadrado", "cor": Color(0.85, 0.83, 0.74),
-		"loot": [["moedas", 0.8, 2, 9], ["osso", 0.6, 1, 2], ["pocao_vida", 0.15, 1, 1], ["espada_ferro", 0.06, 1, 1]],
+		"cor": Color(0.88, 0.86, 0.78),
+		"loot": [["moedas", 0.8, 2, 9], ["osso", 0.6, 1, 2], ["pocao_vida", 0.15, 1, 1],
+			["espada_ferro", 0.05, 1, 1], ["escudo_madeira", 0.08, 1, 1], ["armadura_couro", 0.06, 1, 1],
+			["calca_couro", 0.06, 1, 1], ["machado_lenhador", 0.05, 1, 1], ["cajado_aprendiz", 0.05, 1, 1],
+			["elmo_ferro", 0.03, 1, 1], ["capa_viajante", 0.05, 1, 1]],
 	},
 	"espectro": {
 		"nome": "Espectro", "vida": 85, "dano": 19, "vel": 125.0, "raio": 15.0,
 		"xp": 75, "aggro": 300.0, "alcance": 34.0, "preparo": 0.45, "recarga": 1.2,
-		"forma": "losango", "cor": Color(0.55, 0.7, 0.9),
-		"loot": [["pocao_mana", 0.3, 1, 1], ["moedas", 0.7, 5, 15], ["armadura_couro", 0.08, 1, 1]],
+		"cor": Color(0.55, 0.7, 0.9),
+		"loot": [["pocao_mana", 0.3, 1, 1], ["moedas", 0.7, 5, 15], ["chapeu_mago", 0.06, 1, 1],
+			["manto_mago", 0.05, 1, 1], ["calca_mago", 0.05, 1, 1], ["botas_mago", 0.05, 1, 1],
+			["capa_mago", 0.05, 1, 1], ["cajado_runico", 0.04, 1, 1], ["arco_espectral", 0.02, 1, 1]],
 	},
 	"troll": {
 		"nome": "Troll", "vida": 150, "dano": 28, "vel": 70.0, "raio": 23.0,
 		"xp": 110, "aggro": 230.0, "alcance": 40.0, "preparo": 0.8, "recarga": 1.8,
-		"forma": "circulo", "cor": Color(0.42, 0.5, 0.36),
-		"loot": [["carne", 0.8, 1, 3], ["moedas", 0.6, 5, 20], ["armadura_couro", 0.15, 1, 1], ["machado_troll", 0.08, 1, 1]],
+		"cor": Color(0.42, 0.5, 0.36),
+		"loot": [["carne", 0.8, 1, 3], ["moedas", 0.6, 5, 20], ["machado_troll", 0.08, 1, 1],
+			["armadura_ferro", 0.04, 1, 1], ["calca_ferro", 0.05, 1, 1], ["botas_ferro", 0.05, 1, 1],
+			["escudo_ferro", 0.06, 1, 1], ["arco_longo", 0.05, 1, 1], ["capuz_cacador", 0.05, 1, 1],
+			["gibao_cacador", 0.05, 1, 1], ["calca_cacador", 0.05, 1, 1], ["botas_cacador", 0.05, 1, 1],
+			["capa_cacador", 0.04, 1, 1]],
 	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
-		"forma": "hexagono", "cor": Color(0.75, 0.32, 0.2), "chefe": true,
-		"loot": [["lamina_cinzas", 1.0, 1, 1], ["armadura_ferro", 1.0, 1, 1], ["cinza_guardiao", 1.0, 1, 1], ["pocao_vida", 1.0, 3, 3]],
+		"cor": Color(0.22, 0.2, 0.22), "chefe": true,
+		"loot": [["armadura_cinzas", 1.0, 1, 1], ["elmo_cinzas", 1.0, 1, 1], ["calca_cinzas", 0.5, 1, 1],
+			["botas_cinzas", 0.5, 1, 1], ["capa_cinzas", 0.5, 1, 1], ["escudo_cinzas", 0.5, 1, 1],
+			["lamina_cinzas", 0.4, 1, 1], ["cajado_cinzas", 0.4, 1, 1], ["arco_cinzas", 0.4, 1, 1],
+			["cinza_guardiao", 1.0, 1, 1], ["pocao_vida", 1.0, 3, 3]],
 	},
 }
 
@@ -77,3 +160,30 @@ func nome_item(id: String) -> String:
 	if ITENS.has(id):
 		return ITENS[id]["nome"]
 	return id
+
+
+func equipavel(id: String) -> bool:
+	return ITENS.has(id) and ITENS[id].has("slot")
+
+
+## Texto curto com os atributos do item, para a mochila.
+func resumo_item(id: String) -> String:
+	var item: Dictionary = ITENS[id]
+	var partes: Array = []
+	if item.get("dano", 0) > 0:
+		partes.append("ataque %d" % item["dano"])
+	if item.get("defesa", 0) > 0:
+		partes.append("defesa %d" % item["defesa"])
+	if item.get("magia", 0) > 0:
+		partes.append("magia %d" % item["magia"])
+	if item.get("mana", 0) > 0:
+		partes.append("mana +%d" % item["mana"])
+	if item.get("vel", 0.0) > 0.0:
+		partes.append("veloc. +%d%%" % int(round(item["vel"] * 100)))
+	if item.has("fome"):
+		partes.append("fome +%d" % item["fome"])
+	if item.has("vida"):
+		partes.append("vida +%d" % item["vida"])
+	if item.has("classe") and item["classe"] in DUAS_MAOS:
+		partes.append("duas mãos")
+	return ", ".join(partes)

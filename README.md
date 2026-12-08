@@ -16,7 +16,7 @@ então a versão nova instala por cima da antiga sem apagar o save.
 | Celular | PC (teste) | Ação |
 |---|---|---|
 | Joystick (metade esquerda) | WASD / setas | Andar |
-| ATACAR (segurar repete) | J | Golpe em arco, gasta fôlego |
+| ATACAR / ATIRAR / ORBE (segurar repete) | J | Ataque da arma equipada, gasta fôlego |
 | ROLAR | Espaço / K | Esquiva com invencibilidade |
 | FOGO | L | Bola de fogo, gasta mana |
 | USAR | E | Descansar na fogueira, colher, beber água |
@@ -31,6 +31,10 @@ então a versão nova instala por cima da antiga sem apagar o save.
 - **Sobrevivência**: fome e sede caem com o tempo; em zero, você perde vida. Frutas, carne e lagos.
 - **Morte**: perde 10% da XP (pode cair de nível), a mochila inteira e 10% de chance de perder cada item equipado.
 - **XP**: fórmula do Tibia (nível 2 = 100, nível 5 = 800).
+- **Armas**: espada (golpe em arco), machado (mais lento, mais forte, arco maior), arco (flechas de longe, duas mãos),
+  cajado (orbe que gasta um pouco de mana e aumenta o dano do FOGO, duas mãos).
+- **Equipamento**: arma, escudo, elmo, armadura, calça, botas e capa, tudo visível no personagem.
+  Sets de couro, ferro, mago, caçador e das Cinzas (este só cai do chefe).
 
 Valores de balanceamento ficam em `scripts/data.gd`.
 
@@ -43,9 +47,12 @@ scripts/world.gd        mapa procedural
 scripts/player.gd       jogador
 scripts/enemy.gd        IA dos inimigos
 scripts/hud.gd          toque, botões, barras, mochila
-scripts/data.gd         itens, inimigos, XP
+scripts/data.gd         itens, sets, inimigos, loot, XP
+scripts/visual.gd       desenhos: personagem, itens, monstros
+scripts/icon_item.gd    ícone de item na mochila
 tests/teste_jogo.gd     teste automático (roda no GitHub Actions)
 tests/captura.gd        tira prints do jogo
+tests/vitrine.gd        prints de todos os sprites
 ```
 
 ## Rodar no PC

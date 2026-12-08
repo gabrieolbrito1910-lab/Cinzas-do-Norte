@@ -1,6 +1,8 @@
 extends CharacterBody2D
 ## Inimigo com IA simples: vagueia, persegue, avisa o golpe (dá para esquivar) e volta para casa.
 
+const Visual = preload("res://scripts/visual.gd")
+
 const DISTANCIA_MAX_CASA := 950.0
 
 var main: Node
@@ -23,6 +25,8 @@ var ataque_atual := "golpe"  # golpe ou pancada (só chefe)
 var flash := 0.0
 var empurrao := Vector2.ZERO
 var furioso := false
+var passo := 0.0
+var tempo := 0.0
 
 
 func configurar(tipo_: String, posicao: Vector2) -> void:
@@ -114,6 +118,8 @@ func _physics_process(delta: float) -> void:
 	velocity += empurrao
 	empurrao = empurrao.move_toward(Vector2.ZERO, 1100.0 * delta)
 	move_and_slide()
+	tempo += delta
+	passo += get_real_velocity().length() * delta * 0.12
 	queue_redraw()
 
 
@@ -164,29 +170,6 @@ func receber_dano(qtd: int, origem: Vector2) -> void:
 		queue_free()
 
 
-func _pontos_forma(r: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var ang := olhar.angle()
-	match String(def["forma"]):
-		"triangulo":
-			pts = PackedVector2Array([Vector2(r * 1.3, 0), Vector2(-r, r * 0.9), Vector2(-r * 0.6, 0), Vector2(-r, -r * 0.9)])
-		"quadrado":
-			pts = PackedVector2Array([Vector2(r, r), Vector2(-r, r), Vector2(-r, -r), Vector2(r, -r)])
-			ang = 0.0
-		"losango":
-			pts = PackedVector2Array([Vector2(r * 1.3, 0), Vector2(0, r), Vector2(-r * 1.3, 0), Vector2(0, -r)])
-		"hexagono":
-			for i in 6:
-				pts.append(Vector2.from_angle(TAU * i / 6.0) * r)
-		_:
-			for i in 20:
-				pts.append(Vector2.from_angle(TAU * i / 20.0) * r)
-	var girados := PackedVector2Array()
-	for p in pts:
-		girados.append(p.rotated(ang))
-	return girados
-
-
 func _draw() -> void:
 	# aviso de ataque (o jogador deve esquivar quando ficar vermelho forte)
 	if estado == "preparar":
@@ -203,25 +186,16 @@ func _draw() -> void:
 				setor.append(Vector2.from_angle(ang - deg_to_rad(70) + deg_to_rad(140) * i / 12.0) * alcance)
 			draw_colored_polygon(setor, cor)
 	# sombra
-	draw_set_transform(Vector2(0, raio * 0.75), 0.0, Vector2(1.0, 0.45))
-	draw_circle(Vector2.ZERO, raio * 1.05, Color(0, 0, 0, 0.35))
+	draw_colored_polygon(Visual.elipse(Vector2(0, raio * 0.75), Vector2(raio * 1.15, 0), Vector2(0, raio * 0.5)), Color(0, 0, 0, 0.3))
+	# corpo, roupa e arma
+	var anim := {
+		"t": tempo, "passo": passo, "estado": estado, "raio": raio,
+		"progresso": clampf(1.0 - t / t_total, 0.0, 1.0) if estado == "preparar" else 0.0,
+		"ataque": ataque_atual, "furioso": furioso, "flash": flash > 0.0,
+	}
+	draw_set_transform(Vector2.ZERO, olhar.angle(), Vector2.ONE)
+	Visual.monstro(self, tipo, anim)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# corpo
-	var cor_corpo: Color = def["cor"]
-	if furioso:
-		cor_corpo = cor_corpo.lerp(Color(1, 0.2, 0.1), 0.35)
-	if flash > 0.0:
-		cor_corpo = Color.WHITE
-	if tipo == "espectro":
-		cor_corpo.a = 0.75
-	draw_colored_polygon(_pontos_forma(raio + 2.0), Color(0.08, 0.08, 0.1, cor_corpo.a))
-	draw_colored_polygon(_pontos_forma(raio), cor_corpo)
-	# olhos
-	var lado := olhar.orthogonal() * raio * 0.35
-	var frente := olhar * raio * 0.45
-	var cor_olho := Color(1, 0.3, 0.2) if estado != "parado" else Color(0.15, 0.15, 0.15)
-	draw_circle(frente + lado, maxf(2.0, raio * 0.13), cor_olho)
-	draw_circle(frente - lado, maxf(2.0, raio * 0.13), cor_olho)
 	# barra de vida (o chefe usa a barra do topo da tela)
 	if not eh_chefe and vida < vida_max:
 		var largura := raio * 2.4
