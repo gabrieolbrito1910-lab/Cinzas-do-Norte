@@ -35,7 +35,7 @@ func _rodar() -> void:
 			esq = e
 			break
 	p.global_position = esq.global_position + Vector2(-60, 30)
-	main.camera.reset_smoothing()
+	main.camera_reset()
 	for i in 40:
 		await physics_frame
 	p.atacar()
@@ -56,11 +56,34 @@ func _rodar() -> void:
 		if e.eh_chefe:
 			chefe = e
 	p.global_position = chefe.global_position + Vector2(0, 200)
-	main.camera.reset_smoothing()
+	main.camera_reset()
 	for i in 70:
 		p.vida = p.vida_max()
 		await physics_frame
 	await _foto("3_chefe")
+	# Terras Sombrias, perto de um cavaleiro e de um necromante
+	for alvo in ["cavaleiro_negro", "necromante", "golem"]:
+		var m: Node2D = null
+		for e in get_nodes_in_group("inimigos"):
+			if e.tipo == alvo:
+				m = e
+				break
+		p.global_position = m.global_position + Vector2(-90, 140)
+		main.camera_reset()
+		for i in 90:
+			p.vida = p.vida_max()
+			await physics_frame
+		main.nivel_escuro = main.world.escuridao(p.global_position)
+		await _foto("6_" + alvo)
+	main.alternar_camera()
+	main.achatamento = 1.0
+	main.camera_reset()
+	await _foto("6b_de_cima")
+	main.alternar_camera()
+	main.achatamento = main.INCLINACAO
+	main.hud.alternar_mapa()
+	await _foto("7_mapa")
+	main.hud.alternar_mapa()
 	main.hud.alternar_mochila()
 	await _foto("4_mochila")
 	main.hud.alternar_mochila()

@@ -58,24 +58,34 @@ func _sets() -> void:
 		_texto(c + Vector2(0, 118), sets[i][0], 18, 300)
 
 
+func _monstro(tipo: String, c: Vector2, escala: float, atacando: bool) -> void:
+	var def: Dictionary = Data.INIMIGOS[tipo]
+	draw_set_transform(c, -PI / 2.0, Vector2(escala, escala))
+	if def.get("humanoide", false):
+		var e: float = float(def["raio"]) / 13.0
+		draw_set_transform(c, -PI / 2.0, Vector2(escala * e, escala * e))
+		Visual.personagem(self, def["equip"], {"t": tempo, "passo": 0.8, "ataque": 0.0 if atacando else -1.0})
+	else:
+		var anim := {"t": tempo, "passo": 0.8, "raio": def["raio"], "estado": "preparar" if atacando else "parado",
+			"progresso": 0.9, "ataque": "golpe", "furioso": atacando and tipo == "guardiao"}
+		Visual.monstro(self, tipo, anim)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _monstros() -> void:
-	_texto(Vector2(640, 34), "MONSTROS (parado e no aviso de ataque)", 26, 800, Color(1, 0.8, 0.5))
-	var tipos := ["lobo", "esqueleto", "espectro", "troll"]
-	for i in tipos.size():
-		var def: Dictionary = Data.INIMIGOS[tipos[i]]
-		var escala := 2.6
-		for j in 2:
-			var c := Vector2(110 + i * 230 + j * 105, 170 + j * 150)
-			var anim := {"t": tempo, "passo": 0.8, "raio": def["raio"], "estado": "parado" if j == 0 else "preparar", "progresso": 0.9}
-			draw_set_transform(c, -PI / 2.0, Vector2(escala, escala))
-			Visual.monstro(self, tipos[i], anim)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		_texto(Vector2(160 + i * 230, 450), def["nome"], 20, 220)
-	var chefe: Dictionary = Data.INIMIGOS["guardiao"]
-	for j in 2:
-		var c := Vector2(1080, 210 + j * 300)
-		var anim := {"t": tempo, "passo": 0.5, "raio": chefe["raio"], "estado": "parado" if j == 0 else "preparar", "progresso": 0.95, "ataque": "golpe", "furioso": j == 1}
-		draw_set_transform(c, -PI / 2.0, Vector2(1.9, 1.9))
-		Visual.monstro(self, "guardiao", anim)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_texto(Vector2(1080, 700), "Guardião das Cinzas", 20, 300)
+	_texto(Vector2(640, 30), "MONSTROS (parado e preparando o golpe)", 24, 800, Color(1, 0.8, 0.5))
+	var linha1 := ["lobo", "esqueleto", "espectro", "troll", "lobo_sombrio"]
+	for i in linha1.size():
+		var x := 128 + i * 256
+		var esc := 2.2 if linha1[i] != "troll" else 1.6
+		_monstro(linha1[i], Vector2(x - 55, 150), esc, false)
+		_monstro(linha1[i], Vector2(x + 55, 150), esc, true)
+		_texto(Vector2(x, 245), Data.INIMIGOS[linha1[i]]["nome"], 18, 250)
+	draw_rect(Rect2(0, 270, 1280, 450), Color(0.13, 0.11, 0.16))
+	_texto(Vector2(640, 296), "TERRAS SOMBRIAS", 20, 400, Color(0.75, 0.55, 1.0))
+	var linha2 := [["cavaleiro_negro", 1.7], ["necromante", 2.0], ["golem", 1.5], ["guardiao", 1.15]]
+	for i in linha2.size():
+		var x := 160 + i * 320
+		_monstro(linha2[i][0], Vector2(x - 70, 470), linha2[i][1], false)
+		_monstro(linha2[i][0], Vector2(x + 70, 470), linha2[i][1], true)
+		_texto(Vector2(x, 690), Data.INIMIGOS[linha2[i][0]]["nome"], 18, 300)

@@ -24,6 +24,10 @@ const C_CACA := Color(0.27, 0.42, 0.27)
 const C_CACA2 := Color(0.5, 0.36, 0.2)
 const C_CINZA := Color(0.2, 0.19, 0.21)
 const C_CINZA2 := Color(1.0, 0.5, 0.18)
+const C_SOMBRA := Color(0.13, 0.11, 0.17)
+const C_SOMBRA2 := Color(0.7, 0.35, 1.0)
+const C_NECRO := Color(0.12, 0.16, 0.13)
+const C_NECRO2 := Color(0.45, 1.0, 0.55)
 
 ## Campos dos itens equipáveis:
 ## slot, classe (armas), estilo (desenho), cor, cor2,
@@ -80,6 +84,19 @@ const ITENS := {
 	"calca_cinzas": {"nome": "Calça das Cinzas", "tipo": "calca", "slot": "calca", "estilo": "cinzas", "defesa": 4, "cor": C_CINZA, "cor2": C_CINZA2},
 	"botas_cinzas": {"nome": "Botas das Cinzas", "tipo": "botas", "slot": "botas", "estilo": "cinzas", "defesa": 3, "vel": 0.05, "cor": C_CINZA, "cor2": C_CINZA2},
 	"capa_cinzas": {"nome": "Manto de brasas", "tipo": "capa", "slot": "capa", "estilo": "cinzas", "defesa": 3, "magia": 3, "cor": Color(0.35, 0.08, 0.06), "cor2": C_CINZA2},
+	# ----- set sombrio (Terras Sombrias) -----
+	"capuz_sombrio": {"nome": "Capuz sombrio", "tipo": "elmo", "slot": "elmo", "estilo": "sombrio", "defesa": 6, "magia": 3, "cor": C_SOMBRA, "cor2": C_SOMBRA2},
+	"armadura_sombria": {"nome": "Armadura sombria", "tipo": "armadura", "slot": "armadura", "estilo": "sombrio", "defesa": 13, "magia": 3, "cor": C_SOMBRA, "cor2": C_SOMBRA2},
+	"calca_sombria": {"nome": "Calça sombria", "tipo": "calca", "slot": "calca", "estilo": "sombrio", "defesa": 5, "cor": C_SOMBRA, "cor2": C_SOMBRA2},
+	"botas_sombrias": {"nome": "Botas sombrias", "tipo": "botas", "slot": "botas", "estilo": "sombrio", "defesa": 4, "vel": 0.06, "cor": C_SOMBRA, "cor2": C_SOMBRA2},
+	"capa_sombria": {"nome": "Capa da noite", "tipo": "capa", "slot": "capa", "estilo": "sombrio", "defesa": 4, "magia": 4, "vel": 0.03, "cor": Color(0.1, 0.07, 0.15), "cor2": C_SOMBRA2},
+	"escudo_sombrio": {"nome": "Escudo sombrio", "tipo": "escudo", "slot": "escudo", "estilo": "sombrio", "defesa": 13, "cor": C_SOMBRA, "cor2": C_SOMBRA2},
+	"espada_sombria": {"nome": "Espada sombria", "tipo": "arma", "slot": "arma", "classe": "espada", "dano": 27, "lamina": 30.0, "cor": Color(0.22, 0.18, 0.3), "cor2": C_SOMBRA2, "brilho": true},
+	"arco_sombrio": {"nome": "Arco sombrio", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 24, "alcance": 620.0, "tam": 1.2, "cor": C_SOMBRA, "cor2": C_SOMBRA2, "brilho": true},
+	# ----- roupas do necromante -----
+	"capuz_necromante": {"nome": "Capuz do necromante", "tipo": "elmo", "slot": "elmo", "estilo": "sombrio", "defesa": 2, "magia": 6, "mana": 20, "cor": C_NECRO, "cor2": C_NECRO2},
+	"manto_necromante": {"nome": "Manto do necromante", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 4, "magia": 9, "mana": 40, "cor": C_NECRO, "cor2": C_NECRO2},
+	"cajado_necromante": {"nome": "Cajado do necromante", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 8, "magia": 28, "cor": C_NECRO2, "cor2": Color(0.25, 0.22, 0.2)},
 	# ----- capa simples -----
 	"capa_viajante": {"nome": "Capa de viajante", "tipo": "capa", "slot": "capa", "estilo": "couro", "defesa": 1, "cor": Color(0.45, 0.2, 0.15), "cor2": Color(0.75, 0.6, 0.3)},
 
@@ -129,10 +146,40 @@ const INIMIGOS := {
 			["gibao_cacador", 0.05, 1, 1], ["calca_cacador", 0.05, 1, 1], ["botas_cacador", 0.05, 1, 1],
 			["capa_cacador", 0.04, 1, 1]],
 	},
+	# ----- Terras Sombrias -----
+	"lobo_sombrio": {
+		"nome": "Lobo das sombras", "vida": 150, "dano": 30, "vel": 175.0, "raio": 15.0,
+		"xp": 170, "aggro": 330.0, "alcance": 28.0, "preparo": 0.33, "recarga": 0.9,
+		"cor": Color(0.2, 0.17, 0.26),
+		"loot": [["carne", 0.7, 1, 2], ["osso", 0.4, 1, 2], ["botas_sombrias", 0.03, 1, 1], ["capuz_sombrio", 0.02, 1, 1]],
+	},
+	"cavaleiro_negro": {
+		"nome": "Cavaleiro negro", "vida": 340, "dano": 46, "vel": 92.0, "raio": 17.0,
+		"xp": 420, "aggro": 300.0, "alcance": 38.0, "preparo": 0.6, "recarga": 1.3, "humanoide": true,
+		"cor": C_SOMBRA,
+		"equip": {"arma": "espada_sombria", "escudo": "escudo_sombrio", "elmo": "capuz_sombrio", "armadura": "armadura_sombria", "calca": "calca_sombria", "botas": "botas_sombrias", "capa": "capa_sombria"},
+		"loot": [["moedas", 0.9, 20, 60], ["pocao_vida", 0.4, 1, 2], ["espada_sombria", 0.04, 1, 1], ["escudo_sombrio", 0.04, 1, 1],
+			["armadura_sombria", 0.03, 1, 1], ["calca_sombria", 0.04, 1, 1], ["capuz_sombrio", 0.04, 1, 1], ["capa_sombria", 0.03, 1, 1]],
+	},
+	"necromante": {
+		"nome": "Necromante", "vida": 210, "dano": 38, "vel": 85.0, "raio": 15.0,
+		"xp": 330, "aggro": 420.0, "alcance": 360.0, "preparo": 0.75, "recarga": 1.8, "humanoide": true,
+		"distancia": true, "cor": C_NECRO,
+		"equip": {"arma": "cajado_necromante", "elmo": "capuz_necromante", "armadura": "manto_necromante", "botas": "botas_mago"},
+		"loot": [["pocao_mana", 0.6, 1, 2], ["moedas", 0.8, 15, 40], ["cajado_necromante", 0.05, 1, 1],
+			["manto_necromante", 0.05, 1, 1], ["capuz_necromante", 0.05, 1, 1], ["arco_sombrio", 0.02, 1, 1]],
+	},
+	"golem": {
+		"nome": "Golem de cinzas", "vida": 700, "dano": 62, "vel": 60.0, "raio": 30.0,
+		"xp": 800, "aggro": 260.0, "alcance": 46.0, "preparo": 1.0, "recarga": 2.0,
+		"pancada": 0.5, "raio_pancada": 140.0, "cor": Color(0.3, 0.27, 0.27),
+		"loot": [["cinza_guardiao", 0.5, 1, 1], ["moedas", 1.0, 30, 80], ["pocao_vida", 0.6, 1, 3],
+			["armadura_sombria", 0.06, 1, 1], ["botas_sombrias", 0.06, 1, 1], ["escudo_sombrio", 0.05, 1, 1]],
+	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
-		"cor": Color(0.22, 0.2, 0.22), "chefe": true,
+		"cor": Color(0.22, 0.2, 0.22), "chefe": true, "pancada": 0.4, "raio_pancada": 175.0,
 		"loot": [["armadura_cinzas", 1.0, 1, 1], ["elmo_cinzas", 1.0, 1, 1], ["calca_cinzas", 0.5, 1, 1],
 			["botas_cinzas", 0.5, 1, 1], ["capa_cinzas", 0.5, 1, 1], ["escudo_cinzas", 0.5, 1, 1],
 			["lamina_cinzas", 0.4, 1, 1], ["cajado_cinzas", 0.4, 1, 1], ["arco_cinzas", 0.4, 1, 1],

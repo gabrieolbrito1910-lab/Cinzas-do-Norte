@@ -194,7 +194,7 @@ static func escudo(ci: CanvasItem, id: String, c: Vector2, dir: Vector2, e: floa
 	var cor2: Color = it.get("cor2", Color.GRAY)
 	var perp := dir.orthogonal()
 	var largura := 11.0 * e
-	if String(it.get("estilo", "")) == "cinzas":
+	if String(it.get("estilo", "")) in ["cinzas", "sombrio"]:
 		largura = 13.0 * e
 	poligono(ci, elipse(c, dir * 4.2 * e, perp * largura), cor)
 	ci.draw_line(c - perp * (largura - 1.5 * e) + dir * 1.5 * e, c + perp * (largura - 1.5 * e) + dir * 1.5 * e, cor2, 2.0 * e)
@@ -203,7 +203,7 @@ static func escudo(ci: CanvasItem, id: String, c: Vector2, dir: Vector2, e: floa
 			circulo(ci, c + dir * 1.5 * e, 2.4 * e, cor2)
 		"ferro":
 			ci.draw_line(c + dir * 3 * e - perp * 3 * e, c + dir * 3 * e + perp * 3 * e, cor2, 2.5 * e)
-		"cinzas":
+		"cinzas", "sombrio":
 			ci.draw_circle(c + dir * 2 * e, 3 * e, Color(cor2, 0.6 + 0.4 * pulso(t, 3.0)))
 			for s: float in [-1.0, 1.0]:
 				poligono(ci, PackedVector2Array([c + perp * s * largura, c + perp * s * (largura + 5 * e) - dir * 2 * e, c + perp * s * (largura - 3 * e) - dir * 3 * e]), Color(0.3, 0.28, 0.3))
@@ -228,8 +228,8 @@ static func personagem(ci: CanvasItem, eq: Dictionary, anim: Dictionary) -> void
 	var maos := PELE
 	if estilo_armadura == "ferro":
 		maos = _cor(armadura, "cor2")
-	elif estilo_armadura == "cinzas":
-		maos = Color(0.3, 0.28, 0.3)
+	elif estilo_armadura == "cinzas" or estilo_armadura == "sombrio":
+		maos = Color(0.3, 0.28, 0.3) if estilo_armadura == "cinzas" else Color(0.16, 0.14, 0.2)
 	elif estilo_armadura == "couro" or estilo_armadura == "cacador":
 		maos = Color(0.45, 0.32, 0.2)
 
@@ -242,10 +242,11 @@ static func personagem(ci: CanvasItem, eq: Dictionary, anim: Dictionary) -> void
 			Vector2(-25, 5), Vector2(-26 + onda * 0.5, -2), Vector2(-21, -14 - onda)])
 		poligono(ci, pts, cor_capa)
 		ci.draw_polyline(PackedVector2Array([Vector2(-21, 14 + onda), Vector2(-25, 5), Vector2(-26 + onda * 0.5, -2), Vector2(-21, -14 - onda)]), capa["cor2"], 2.0, true)
-		if String(capa.get("estilo", "")) == "cinzas":
+		if String(capa.get("estilo", "")) in ["cinzas", "sombrio"]:
+			var cor_brasa: Color = capa["cor2"]
 			for k in 4:
 				var fase := fmod(t * 0.7 + k * 0.25, 1.0)
-				ci.draw_circle(Vector2(-14 - fase * 18, -8 + k * 5), 1.6 * (1.0 - fase), Color(1, 0.55, 0.2, 1.0 - fase))
+				ci.draw_circle(Vector2(-14 - fase * 18, -8 + k * 5), 1.6 * (1.0 - fase), Color(cor_brasa, 1.0 - fase))
 		elif String(capa.get("estilo", "")) == "mago":
 			for p: Vector2 in [Vector2(-12, -6), Vector2(-18, 5), Vector2(-20, -3)]:
 				ci.draw_circle(p, 1.2, Color(capa["cor2"], 0.6 + 0.4 * pulso(t + p.x, 3.0)))
@@ -256,7 +257,7 @@ static func personagem(ci: CanvasItem, eq: Dictionary, anim: Dictionary) -> void
 	var passada := sin(passo) * 5.0
 	oval(ci, Vector2(passada + 1, 6.5), 5.2, 3.4, cor_bota)
 	oval(ci, Vector2(-passada + 1, -6.5), 5.2, 3.4, cor_bota)
-	if String(botas.get("estilo", "")) == "ferro" or String(botas.get("estilo", "")) == "cinzas":
+	if String(botas.get("estilo", "")) in ["ferro", "cinzas", "sombrio"]:
 		ci.draw_line(Vector2(passada + 4, 4.5), Vector2(passada + 4, 8.5), botas["cor2"], 1.5)
 		ci.draw_line(Vector2(-passada + 4, -4.5), Vector2(-passada + 4, -8.5), botas["cor2"], 1.5)
 
@@ -264,7 +265,7 @@ static func personagem(ci: CanvasItem, eq: Dictionary, anim: Dictionary) -> void
 	var calca := item(eq.get("calca", ""))
 	var cor_calca: Color = calca.get("cor", Color(0.34, 0.29, 0.23))
 	oval(ci, Vector2(-1, 0), 7.0, 10.0, cor_calca)
-	if String(calca.get("estilo", "")) == "ferro" or String(calca.get("estilo", "")) == "cinzas":
+	if String(calca.get("estilo", "")) in ["ferro", "cinzas", "sombrio"]:
 		ci.draw_line(Vector2(-6, -5), Vector2(4, -5), calca["cor2"], 1.5)
 		ci.draw_line(Vector2(-6, 5), Vector2(4, 5), calca["cor2"], 1.5)
 
@@ -339,7 +340,7 @@ static func _tronco(ci: CanvasItem, armadura: Dictionary, t: float) -> void:
 			circulo(ci, Vector2(0, 12), 5.2, cor.lightened(0.1))
 			ci.draw_arc(Vector2(0, -12), 3.2, 0, TAU, 12, cor2, 1.2, true)
 			ci.draw_arc(Vector2(0, 12), 3.2, 0, TAU, 12, cor2, 1.2, true)
-		"cinzas":
+		"cinzas", "sombrio":
 			oval(ci, Vector2.ZERO, 9.0, 14.0, cor)
 			var brasa := Color(cor2, 0.55 + 0.45 * pulso(t, 3.0))
 			ci.draw_polyline(PackedVector2Array([Vector2(-6, -8), Vector2(-1, -4), Vector2(-3, 2), Vector2(3, 6), Vector2(1, 10)]), brasa, 1.5, true)
@@ -397,6 +398,14 @@ static func _cabeca(ci: CanvasItem, elmo: Dictionary, t: float) -> void:
 			ci.draw_circle(h + Vector2(-6, 0), 1.2, Color(cor2, 0.6 + 0.4 * pulso(t, 3.0)))
 			ci.draw_circle(h + Vector2(9.5, -3), 1.0, CONTORNO)
 			ci.draw_circle(h + Vector2(9.5, 3), 1.0, CONTORNO)
+		"sombrio":
+			circulo(ci, h + Vector2(-1, 0), 9.2, cor)
+			ci.draw_arc(h + Vector2(-1, 0), 9.2, -2.6, 2.6, 16, cor.lightened(0.12), 1.6, true)
+			ci.draw_circle(h + Vector2(3.5, 0), 5.5, Color(0.02, 0.02, 0.04))
+			var olho_s := Color(cor2, 0.65 + 0.35 * pulso(t, 4.0))
+			for s: float in [-1.0, 1.0]:
+				ci.draw_circle(h + Vector2(6.0, 2.2 * s), 2.6, Color(olho_s, 0.3))
+				ci.draw_circle(h + Vector2(6.0, 2.2 * s), 1.2, olho_s)
 		"cinzas":
 			for s: float in [-1.0, 1.0]:
 				poligono(ci, PackedVector2Array([h + Vector2(-3, 5.5 * s), h + Vector2(4, 7.5 * s), h + Vector2(-13, 16 * s)]), Color(0.82, 0.78, 0.68))
@@ -459,7 +468,7 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 					poligono(ci, pts, cor)
 					ci.draw_line(c + Vector2(0, -11) * s, c + Vector2(0, 12) * s, cor2, 4 * s)
 					ci.draw_line(c + Vector2(-9, -4) * s, c + Vector2(9, -4) * s, cor2, 4 * s)
-				"cinzas":
+				"cinzas", "sombrio":
 					var pts := PackedVector2Array([c + Vector2(-15, -12) * s, c + Vector2(0, -17) * s, c + Vector2(15, -12) * s, c + Vector2(13, 6) * s, c + Vector2(0, 18) * s, c + Vector2(-13, 6) * s])
 					poligono(ci, pts, cor)
 					ci.draw_circle(c, 7 * s, Color(cor2, 0.25))
@@ -481,6 +490,12 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 						poligono(ci, PackedVector2Array([c + Vector2(9 * sx, -4) * s, c + Vector2(19 * sx, -15) * s, c + Vector2(12 * sx, 2) * s]), Color(0.82, 0.78, 0.68))
 					poligono(ci, PackedVector2Array([c + Vector2(-11, 14) * s, c + Vector2(-12, -4) * s, c + Vector2(0, -13) * s, c + Vector2(12, -4) * s, c + Vector2(11, 14) * s]), cor)
 					ci.draw_line(c + Vector2(-8, 1) * s, c + Vector2(8, 1) * s, Color(cor2, 0.7 + 0.3 * pulso(t, 5.0)), 3 * s)
+				"sombrio":
+					poligono(ci, PackedVector2Array([c + Vector2(-13, 15) * s, c + Vector2(-12, -4) * s, c + Vector2(0, -16) * s, c + Vector2(12, -4) * s, c + Vector2(13, 15) * s]), cor)
+					ci.draw_circle(c + Vector2(0, 3) * s, 8 * s, Color(0.02, 0.02, 0.04))
+					for sx: float in [-1.0, 1.0]:
+						ci.draw_circle(c + Vector2(3.5 * sx, 2) * s, 3 * s, Color(cor2, 0.3))
+						ci.draw_circle(c + Vector2(3.5 * sx, 2) * s, 1.5 * s, cor2)
 				_:
 					# capuz (couro ou caçador)
 					poligono(ci, PackedVector2Array([c + Vector2(-13, 15) * s, c + Vector2(-12, -4) * s, c + Vector2(0, -15) * s, c + Vector2(12, -4) * s, c + Vector2(13, 15) * s]), cor)
@@ -502,7 +517,7 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 							ci.draw_line(c + Vector2(-9, y) * s, c + Vector2(9, y) * s, cor2, 1.6 * s)
 						circulo(ci, c + Vector2(-13, -9) * s, 4 * s, cor.lightened(0.1))
 						circulo(ci, c + Vector2(13, -9) * s, 4 * s, cor.lightened(0.1))
-					"cinzas":
+					"cinzas", "sombrio":
 						var brasa := Color(cor2, 0.6 + 0.4 * pulso(t, 3.0))
 						ci.draw_polyline(PackedVector2Array([c + Vector2(-5, -10) * s, c + Vector2(0, -3) * s, c + Vector2(-3, 4) * s, c + Vector2(3, 12) * s]), brasa, 2 * s, true)
 						for sx: float in [-1.0, 1.0]:
@@ -513,7 +528,7 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 		"calca":
 			poligono(ci, PackedVector2Array([c + Vector2(-10, -14) * s, c + Vector2(10, -14) * s, c + Vector2(11, 16) * s, c + Vector2(3, 16) * s, c + Vector2(0, -2) * s, c + Vector2(-3, 16) * s, c + Vector2(-11, 16) * s]), cor)
 			ci.draw_line(c + Vector2(-10, -11) * s, c + Vector2(10, -11) * s, cor2, 3 * s)
-			if estilo == "ferro" or estilo == "cinzas":
+			if estilo in ["ferro", "cinzas", "sombrio"]:
 				ci.draw_line(c + Vector2(-9, 4) * s, c + Vector2(-4, 4) * s, cor2, 2 * s)
 				ci.draw_line(c + Vector2(4, 4) * s, c + Vector2(9, 4) * s, cor2, 2 * s)
 		"botas":
@@ -568,8 +583,10 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 ## anim: t, passo, estado, progresso (0..1 do aviso de ataque), furioso, flash, raio
 static func monstro(ci: CanvasItem, tipo: String, anim: Dictionary) -> void:
 	match tipo:
-		"lobo":
-			_lobo(ci, anim)
+		"lobo", "lobo_sombrio":
+			_lobo(ci, anim, tipo == "lobo_sombrio")
+		"golem":
+			_golem(ci, anim)
 		"esqueleto":
 			_esqueleto(ci, anim)
 		"espectro":
@@ -596,11 +613,16 @@ static func _olho_aceso(anim: Dictionary) -> bool:
 	return String(anim.get("estado", "parado")) != "parado"
 
 
-static func _lobo(ci: CanvasItem, anim: Dictionary) -> void:
+static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> void:
 	var e: float = float(anim.get("raio", 13.0)) / 13.0
 	var t: float = anim.get("t", 0.0)
 	var passo: float = anim.get("passo", 0.0)
-	var cor := Color(0.52, 0.52, 0.55)
+	var cor := Color(0.52, 0.52, 0.55) if not sombrio else Color(0.2, 0.17, 0.26)
+	if sombrio:
+		# fumaça escura saindo do corpo
+		for k in 4:
+			var fase := fmod(t * 0.8 + k * 0.25, 1.0)
+			ci.draw_circle(Vector2(-10 - fase * 16, (k - 1.5) * 4) * e, 4.5 * e * (1.0 - fase), Color(0.35, 0.2, 0.5, 0.4 * (1.0 - fase)))
 	var escura := cor.darkened(0.3)
 	var p := sin(passo) * 4.0 * e
 	for pata: Vector2 in [Vector2(8 + p, 6.5), Vector2(8 - p, -6.5), Vector2(-7 - p, 6.5), Vector2(-7 + p, -6.5)]:
@@ -625,6 +647,10 @@ static func _lobo(ci: CanvasItem, anim: Dictionary) -> void:
 		oval(ci, cab + Vector2(6, 0) * e, 4.5 * e, 3 * e, cor.lightened(0.15))
 	ci.draw_circle(cab + Vector2(10, 0) * e, 1.6 * e, CONTORNO)
 	var olho := Color(1, 0.25, 0.15) if _olho_aceso(anim) else Color(0.9, 0.8, 0.3)
+	if sombrio:
+		olho = Color(0.8, 0.45, 1.0)
+		ci.draw_circle(cab + Vector2(2.5, -2.6) * e, 3.2 * e, Color(olho, 0.3))
+		ci.draw_circle(cab + Vector2(2.5, 2.6) * e, 3.2 * e, Color(olho, 0.3))
 	ci.draw_circle(cab + Vector2(2.5, -2.6) * e, 1.3 * e, olho)
 	ci.draw_circle(cab + Vector2(2.5, 2.6) * e, 1.3 * e, olho)
 
@@ -805,3 +831,41 @@ static func _guardiao(ci: CanvasItem, anim: Dictionary) -> void:
 	var olho := Color(1, 0.75, 0.3) if not furioso else Color(1, 0.3, 0.1)
 	ci.draw_line(h + Vector2(11, -6) * e, h + Vector2(11, 6) * e, Color(olho, 0.4), 7 * e)
 	ci.draw_line(h + Vector2(11, -6) * e, h + Vector2(11, 6) * e, olho, 3 * e)
+
+
+static func _golem(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 30.0)) / 30.0
+	var t: float = anim.get("t", 0.0)
+	var pedra := Color(0.3, 0.27, 0.27)
+	var brasa := Color(1.0, 0.45, 0.15, 0.6 + 0.4 * pulso(t, 2.5))
+	var p := sin(float(anim.get("passo", 0.0))) * 5.0
+	# pés de pedra
+	for s: float in [-1.0, 1.0]:
+		poligono(ci, PackedVector2Array([Vector2(p * s - 6, 13 * s) * e, Vector2(p * s + 8, 11 * s) * e, Vector2(p * s + 9, 19 * s) * e, Vector2(p * s - 5, 21 * s) * e]), pedra.darkened(0.25))
+	# corpo: blocos de pedra empilhados
+	var corpo := PackedVector2Array([Vector2(-16, -14), Vector2(-6, -21), Vector2(10, -19), Vector2(18, -8), Vector2(17, 9), Vector2(8, 20), Vector2(-8, 21), Vector2(-17, 10)])
+	for i in corpo.size():
+		corpo[i] *= e
+	poligono(ci, corpo, pedra)
+	ci.draw_polyline(PackedVector2Array([Vector2(-12, -10) * e, Vector2(-3, -3) * e, Vector2(-8, 6) * e, Vector2(2, 14) * e]), brasa, 2.6 * e, true)
+	ci.draw_polyline(PackedVector2Array([Vector2(6, -14) * e, Vector2(2, -6) * e, Vector2(9, 2) * e]), brasa, 2.0 * e, true)
+	ci.draw_circle(Vector2(-2, 0) * e, 5 * e, Color(brasa, 0.25))
+	ci.draw_circle(Vector2(-2, 0) * e, 2.5 * e, brasa)
+	# braços: o direito vira o punho que bate
+	var a := _angulo_golpe(anim, deg_to_rad(55), deg_to_rad(130), deg_to_rad(5))
+	var pancada := String(anim.get("ataque", "")) == "pancada" and String(anim.get("estado", "")) == "preparar"
+	var punho_d := Vector2.from_angle(a) * 24.0 * e
+	if pancada:
+		punho_d = Vector2(-4, 12) * e  # ergue os dois punhos acima da cabeça
+	var punho_e := Vector2(10, -24) * e if not pancada else Vector2(-4, -12) * e
+	for punho: Vector2 in [punho_d, punho_e]:
+		poligono(ci, elipse(punho, Vector2(9, 0) * e, Vector2(0, 8) * e, 7), pedra.lightened(0.08))
+		ci.draw_line(punho + Vector2(-3, -3) * e, punho + Vector2(3, 2) * e, brasa, 1.5 * e)
+	if pancada:
+		ci.draw_circle(Vector2(-4, 0) * e, 22 * e * float(anim.get("progresso", 0.0)), Color(1, 0.5, 0.15, 0.3))
+	# cabeça pequena afundada nos ombros
+	var h := Vector2(12, 0) * e
+	poligono(ci, PackedVector2Array([h + Vector2(-6, -7) * e, h + Vector2(5, -6) * e, h + Vector2(7, 0) * e, h + Vector2(5, 6) * e, h + Vector2(-6, 7) * e]), pedra.lightened(0.05))
+	var olho := Color(1, 0.65, 0.2) if _olho_aceso(anim) else Color(0.6, 0.35, 0.15)
+	ci.draw_line(h + Vector2(4, -4) * e, h + Vector2(4, -1) * e, olho, 2.5 * e)
+	ci.draw_line(h + Vector2(4, 1) * e, h + Vector2(4, 4) * e, olho, 2.5 * e)

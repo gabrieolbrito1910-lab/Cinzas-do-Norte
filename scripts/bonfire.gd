@@ -3,14 +3,14 @@ extends Node2D
 ## e faz os inimigos voltarem.
 
 var acesa := false
+var main: Node
 var t := 0.0
 
 
 func _process(delta: float) -> void:
 	t += delta
 	# só anima o fogo quando está perto da câmera
-	var camera := get_viewport().get_camera_2d()
-	if camera and camera.get_screen_center_position().distance_squared_to(global_position) < 700.0 * 700.0:
+	if main == null or main.pos_camera.distance_squared_to(global_position) < 700.0 * 700.0:
 		queue_redraw()
 
 

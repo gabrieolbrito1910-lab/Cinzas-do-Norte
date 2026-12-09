@@ -25,7 +25,11 @@ então a versão nova instala por cima da antiga sem apagar o save.
 
 ## Regras do protótipo
 
-- **Mundo**: 6000×6000, sul verde e seguro, norte cinza e perigoso. Chefe no extremo norte.
+- **Mundo**: 6000×9000. Sul verde e seguro, norte cinza com o Guardião das Cinzas guardando a passagem.
+  Depois dele ficam as **Terras Sombrias**: chão escuro, árvores mortas, tela escurecendo e monstros fortes
+  (lobo das sombras, cavaleiro negro, necromante que ataca de longe, golem de cinzas).
+- **Minimapa**: canto superior direito, revela só onde você já andou. Toque nele para ver o mapa inteiro.
+- **Câmera**: inclinada (visão 3/4) ou de cima; troca no botão dentro da mochila.
 - **Inimigos**: lobo, esqueleto, espectro, troll e o Guardião das Cinzas. Todo golpe tem aviso vermelho: role para escapar.
 - **Fogueiras**: recuperam tudo, salvam o jogo, viram o ponto de renascer e fazem os inimigos voltarem.
 - **Sobrevivência**: fome e sede caem com o tempo; em zero, você perde vida. Frutas, carne e lagos.

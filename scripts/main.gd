@@ -18,13 +18,31 @@ const RAIO_INTERACAO := 70.0
 var world: Node2D
 var entidades: Node2D
 var player: CharacterBody2D
-var camera: Camera2D
 var hud: Control
 var fogueiras: Array = []
 var arbustos: Array = []
 var spawns: Array = []          # {tipo, pos, no}
 var chefe_derrotado := false
 var tremor := 0.0
+
+# câmera própria: segue o jogador e pode inclinar a visão (chão achatado, personagens em pé)
+const ZOOM := 1.6
+const INCLINACAO := 0.72        # 1.0 = vista de cima
+var camera_inclinada := true
+var pos_camera := Vector2.ZERO
+var achatamento := INCLINACAO   # valor atual (anima ao trocar)
+
+# clima das Terras Sombrias
+var escurecer: CanvasModulate
+var vinheta: TextureRect
+var nivel_escuro := 0.0
+var regiao_atual := ""
+
+# exploração (névoa do minimapa): 1 byte por célula do mapa
+var explorado := PackedByteArray()
+var imagem_nevoa: Image
+var textura_nevoa: ImageTexture
+var t_explorar := 0.0
 
 
 func _ready() -> void:
@@ -58,15 +76,10 @@ func _ready() -> void:
 	entidades.add_child(player)
 	_itens_iniciais()
 
-	camera = Camera2D.new()
-	camera.zoom = Vector2(1.6, 1.6)
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 8.0
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = int(world.TAMANHO.x)
-	camera.limit_bottom = int(world.TAMANHO.y)
-	player.add_child(camera)
+	for f in fogueiras:
+		f.main = self
+	_criar_clima()
+	_criar_nevoa()
 
 	var camada := CanvasLayer.new()
 	camada.layer = 10
@@ -79,8 +92,11 @@ func _ready() -> void:
 	_gerar_spawns()
 	_carregar()
 	_criar_inimigos()
+	achatamento = INCLINACAO if camera_inclinada else 1.0
+	camera_reset()
+	_explorar(true)
 	hud.mensagem("Bem-vindo ao Norte. Encontre fogueiras e sobreviva.", Color(1, 0.8, 0.5))
-	hud.mensagem("O Guardião das Cinzas espera no extremo norte.", Color(0.9, 0.6, 0.5))
+	hud.mensagem("O Guardião das Cinzas guarda a passagem para as Terras Sombrias.", Color(0.9, 0.6, 0.5))
 
 
 func _configurar_teclas() -> void:
@@ -114,7 +130,8 @@ func _gerar_spawns() -> void:
 	var tentativas := 0
 	while spawns.size() < 150 and tentativas < 2000:
 		tentativas += 1
-		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, world.TAMANHO.y - 150))
+		# mapa antigo: mesma sequência de antes, deslocada para baixo
+		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, 6000.0 - 150)) + Vector2(0, world.DESLOCAMENTO_SUL)
 		if world.is_agua(p) or p.distance_to(world.inicio) < 650.0 or p.distance_to(world.arena_chefe) < 650.0:
 			continue
 		var perto_fogueira := false
@@ -140,6 +157,41 @@ func _gerar_spawns() -> void:
 		for i in quantidade:
 			spawns.append({"tipo": tipo, "pos": p + Vector2(i * 34, (i % 2) * 30), "no": null})
 	spawns.append({"tipo": "guardiao", "pos": world.arena_chefe, "no": null})
+	_gerar_spawns_sombrios()
+
+
+## Terras Sombrias: quanto mais ao norte, mais forte.
+func _gerar_spawns_sombrios() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 777
+	var criados := 0
+	var tentativas := 0
+	while criados < 110 and tentativas < 2000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, world.LIMITE_SOMBRIO - 250))
+		if world.is_agua(p) or p.distance_to(world.arena_chefe) < 700.0:
+			continue
+		var perto_fogueira := false
+		for f in world.pontos_fogueira:
+			if p.distance_to(f) < 380.0:
+				perto_fogueira = true
+		if perto_fogueira:
+			continue
+		var fundo: float = world.profundidade(p)
+		var r := rng.randf()
+		var tipo := "lobo_sombrio"
+		if fundo < 0.35:
+			tipo = "lobo_sombrio" if r < 0.55 else "cavaleiro_negro"
+		elif fundo < 0.7:
+			tipo = "lobo_sombrio" if r < 0.25 else ("cavaleiro_negro" if r < 0.6 else "necromante")
+		else:
+			tipo = "cavaleiro_negro" if r < 0.3 else ("necromante" if r < 0.6 else "golem")
+		var quantidade := 1
+		if tipo == "lobo_sombrio":
+			quantidade = rng.randi_range(2, 3)
+		for i in quantidade:
+			spawns.append({"tipo": tipo, "pos": p + Vector2(i * 36, (i % 2) * 32), "no": null})
+			criados += 1
 
 
 func _criar_inimigos() -> void:
@@ -158,11 +210,148 @@ func _criar_inimigos() -> void:
 
 
 func _process(delta: float) -> void:
+	_atualizar_camera(delta)
+	_atualizar_clima(delta)
+	t_explorar -= delta
+	if t_explorar <= 0.0:
+		t_explorar = 0.4
+		_explorar(false)
+
+
+# ---------- câmera ----------
+
+## A câmera mexe direto no canvas_transform da tela: escala Y menor = visão inclinada.
+## A física e a lógica continuam no mapa plano; só o desenho muda.
+func _atualizar_camera(delta: float) -> void:
+	var alvo_achat := INCLINACAO if camera_inclinada else 1.0
+	achatamento = move_toward(achatamento, alvo_achat, delta * 1.5)
+	pos_camera = pos_camera.lerp(player.global_position, minf(1.0, 8.0 * delta))
+	var tela := get_viewport().get_visible_rect().size
+	var meia := Vector2(tela.x / (2.0 * ZOOM), tela.y / (2.0 * ZOOM * achatamento))
+	var centro := Vector2(
+		clampf(pos_camera.x, meia.x, world.TAMANHO.x - meia.x),
+		clampf(pos_camera.y, meia.y, world.TAMANHO.y - meia.y))
 	if tremor > 0.0:
 		tremor = maxf(0.0, tremor - 30.0 * delta)
-		camera.offset = Vector2(randf_range(-tremor, tremor), randf_range(-tremor, tremor))
-	else:
-		camera.offset = Vector2.ZERO
+		centro += Vector2(randf_range(-tremor, tremor), randf_range(-tremor, tremor))
+	var escala := Vector2(ZOOM, ZOOM * achatamento)
+	get_viewport().canvas_transform = Transform2D(Vector2(escala.x, 0), Vector2(0, escala.y), tela / 2.0 - centro * escala)
+
+
+func camera_reset() -> void:
+	pos_camera = player.global_position
+	_atualizar_camera(0.0)
+
+
+func alternar_camera() -> void:
+	camera_inclinada = not camera_inclinada
+	salvar()
+
+
+## Matriz para desenhar algo "em pé" virado para dir, desfazendo o achatamento do chão.
+func matriz_em_pe(dir: Vector2, escala: float = 1.0) -> Transform2D:
+	var angulo_tela := atan2(dir.y * achatamento, dir.x)
+	return Transform2D(0.0, Vector2(escala, escala / achatamento), 0.0, Vector2.ZERO) * Transform2D(angulo_tela, Vector2.ZERO)
+
+
+## Posição do mundo para a posição desenhada (útil para textos e marcas).
+func centro_camera() -> Vector2:
+	return pos_camera
+
+
+# ---------- clima sombrio ----------
+
+func _criar_clima() -> void:
+	escurecer = CanvasModulate.new()
+	escurecer.color = Color.WHITE
+	add_child(escurecer)
+	var camada := CanvasLayer.new()
+	camada.layer = 5
+	add_child(camada)
+	vinheta = TextureRect.new()
+	vinheta.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vinheta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vinheta.stretch_mode = TextureRect.STRETCH_SCALE
+	var gradiente := Gradient.new()
+	gradiente.set_color(0, Color(0, 0, 0, 0))
+	gradiente.set_color(1, Color(0.02, 0, 0.04, 1))
+	gradiente.add_point(0.32, Color(0, 0, 0, 0))
+	gradiente.add_point(0.7, Color(0.02, 0, 0.04, 0.75))
+	var tex := GradientTexture2D.new()
+	tex.gradient = gradiente
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.05, 0.5)
+	tex.width = 256
+	tex.height = 256
+	vinheta.texture = tex
+	vinheta.modulate.a = 0.0
+	camada.add_child(vinheta)
+
+
+func _atualizar_clima(delta: float) -> void:
+	var alvo: float = world.escuridao(player.global_position)
+	alvo *= 0.75 + 0.25 * world.profundidade(player.global_position)
+	nivel_escuro = move_toward(nivel_escuro, alvo, delta * 0.5)
+	escurecer.color = Color.WHITE.lerp(Color(0.8, 0.74, 0.9), nivel_escuro)
+	vinheta.modulate.a = nivel_escuro * 0.95
+	var regiao := "sombria" if world.escuridao(player.global_position) > 0.5 else "norte"
+	if regiao != regiao_atual:
+		if regiao_atual != "" and regiao == "sombria":
+			hud.mensagem("Você entrou nas Terras Sombrias.", Color(0.75, 0.5, 1.0))
+		regiao_atual = regiao
+
+
+# ---------- exploração (minimapa) ----------
+
+func _criar_nevoa() -> void:
+	explorado.resize(world.colunas * world.linhas)
+	explorado.fill(0)
+	imagem_nevoa = Image.create(world.colunas, world.linhas, false, Image.FORMAT_RGBA8)
+	imagem_nevoa.fill(Color(0.03, 0.03, 0.04, 1.0))
+	textura_nevoa = ImageTexture.create_from_image(imagem_nevoa)
+
+
+## Revela as células perto do jogador. Retorna true se algo novo apareceu.
+func _explorar(forcar: bool) -> bool:
+	var raio := 7
+	var c := Vector2i(int(player.global_position.x / world.CELULA), int(player.global_position.y / world.CELULA))
+	var mudou := false
+	for dy in range(-raio, raio + 1):
+		for dx in range(-raio, raio + 1):
+			if dx * dx + dy * dy > raio * raio:
+				continue
+			var x: int = c.x + dx
+			var y: int = c.y + dy
+			if x < 0 or y < 0 or x >= world.colunas or y >= world.linhas:
+				continue
+			var i: int = y * world.colunas + x
+			if explorado[i] == 0:
+				explorado[i] = 1
+				imagem_nevoa.set_pixel(x, y, Color(0, 0, 0, 0))
+				mudou = true
+	if mudou or forcar:
+		textura_nevoa.update(imagem_nevoa)
+	return mudou
+
+
+func foi_explorado(pos: Vector2) -> bool:
+	var x := int(pos.x / world.CELULA)
+	var y := int(pos.y / world.CELULA)
+	if x < 0 or y < 0 or x >= world.colunas or y >= world.linhas:
+		return false
+	return explorado[y * world.colunas + x] == 1
+
+
+func _aplicar_explorado(dados: PackedByteArray) -> void:
+	if dados.size() != explorado.size():
+		return
+	explorado = dados
+	for y in world.linhas:
+		for x in world.colunas:
+			if explorado[y * world.colunas + x] == 1:
+				imagem_nevoa.set_pixel(x, y, Color(0, 0, 0, 0))
+	textura_nevoa.update(imagem_nevoa)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -201,7 +390,8 @@ func chefe_em_combate() -> Node2D:
 	for s in spawns:
 		if s["tipo"] == "guardiao":
 			var no = s["no"]
-			if no != null and is_instance_valid(no) and no.estado != "parado" and no.estado != "voltar":
+			if no != null and is_instance_valid(no) and no.estado != "parado" and no.estado != "voltar" \
+					and no.global_position.distance_to(player.global_position) < 900.0:
 				return no
 	return null
 
@@ -256,11 +446,12 @@ func descansar(fogueira: Node2D) -> void:
 
 # ---------- eventos ----------
 
-func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0) -> void:
+func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0, hostil: bool = false) -> void:
 	var p := Projectile.new()
 	p.main = self
 	p.tipo = tipo
 	p.alcance = alcance
+	p.hostil = hostil
 	p.position = pos
 	p.direcao = dir
 	p.dano = dano
@@ -270,6 +461,7 @@ func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo"
 func texto_flutuante(texto: String, pos: Vector2, cor: Color) -> void:
 	var t := FloatText.new()
 	t.position = pos
+	t.scale = Vector2(1.0, 1.0 / achatamento)
 	add_child(t)
 	t.iniciar(texto, cor)
 
@@ -335,7 +527,7 @@ func renascer() -> void:
 	player.estado = "normal"
 	player.collision_mask = 1 | 4
 	player.t_combate = 0.0
-	camera.reset_smoothing()
+	camera_reset()
 	_criar_inimigos()
 	salvar()
 
@@ -344,7 +536,7 @@ func renascer() -> void:
 
 func salvar() -> void:
 	var dados := {
-		"versao": 2,
+		"versao": 3,
 		"xp": player.xp,
 		"vida": player.vida,
 		"fome": player.fome,
@@ -354,6 +546,8 @@ func salvar() -> void:
 		"renascer": [player.ponto_renascer.x, player.ponto_renascer.y],
 		"fogueiras": fogueiras.map(func(f): return f.acesa),
 		"chefe_derrotado": chefe_derrotado,
+		"camera_inclinada": camera_inclinada,
+		"explorado": Marshalls.raw_to_base64(explorado.compress(FileAccess.COMPRESSION_DEFLATE)),
 	}
 	var arq := FileAccess.open(ARQUIVO_SAVE, FileAccess.WRITE)
 	if arq:
@@ -393,8 +587,16 @@ func _carregar() -> void:
 			player.equip[slot] = id
 	var r = dados.get("renascer", [world.inicio.x, world.inicio.y])
 	player.ponto_renascer = Vector2(float(r[0]), float(r[1]))
+	if int(dados.get("versao", 1)) < 3:
+		# na versão 3 o mapa cresceu 3000 px para o norte: tudo que existia desceu
+		player.ponto_renascer.y += world.DESLOCAMENTO_SUL
 	player.position = player.ponto_renascer
 	var acesas = dados.get("fogueiras", [])
 	for i in mini(acesas.size(), fogueiras.size()):
 		fogueiras[i].acesa = bool(acesas[i])
 	chefe_derrotado = bool(dados.get("chefe_derrotado", false))
+	camera_inclinada = bool(dados.get("camera_inclinada", true))
+	var texto_explorado := String(dados.get("explorado", ""))
+	if texto_explorado != "":
+		var bruto := Marshalls.base64_to_raw(texto_explorado)
+		_aplicar_explorado(bruto.decompress(explorado.size(), FileAccess.COMPRESSION_DEFLATE))

@@ -42,4 +42,6 @@ func _draw() -> void:
 	if destaque != "":
 		var y := -24.0 + sin(tempo * 3.0) * 3.0
 		draw_circle(Vector2(0, y), 15, Color(1, 0.8, 0.3, 0.18))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 1.0 / main.achatamento))
 		Visual.icone(self, destaque, Vector2(0, y), 24.0, tempo)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

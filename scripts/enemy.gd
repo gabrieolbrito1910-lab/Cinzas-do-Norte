@@ -29,6 +29,8 @@ var empurrao := Vector2.ZERO
 var furioso := false
 var passo := 0.0
 var tempo := 0.0
+var humanoide := false
+var a_distancia := false
 
 
 func configurar(tipo_: String, posicao: Vector2) -> void:
@@ -41,6 +43,8 @@ func configurar(tipo_: String, posicao: Vector2) -> void:
 	position = posicao
 	alvo_vaguear = posicao
 	eh_chefe = bool(def.get("chefe", false))
+	humanoide = bool(def.get("humanoide", false))
+	a_distancia = bool(def.get("distancia", false))
 
 
 func _ready() -> void:
@@ -101,7 +105,13 @@ func _physics_process(delta: float) -> void:
 				_iniciar_ataque(ate_jogador)
 			else:
 				olhar = ate_jogador.normalized()
-				if dist > float(def["alcance"]) + raio - 4.0:
+				if a_distancia:
+					# mantém distância: foge se o jogador chega perto
+					if dist < float(def["alcance"]) * 0.5:
+						velocity = -olhar * vel
+					elif dist > float(def["alcance"]) * 0.85:
+						velocity = olhar * vel
+				elif dist > float(def["alcance"]) + raio - 4.0:
 					velocity = olhar * vel
 		"preparar":
 			t -= delta
@@ -134,6 +144,20 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 
 
+func raio_pancada() -> float:
+	return float(def.get("raio_pancada", 175.0))
+
+
+## Converte o estado do ataque para a animação do personagem (cavaleiro, necromante).
+func _anim_humanoide() -> Dictionary:
+	var ataque := -1.0
+	if estado == "preparar":
+		ataque = 0.0  # arma erguida esperando
+	elif estado == "recuperar":
+		ataque = clampf((0.5 - t) / 0.18, 0.0, 1.0)
+	return {"t": tempo, "passo": passo, "ataque": ataque, "flash": flash > 0.0}
+
+
 func jogador_vivo_rapido(jogador: Node2D) -> bool:
 	return jogador.estado != "morto"
 
@@ -142,7 +166,7 @@ func _iniciar_ataque(ate_jogador: Vector2) -> void:
 	estado = "preparar"
 	dir_ataque = ate_jogador.normalized()
 	olhar = dir_ataque
-	if eh_chefe and randf() < 0.4:
+	if randf() < float(def.get("pancada", 0.0)):
 		ataque_atual = "pancada"
 		t = 0.85 if furioso else 1.15
 	else:
@@ -155,9 +179,11 @@ func _executar_ataque(jogador: Node2D) -> void:
 	var ate: Vector2 = jogador.global_position - global_position
 	var dano := float(def["dano"]) * randf_range(0.85, 1.15)
 	if ataque_atual == "pancada":
-		if ate.length() <= 175.0:
+		if ate.length() <= raio_pancada():
 			jogador.receber_dano(dano * 1.4, global_position)
 		main.tremer_camera(10.0)
+	elif a_distancia:
+		main.criar_projetil(global_position + dir_ataque * (raio + 8.0), dir_ataque, int(dano), "sombra", float(def["alcance"]) + 120.0, true)
 	else:
 		var alcance := float(def["alcance"]) + raio + 16.0
 		if ate.length() <= alcance and absf(dir_ataque.angle_to(ate)) < deg_to_rad(70):
@@ -191,8 +217,12 @@ func _draw() -> void:
 		var progresso := 1.0 - t / t_total
 		var cor := Color(1.0, 0.2, 0.1, 0.15 + 0.4 * progresso)
 		if ataque_atual == "pancada":
-			draw_circle(Vector2.ZERO, 175.0, Color(cor, cor.a * 0.6))
-			draw_arc(Vector2.ZERO, 175.0 * progresso, 0, TAU, 48, Color(1, 0.3, 0.1, 0.9), 4.0, true)
+			draw_circle(Vector2.ZERO, raio_pancada(), Color(cor, cor.a * 0.6))
+			draw_arc(Vector2.ZERO, raio_pancada() * progresso, 0, TAU, 48, Color(1, 0.3, 0.1, 0.9), 4.0, true)
+		elif a_distancia:
+			# linha de mira do feitiço
+			var fim := dir_ataque * (float(def["alcance"]) + 60.0)
+			draw_line(dir_ataque * raio, fim, Color(0.5, 1.0, 0.6, 0.15 + 0.45 * progresso), 3.0 + 5.0 * progresso)
 		else:
 			var alcance := float(def["alcance"]) + raio + 16.0
 			var ang := dir_ataque.angle()
@@ -208,8 +238,12 @@ func _draw() -> void:
 		"progresso": clampf(1.0 - t / t_total, 0.0, 1.0) if estado == "preparar" else 0.0,
 		"ataque": ataque_atual, "furioso": furioso, "flash": flash > 0.0,
 	}
-	draw_set_transform(Vector2.ZERO, olhar.angle(), Vector2.ONE)
-	Visual.monstro(self, tipo, anim)
+	if humanoide:
+		draw_set_transform_matrix(main.matriz_em_pe(olhar, raio / 13.0))
+		Visual.personagem(self, def["equip"], _anim_humanoide())
+	else:
+		draw_set_transform_matrix(main.matriz_em_pe(olhar, 1.0))
+		Visual.monstro(self, tipo, anim)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# barra de vida (o chefe usa a barra do topo da tela)
 	if not eh_chefe and vida < vida_max:

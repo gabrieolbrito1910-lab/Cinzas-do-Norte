@@ -22,6 +22,10 @@ var lista_itens: VBoxContainer
 var rotulo_equip: Label
 var grade_slots: GridContainer
 var texto_usar := "USAR"
+var rect_minimapa := Rect2()
+var mapa_aberto := false
+var botao_camera: Button
+const RAIO_MINIMAPA := 1400.0
 
 
 func _ready() -> void:
@@ -33,6 +37,7 @@ func _ready() -> void:
 
 func _layout() -> void:
 	var t := size
+	rect_minimapa = Rect2(t.x - 196, 124, 176, 176)
 	botoes = [
 		{"id": "atacar", "texto": _texto_ataque(), "centro": Vector2(t.x - 135, t.y - 135), "raio": 72.0, "cor": Color(0.85, 0.35, 0.25)},
 		{"id": "esquivar", "texto": "ROLAR", "centro": Vector2(t.x - 285, t.y - 85), "raio": 48.0, "cor": Color(0.35, 0.6, 0.85)},
@@ -106,8 +111,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if painel_mochila.visible:
 		return
+	if mapa_aberto:
+		if event is InputEventScreenTouch and event.pressed:
+			alternar_mapa()
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if rect_minimapa.has_point(event.position):
+				alternar_mapa()
+				get_viewport().set_input_as_handled()
+				return
 			_toque_inicio(event.index, event.position)
 		else:
 			_toque_fim(event.index)
@@ -170,6 +184,76 @@ func _acionar(id: String) -> void:
 			alternar_mochila()
 
 
+# ---------- mapa ----------
+
+func alternar_mapa() -> void:
+	mapa_aberto = not mapa_aberto
+	get_tree().paused = mapa_aberto
+	toques.clear()
+	dedo_joystick = -1
+	main.player.entrada = Vector2.ZERO
+
+
+## Desenha um pedaço do mapa (área do mundo) dentro de um retângulo da tela, com névoa e marcas.
+func _desenhar_mapa(destino: Rect2, area: Rect2, marcas_inimigos: bool) -> void:
+	var w: Node = main.world
+	var escala: float = destino.size.x / area.size.x
+	var visivel: Rect2 = area.intersection(Rect2(Vector2.ZERO, w.TAMANHO))
+	draw_rect(destino, Color(0.03, 0.03, 0.04, 0.92))
+	if visivel.size.x > 0.0 and visivel.size.y > 0.0:
+		var dest := Rect2(destino.position + (visivel.position - area.position) * escala, visivel.size * escala)
+		var origem := Rect2(visivel.position / w.CELULA, visivel.size / w.CELULA)
+		draw_texture_rect_region(w.textura_chao, dest, origem)
+		draw_texture_rect_region(main.textura_nevoa, dest, origem)
+	var para_tela := func(p: Vector2) -> Vector2:
+		return destino.position + (p - area.position) * escala
+	# fogueiras conhecidas
+	for f in main.fogueiras:
+		if area.has_point(f.global_position) and main.foi_explorado(f.global_position):
+			var p: Vector2 = para_tela.call(f.global_position)
+			draw_circle(p, 5, Color(0, 0, 0, 0.7))
+			draw_circle(p, 3.5, Color(1, 0.6, 0.2) if f.acesa else Color(0.6, 0.6, 0.6))
+	# Guardião
+	if not main.chefe_derrotado and area.has_point(w.arena_chefe) and main.foi_explorado(w.arena_chefe):
+		var p: Vector2 = para_tela.call(w.arena_chefe)
+		draw_circle(p, 6, Color(0, 0, 0, 0.7))
+		draw_circle(p, 4.5, Color(0.9, 0.2, 0.15))
+	# monstros acordados por perto
+	if marcas_inimigos:
+		for e in get_tree().get_nodes_in_group("inimigos"):
+			if e.visible and area.has_point(e.global_position):
+				draw_circle(para_tela.call(e.global_position), 2.6 if not e.eh_chefe else 4.0, Color(1, 0.25, 0.2))
+	# jogador: seta na direção em que olha
+	var pj: Vector2 = para_tela.call(main.player.global_position)
+	var d: Vector2 = main.player.direcao
+	var seta := PackedVector2Array([pj + d * 8.0, pj + d.rotated(2.5) * 6.0, pj + d.rotated(-2.5) * 6.0])
+	draw_colored_polygon(seta, Color(0, 0, 0, 0.8))
+	draw_colored_polygon(PackedVector2Array([pj + d * 6.5, pj + d.rotated(2.5) * 4.5, pj + d.rotated(-2.5) * 4.5]), Color.WHITE)
+	draw_rect(destino, Color(0.6, 0.45, 0.3, 0.9), false, 2.0)
+
+
+func _minimapa() -> void:
+	var centro: Vector2 = main.player.global_position
+	var area := Rect2(centro - Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA), Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA) * 2.0)
+	_desenhar_mapa(rect_minimapa, area, true)
+
+
+func _mapa_inteiro() -> void:
+	var w: Node = main.world
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.85))
+	var altura := size.y - 90.0
+	var largura: float = altura * w.TAMANHO.x / w.TAMANHO.y
+	var destino := Rect2(Vector2((size.x - largura) / 2.0, 55), Vector2(largura, altura))
+	_desenhar_mapa(destino, Rect2(Vector2.ZERO, w.TAMANHO), false)
+	_texto_centro(Vector2(size.x / 2.0, 28), "MAPA", 26, Color(1, 0.8, 0.5))
+	var y_sombrio: float = destino.position.y + w.LIMITE_SOMBRIO * destino.size.y / w.TAMANHO.y
+	draw_dashed_line(Vector2(destino.position.x, y_sombrio), Vector2(destino.end.x, y_sombrio), Color(0.7, 0.45, 1.0, 0.6), 2.0, 8.0)
+	draw_string(fonte, Vector2(destino.end.x + 12, y_sombrio - 8), "Terras Sombrias", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.55, 1.0))
+	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 16), "Fogueira acesa", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.6, 0.2))
+	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 38), "Guardião", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.3, 0.25))
+	_texto_centro(Vector2(size.x / 2.0, size.y - 18), "Toque para fechar", 16, Color(1, 1, 1, 0.6))
+
+
 # ---------- morte ----------
 
 func mostrar_morte(texto: String) -> void:
@@ -217,6 +301,13 @@ func _criar_mochila() -> void:
 	rotulo_equip = Label.new()
 	rotulo_equip.add_theme_font_size_override("font_size", 17)
 	esquerda.add_child(rotulo_equip)
+	botao_camera = Button.new()
+	botao_camera.custom_minimum_size = Vector2(0, 52)
+	botao_camera.add_theme_font_size_override("font_size", 18)
+	botao_camera.pressed.connect(func():
+		main.alternar_camera()
+		_texto_botao_camera())
+	esquerda.add_child(botao_camera)
 	var dica := Label.new()
 	dica.text = "Toque num slot para guardar."
 	dica.add_theme_font_size_override("font_size", 14)
@@ -263,7 +354,12 @@ func alternar_mochila() -> void:
 		_atualizar_mochila()
 
 
+func _texto_botao_camera() -> void:
+	botao_camera.text = "Câmera: %s" % ("inclinada" if main.camera_inclinada else "de cima")
+
+
 func _atualizar_mochila() -> void:
+	_texto_botao_camera()
 	var p: Node = main.player
 	rotulo_equip.text = "Ataque %d   Defesa %d\nMagia %d   Velocidade +%d%%" % [6 + p.nivel + p.dano_arma(), p.defesa(), p.poder_magico(), int(round(p.bonus_velocidade() * 100))]
 	# slots: elmo em cima, capa / armadura / arma no meio, escudo / calça / botas embaixo
@@ -383,6 +479,8 @@ func _draw() -> void:
 	draw_rect(Rect2(px, 64, 250, 8), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(px, 64, 250 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 8), Color(1, 0.8, 0.3))
 	draw_string(fonte, Vector2(px, 92), "XP %d / %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.85, 0.8))
+	if not morte_ativa:
+		_minimapa()
 	# contador de FPS (para medir no celular)
 	draw_string(fonte, Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
 	# chefe
@@ -428,6 +526,9 @@ func _draw() -> void:
 		draw_circle(b["centro"], raio, Color(cor, alfa))
 		draw_arc(b["centro"], raio, 0, TAU, 40, Color(cor.lightened(0.3), 0.9), 3.0, true)
 		_texto_centro(b["centro"], b["texto"], 18 if raio > 40 else 14, Color(1, 1, 1, 0.95), raio * 2.4)
+	if mapa_aberto:
+		_mapa_inteiro()
+		return
 	# tela de morte
 	if morte_ativa:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0, 0, minf(0.85, t_morte * 0.8)))

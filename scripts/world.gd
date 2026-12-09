@@ -2,32 +2,51 @@ extends Node2D
 ## Gera e desenha o mapa aberto: chão, lagos, árvores, rochas e limites.
 ## O sul é verde e mais seguro; quanto mais ao norte, mais cinza e perigoso.
 
-const TAMANHO := Vector2(6000, 6000)
+const TAMANHO := Vector2(6000, 9000)
 const CELULA := 80
+## O mapa antigo (6000x6000) fica embaixo; as Terras Sombrias ocupam os 3000 px de cima.
+const DESLOCAMENTO_SUL := 3000.0
+const LIMITE_SOMBRIO := 3000.0
 
 var colunas := 0
 var linhas := 0
 var agua := PackedByteArray()
 var cores := PackedColorArray()
-var arvores: Array = []    # [pos, raio, zona]
-var rochas: Array = []     # [pos, raio]
+var textura_chao: ImageTexture
+var arvores: Array = []    # [pos, raio, zona, escuridão]
+var rochas: Array = []     # [pos, raio, escuridão]
 var pos_arbustos: Array = []
 
-var inicio := Vector2(3000, 5600)
-var arena_chefe := Vector2(3000, 560)
+var inicio := Vector2(3000, 8600)
+var arena_chefe := Vector2(3000, 3560)
+## A ordem importa: o save guarda quais fogueiras estão acesas pela posição na lista.
 var pontos_fogueira: Array = [
-	Vector2(3000, 5480),
-	Vector2(1500, 4300),
-	Vector2(4450, 3700),
-	Vector2(2300, 2600),
-	Vector2(3900, 1900),
-	Vector2(3000, 1250),
+	Vector2(3000, 8480),
+	Vector2(1500, 7300),
+	Vector2(4450, 6700),
+	Vector2(2300, 5600),
+	Vector2(3900, 4900),
+	Vector2(3000, 4250),
+	# Terras Sombrias
+	Vector2(2000, 2650),
+	Vector2(4300, 1800),
+	Vector2(3000, 800),
 ]
 
 
-## 0 no extremo sul, 1 no extremo norte.
+## 0 no extremo sul, 1 no norte do mapa antigo (continua 1 nas Terras Sombrias).
 func zona(pos: Vector2) -> float:
-	return clampf(1.0 - pos.y / TAMANHO.y, 0.0, 1.0)
+	return clampf(1.0 - (pos.y - DESLOCAMENTO_SUL) / (TAMANHO.y - DESLOCAMENTO_SUL), 0.0, 1.0)
+
+
+## 0 fora das Terras Sombrias, 1 dentro (com transição depois do Guardião).
+func escuridao(pos: Vector2) -> float:
+	return 1.0 - smoothstep(LIMITE_SOMBRIO - 700.0, LIMITE_SOMBRIO + 350.0, pos.y)
+
+
+## Profundidade dentro das Terras Sombrias: 0 na entrada, 1 no extremo norte.
+func profundidade(pos: Vector2) -> float:
+	return clampf(1.0 - pos.y / LIMITE_SOMBRIO, 0.0, 1.0)
 
 
 func is_agua(pos: Vector2) -> bool:
@@ -64,48 +83,72 @@ func gerar(semente: int) -> void:
 	var verde := Color(0.16, 0.21, 0.17)
 	var cinza := Color(0.36, 0.37, 0.39)
 	var neve := Color(0.62, 0.64, 0.67)
+	var sombra := Color(0.24, 0.2, 0.28)
+	var abismo := Color(0.16, 0.13, 0.2)
+	var celulas_sul := DESLOCAMENTO_SUL / CELULA
 	for y in linhas:
 		for x in colunas:
 			var centro := Vector2((x + 0.5) * CELULA, (y + 0.5) * CELULA)
 			var z := zona(centro)
+			var esc := escuridao(centro)
 			var base: Color
 			if z < 0.55:
 				base = verde.lerp(cinza, smoothstep(0.25, 0.55, z))
 			else:
 				base = cinza.lerp(neve, smoothstep(0.7, 0.95, z))
-			var n := ruido.get_noise_2d(x, y)
+			if esc > 0.0:
+				base = base.lerp(sombra.lerp(abismo, profundidade(centro)), esc)
+			# o ruído usa a coordenada antiga para o mapa de baixo continuar igual
+			var n := ruido.get_noise_2d(x, y - celulas_sul)
 			var i := y * colunas + x
 			cores[i] = base.lightened(n * 0.06) if n > 0.0 else base.darkened(-n * 0.08)
-			var na := ruido_agua.get_noise_2d(x, y)
-			var e_agua := na < -0.42 and z < 0.88 and not _area_protegida(centro, 0.0)
+			var na := ruido_agua.get_noise_2d(x, y - celulas_sul)
+			var e_agua := na < -0.42 and (z < 0.88 or esc > 0.9) and not _area_protegida(centro, 0.0)
 			agua[i] = 1 if e_agua else 0
 
+	# mapa antigo: mesma sequência de antes, só deslocada para baixo
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semente
+	var desl := Vector2(0, DESLOCAMENTO_SUL)
 	for _i in 520:
-		var p := Vector2(rng.randf_range(80, TAMANHO.x - 80), rng.randf_range(80, TAMANHO.y - 80))
-		if is_agua(p) or _area_protegida(p, 40.0):
-			continue
-		var r := rng.randf_range(18, 30)
-		arvores.append([p, r, zona(p)])
-		_criar_colisor(p, r * 0.55)
+		var p := Vector2(rng.randf_range(80, TAMANHO.x - 80), rng.randf_range(80, 6000.0 - 80)) + desl
+		_tentar_arvore(p, rng.randf_range(18, 30))
 	for _i in 160:
-		var p := Vector2(rng.randf_range(80, TAMANHO.x - 80), rng.randf_range(80, TAMANHO.y - 80))
-		if is_agua(p) or _area_protegida(p, 40.0):
-			continue
-		var r := rng.randf_range(12, 24)
-		rochas.append([p, r])
-		_criar_colisor(p, r)
+		var p := Vector2(rng.randf_range(80, TAMANHO.x - 80), rng.randf_range(80, 6000.0 - 80)) + desl
+		_tentar_rocha(p, rng.randf_range(12, 24))
 	for _i in 140:
-		var p := Vector2(rng.randf_range(100, TAMANHO.x - 100), rng.randf_range(1800, TAMANHO.y - 100))
+		var p := Vector2(rng.randf_range(100, TAMANHO.x - 100), rng.randf_range(1800, 6000.0 - 100)) + desl
 		if is_agua(p) or _area_protegida(p, -120.0):
 			continue
 		pos_arbustos.append(p)
+	# Terras Sombrias: árvores mortas e muitas pedras
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = semente + 3
+	for _i in 300:
+		var p := Vector2(rng2.randf_range(80, TAMANHO.x - 80), rng2.randf_range(80, LIMITE_SOMBRIO - 150))
+		_tentar_arvore(p, rng2.randf_range(16, 28))
+	for _i in 140:
+		var p := Vector2(rng2.randf_range(80, TAMANHO.x - 80), rng2.randf_range(80, LIMITE_SOMBRIO - 150))
+		_tentar_rocha(p, rng2.randf_range(12, 30))
 	# arbustos garantidos perto do início
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
 	_criar_bordas()
 	_montar_desenho()
+
+
+func _tentar_arvore(p: Vector2, r: float) -> void:
+	if is_agua(p) or _area_protegida(p, 40.0):
+		return
+	arvores.append([p, r, zona(p), escuridao(p)])
+	_criar_colisor(p, r * 0.55)
+
+
+func _tentar_rocha(p: Vector2, r: float) -> void:
+	if is_agua(p) or _area_protegida(p, 40.0):
+		return
+	rochas.append([p, r, escuridao(p)])
+	_criar_colisor(p, r)
 
 
 func _criar_colisor(pos: Vector2, raio: float) -> void:
@@ -147,13 +190,19 @@ const TAM_PEDACO := 750.0
 func _montar_desenho() -> void:
 	var imagem := Image.create(colunas, linhas, false, Image.FORMAT_RGBA8)
 	var cor_agua := Color(0.16, 0.27, 0.34)
+	var cor_pantano := Color(0.1, 0.13, 0.12)
 	for y in linhas:
 		for x in colunas:
 			var i := y * colunas + x
-			imagem.set_pixel(x, y, cor_agua if agua[i] == 1 else cores[i])
+			if agua[i] == 1:
+				var esc := escuridao(Vector2(x * CELULA, y * CELULA))
+				imagem.set_pixel(x, y, cor_agua.lerp(cor_pantano, esc))
+			else:
+				imagem.set_pixel(x, y, cores[i])
+	textura_chao = ImageTexture.create_from_image(imagem)
 	var chao := Sprite2D.new()
 	chao.name = "Chao"
-	chao.texture = ImageTexture.create_from_image(imagem)
+	chao.texture = textura_chao
 	chao.centered = false
 	chao.scale = Vector2(CELULA, CELULA)
 	chao.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -203,14 +252,27 @@ func _desenhar_pedaco(no: Node2D, coisas: Array) -> void:
 			"rocha":
 				var p: Vector2 = coisa[1][0]
 				var r: float = coisa[1][1]
+				var pedra := Color(0.42, 0.42, 0.45).lerp(Color(0.3, 0.27, 0.34), float(coisa[1][2]))
 				no.draw_circle(p + Vector2(4, 5), r, Color(0, 0, 0, 0.25))
-				no.draw_circle(p, r, Color(0.42, 0.42, 0.45))
-				no.draw_circle(p + Vector2(-r * 0.25, -r * 0.25), r * 0.45, Color(0.5, 0.5, 0.53))
+				no.draw_circle(p, r, pedra)
+				no.draw_circle(p + Vector2(-r * 0.25, -r * 0.25), r * 0.45, pedra.lightened(0.1))
 	for coisa in coisas:
 		if String(coisa[0]) == "arvore":
 			var p: Vector2 = coisa[1][0]
 			var r: float = coisa[1][1]
 			var z: float = coisa[1][2]
+			var esc: float = coisa[1][3]
+			if esc > 0.5:
+				# árvore morta: tronco e galhos secos
+				var galho := Color(0.3, 0.25, 0.33)
+				no.draw_circle(p + Vector2(5, 7), r * 0.6, Color(0, 0, 0, 0.35))
+				for k in 6:
+					var ang := k * TAU / 6.0 + p.x * 0.01
+					var fim := p + Vector2.from_angle(ang) * r * (0.8 + 0.3 * sin(p.y + k))
+					no.draw_line(p, fim, galho, 3.0)
+					no.draw_line(fim, fim + Vector2.from_angle(ang + 0.6) * r * 0.35, galho, 2.0)
+				no.draw_circle(p, r * 0.28, galho.lightened(0.05))
+				continue
 			var copa := Color(0.12, 0.27, 0.16).lerp(Color(0.3, 0.3, 0.32), smoothstep(0.4, 0.75, z))
 			no.draw_circle(p + Vector2(6, 8), r, Color(0, 0, 0, 0.3))
 			no.draw_circle(p, r, copa)

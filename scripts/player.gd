@@ -439,6 +439,6 @@ func _draw() -> void:
 	if estado == "esquiva":
 		draw_circle(-direcao * 14.0, 11, Color(1, 1, 1, 0.12))
 		draw_circle(-direcao * 26.0, 8, Color(1, 1, 1, 0.06))
-	draw_set_transform(Vector2.ZERO, direcao.angle(), Vector2.ONE)
+	draw_set_transform_matrix(main.matriz_em_pe(direcao))
 	Visual.personagem(self, equip, dados_animacao())
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

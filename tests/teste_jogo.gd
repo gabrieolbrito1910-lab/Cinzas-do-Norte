@@ -159,5 +159,62 @@ func _rodar() -> void:
 	await esperar(5)
 	checar(main.chefe_derrotado, "chefe derrotado")
 
+	# Terras Sombrias
+	var D = root.get_node("Data")
+	var tipos_sombrios := {}
+	for e in get_nodes_in_group("inimigos"):
+		if e.global_position.y < 3000:
+			tipos_sombrios[e.tipo] = true
+	checar(tipos_sombrios.has("cavaleiro_negro") and tipos_sombrios.has("necromante") and tipos_sombrios.has("golem") and tipos_sombrios.has("lobo_sombrio"), "monstros sombrios no norte (%s)" % ", ".join(tipos_sombrios.keys()))
+	var nao_sombrios_no_norte := 0
+	for e in get_nodes_in_group("inimigos"):
+		if e.global_position.y < 2500 and not D.INIMIGOS[e.tipo].has("equip") and not e.tipo in ["lobo_sombrio", "golem"]:
+			nao_sombrios_no_norte += 1
+	checar(nao_sombrios_no_norte == 0, "só monstros fortes nas Terras Sombrias")
+	p.vida = p.vida_max()
+	p.global_position = Vector2(3000, 1500)
+	main.camera_reset()
+	await esperar(120)
+	checar(main.nivel_escuro > 0.3, "tela escurece nas Terras Sombrias (%.2f)" % main.nivel_escuro)
+	checar(main.foi_explorado(Vector2(3000, 1500)) and not main.foi_explorado(Vector2(100, 100)), "minimapa revela só onde andou")
+
+	# necromante ataca de longe
+	var necro: Node2D = null
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "necromante":
+			necro = e
+			break
+	p.global_position = necro.global_position + Vector2(0, 250)
+	p.vida = 99999
+	var v_antes: float = p.vida
+	var viu_feitico := false
+	for i in 300:
+		await physics_frame
+		for filho in main.entidades.get_children():
+			if "hostil" in filho and filho.hostil:
+				viu_feitico = true
+		if p.vida < v_antes:
+			break
+	checar(viu_feitico, "necromante lança feitiço")
+	checar(p.vida < v_antes, "feitiço acerta o jogador")
+	p.vida = p.vida_max()
+
+	# câmera inclinada liga e desliga
+	checar(main.camera_inclinada, "câmera inclinada por padrão")
+	main.alternar_camera()
+	await esperar(90)
+	checar(not main.camera_inclinada and is_equal_approx(main.achatamento, 1.0), "câmera volta para vista de cima")
+	main.alternar_camera()
+
+	# save guarda exploração e câmera, e lê save antigo
+	main.salvar()
+	var dados = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+	checar(dados["versao"] == 3 and String(dados["explorado"]).length() > 10, "save guarda a exploração")
+	var antigo := FileAccess.open("user://save.json", FileAccess.WRITE)
+	antigo.store_string(JSON.stringify({"versao": 2, "xp": 500, "renascer": [1500, 4300], "equip": {"arma": "espada_ferro"}}))
+	antigo.close()
+	main._carregar()
+	checar(p.ponto_renascer == Vector2(1500, 7300), "save antigo desce 3000 px (%s)" % str(p.ponto_renascer))
+
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

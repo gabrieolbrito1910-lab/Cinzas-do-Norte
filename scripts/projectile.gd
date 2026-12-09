@@ -3,7 +3,7 @@ extends Node2D
 
 const Visual = preload("res://scripts/visual.gd")
 
-const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0}
+const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0, "sombra": 300.0}
 
 var main: Node
 var tipo := "fogo"
@@ -13,6 +13,7 @@ var alcance := 560.0
 var percorrido := 0.0
 var rastro: Array = []
 var tempo := 0.0
+var hostil := false  # true = feitiço de inimigo, acerta o jogador
 
 
 func _physics_process(delta: float) -> void:
@@ -23,6 +24,16 @@ func _physics_process(delta: float) -> void:
 	rastro.push_front(global_position)
 	if rastro.size() > 6:
 		rastro.pop_back()
+	if hostil:
+		var jogador: Node2D = main.player
+		if jogador.estado != "morto" and global_position.distance_to(jogador.global_position) <= 20.0:
+			if jogador.receber_dano(dano, global_position - direcao * 30.0):
+				queue_free()
+				return
+		if percorrido >= alcance:
+			queue_free()
+		queue_redraw()
+		return
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		if global_position.distance_to(e.global_position) <= e.raio + 8.0:
 			e.receber_dano(dano, global_position - direcao * 30.0)
@@ -37,6 +48,13 @@ func _draw() -> void:
 	match tipo:
 		"flecha":
 			Visual.flecha(self, -direcao * 14.0, direcao, 1.0)
+		"sombra":
+			for i in rastro.size():
+				var p: Vector2 = rastro[i] - global_position
+				draw_circle(p, 8.0 - i, Color(0.3, 0.9, 0.45, 0.35 - i * 0.05))
+			draw_circle(Vector2.ZERO, 13, Color(0.2, 0.8, 0.4, 0.2 + 0.1 * sin(tempo * 20.0)))
+			draw_circle(Vector2.ZERO, 7, Color(0.1, 0.25, 0.12))
+			draw_arc(Vector2.ZERO, 7, 0, TAU, 16, Color(0.5, 1.0, 0.6), 2.0, true)
 		"orbe":
 			for i in rastro.size():
 				var p: Vector2 = rastro[i] - global_position
