@@ -12,7 +12,9 @@ const MAGIAS := {
 	"cura_leve": {"nome": "CURA", "mana": 10.0, "recarga": 1.2},
 	"sagrado": {"nome": "SAGRADO", "mana": 7.0, "recarga": 0.6},
 	"fogo": {"nome": "FOGO", "mana": 6.0, "recarga": 0.6},
+	"luz": {"nome": "LUZ", "mana": 20.0, "recarga": 1.0},
 }
+const DURACAO_LUZ := 90.0
 const CUSTO_ORBE := 3.0
 const FOME_POR_SEG := 0.22
 const SEDE_POR_SEG := 0.32
@@ -22,6 +24,7 @@ const ATAQUES := {
 	"punho": {"stamina": 12.0, "recarga": 0.35, "duracao": 0.2, "mult": 1.0},
 	"espada": {"stamina": 18.0, "recarga": 0.42, "duracao": 0.22, "mult": 1.0},
 	"machado": {"stamina": 24.0, "recarga": 0.62, "duracao": 0.3, "mult": 1.2},
+	"clava": {"stamina": 20.0, "recarga": 0.52, "duracao": 0.26, "mult": 1.12},
 	"arco": {"stamina": 12.0, "recarga": 0.55, "duracao": 0.28, "mult": 1.0},
 	"cajado": {"stamina": 6.0, "recarga": 0.45, "duracao": 0.25, "mult": 1.0},
 }
@@ -54,11 +57,43 @@ var em_agua := false
 var t_aviso := 0.0
 var passo := 0.0
 var brilho_cura := 0.0
+var luz_restante := 0.0
+var skills := {}        # skill -> nível
+var tentativas := {}    # skill -> progresso para o próximo nível
 var tempo := 0.0
 
 
 func _init() -> void:
 	limpar_equipamento()
+	limpar_skills()
+
+
+func limpar_skills() -> void:
+	for sk in Data.SKILLS:
+		skills[sk] = Data.SKILL_INICIAL
+		tentativas[sk] = 0
+
+
+func skill_da_arma() -> String:
+	return String(Data.SKILL_DA_CLASSE.get(classe_arma(), ""))
+
+
+func bonus_da_skill(sk: String) -> float:
+	if sk == "":
+		return 1.0
+	return Data.bonus_skill(int(skills.get(sk, Data.SKILL_INICIAL)))
+
+
+## Usar uma arma treina a skill dela (como no Tibia). Magia treina gastando mana.
+func treinar(sk: String, quantidade: float = 1.0) -> void:
+	if sk == "":
+		return
+	tentativas[sk] = float(tentativas.get(sk, 0)) + quantidade
+	var precisa := Data.tentativas_skill(sk, int(skills[sk]))
+	if float(tentativas[sk]) >= precisa:
+		tentativas[sk] = float(tentativas[sk]) - precisa
+		skills[sk] = int(skills[sk]) + 1
+		main.hud.mensagem("Skill de %s subiu para %d!" % [Data.NOME_SKILL[sk], skills[sk]], Color(0.6, 0.9, 1.0))
 
 
 func _ready() -> void:
@@ -101,7 +136,7 @@ func classe_arma() -> String:
 
 
 func vida_max() -> float:
-	return 100.0 + 15.0 * (nivel - 1)
+	return 100.0 + 15.0 * (nivel - 1) + _soma("vida_max")
 
 
 func mana_max() -> float:
@@ -129,8 +164,12 @@ func bonus_velocidade() -> float:
 
 
 func rolar_dano() -> int:
-	var base := (6.0 + nivel + dano_arma()) * float(ATAQUES[classe_arma()]["mult"])
+	var base := (6.0 + nivel + dano_arma()) * float(ATAQUES[classe_arma()]["mult"]) * bonus_da_skill(skill_da_arma())
 	return int(round(base * randf_range(0.8, 1.2)))
+
+
+func rolar_dano_medio() -> int:
+	return int(round((6.0 + nivel + dano_arma()) * float(ATAQUES[classe_arma()]["mult"]) * bonus_da_skill(skill_da_arma())))
 
 
 func custo_ataque() -> float:
@@ -153,6 +192,10 @@ func _physics_process(delta: float) -> void:
 	flash -= delta
 	t_aviso -= delta
 	brilho_cura -= delta
+	if luz_restante > 0.0:
+		luz_restante -= delta
+		if luz_restante <= 0.0:
+			main.hud.mensagem("Sua luz se apagou.", Color(1, 0.85, 0.5))
 
 	var dir := entrada
 	var teclado := Input.get_vector("esquerda", "direita", "cima", "baixo")
@@ -203,10 +246,14 @@ func _regenerar(delta: float) -> void:
 	if t_pausa_stamina <= 0.0 and estado != "esquiva":
 		stamina = minf(stamina_max(), stamina + 38.0 * delta)
 	var fora_combate := t_combate <= 0.0
-	var regen_mana := (2.5 if fora_combate else 0.8) * (1.0 + poder_magico() * 0.03)
+	var regen_mana := (2.5 if fora_combate else 0.8) * (1.0 + poder_magico() * 0.03) + _soma("regen_mana")
 	mana = minf(mana_max(), mana + regen_mana * delta)
+	# regeneração dos itens (cavaleiro) funciona até em combate, se não estiver passando fome
+	var regen := _soma("regen") if fome > 0.0 and sede > 0.0 else 0.0
 	if fora_combate and fome > 40.0 and sede > 40.0:
-		vida = minf(vida_max(), vida + (1.5 + nivel * 0.15) * delta)
+		regen += 1.5 + nivel * 0.15
+	if vida < vida_max():
+		vida = minf(vida_max(), vida + regen * delta)
 
 
 # ---------- ações ----------
@@ -228,15 +275,16 @@ func atacar() -> void:
 			if mana >= CUSTO_ORBE:
 				_mirar(380.0)
 				mana -= CUSTO_ORBE
-				var dano := int(round((7.0 + nivel + dano_arma() + poder_magico() * 0.8) * randf_range(0.9, 1.1)))
+				var dano := int(round((7.0 + nivel + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * randf_range(0.9, 1.1)))
 				main.criar_projetil(global_position + direcao * 30.0, direcao, dano, "orbe", 380.0)
+				treinar("magia", CUSTO_ORBE)
 			else:
 				# sem mana, o cajado vira um bastão fraco
 				_mirar(110.0)
 				_golpe_corpo_a_corpo(60.0, int(round(rolar_dano() * 0.6)))
 		_:
 			_mirar(110.0)
-			var arco_graus := 80.0 if classe == "machado" else 65.0
+			var arco_graus := 80.0 if classe == "machado" else (55.0 if classe == "clava" else 65.0)
 			_golpe_corpo_a_corpo(arco_graus, -1)
 	stamina -= custo_ataque()
 	t_pausa_stamina = 0.7
@@ -255,12 +303,18 @@ func _mirar(distancia: float) -> void:
 
 func _golpe_corpo_a_corpo(arco_graus: float, dano_fixo: int) -> void:
 	var alcance := 50.0 if classe_arma() != "machado" else 56.0
+	var acertos := 0
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		var ate: Vector2 = e.global_position - global_position
 		var distancia := ate.length()
 		var no_arco := absf(direcao.angle_to(ate)) <= deg_to_rad(arco_graus)
 		if (distancia <= alcance + e.raio and no_arco) or distancia <= e.raio + 18.0:
 			e.receber_dano(dano_fixo if dano_fixo > 0 else rolar_dano(), global_position)
+			if classe_arma() == "clava" and not e.eh_chefe:
+				e.empurrao *= 1.6  # clava empurra mais
+			acertos += 1
+	if acertos > 0 and dano_fixo <= 0:
+		treinar(skill_da_arma(), acertos)
 
 
 func esquivar() -> void:
@@ -302,11 +356,25 @@ func custo_magia(id: String) -> float:
 
 
 func dano_fogo() -> float:
-	return 18.0 + nivel * 3.0 + poder_magico() * 1.4
+	return (18.0 + nivel * 3.0 + poder_magico() * 1.4) * bonus_da_skill("magia")
 
 
 func valor_cura() -> float:
-	return 30.0 + nivel * 4.0 + poder_magico() * 0.8
+	return (30.0 + nivel * 4.0 + poder_magico() * 0.8) * bonus_da_skill("magia")
+
+
+## Magia de luz: qualquer classe pode usar; clareia as Terras Sombrias por um tempo.
+func lancar_luz() -> void:
+	if estado == "morto":
+		return
+	var custo := custo_magia("luz")
+	if mana < custo:
+		main.hud.mensagem("Sem mana para a luz.", Color(0.5, 0.6, 1))
+		return
+	mana -= custo
+	treinar("magia", custo)
+	luz_restante = DURACAO_LUZ
+	main.hud.mensagem("Uma luz quente envolve você.", Color(1, 0.9, 0.55))
 
 
 ## Atalho antigo: lança a primeira magia da classe.
@@ -344,6 +412,7 @@ func lancar_magia(indice: int) -> void:
 			main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "fogo", 560.0)
 			t_combate = 5.0
 	mana -= float(cfg["mana"])
+	treinar("magia", float(cfg["mana"]))
 	cd_magia = float(cfg["recarga"])
 
 
@@ -495,6 +564,11 @@ func _draw() -> void:
 	if estado == "esquiva":
 		draw_circle(-direcao * 14.0, 11, Color(1, 1, 1, 0.12))
 		draw_circle(-direcao * 26.0, 8, Color(1, 1, 1, 0.06))
+	if luz_restante > 0.0:
+		var forca := clampf(luz_restante / 5.0, 0.0, 1.0) * (0.85 + 0.15 * sin(tempo * 3.0))
+		draw_circle(Vector2.ZERO, 190.0, Color(1, 0.85, 0.5, 0.05 * forca))
+		draw_circle(Vector2.ZERO, 120.0, Color(1, 0.85, 0.5, 0.07 * forca))
+		draw_circle(Vector2.ZERO, 60.0, Color(1, 0.9, 0.6, 0.08 * forca))
 	if brilho_cura > 0.0:
 		var f := brilho_cura / 0.6
 		draw_circle(Vector2.ZERO, 22.0, Color(0.4, 1.0, 0.5, 0.25 * f))

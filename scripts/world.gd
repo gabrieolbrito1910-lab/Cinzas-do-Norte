@@ -19,6 +19,8 @@ var pos_arbustos: Array = []
 
 var inicio := Vector2(3000, 8600)
 var arena_chefe := Vector2(3000, 3560)
+## Arenas dos Guardiões das Cinzas: a primeira guarda a passagem, as outras ficam nas Terras Sombrias.
+var arenas_chefe: Array = [Vector2(3000, 3560), Vector2(1100, 1650), Vector2(4900, 520)]
 ## A ordem importa: o save guarda quais fogueiras estão acesas pela posição na lista.
 var pontos_fogueira: Array = [
 	Vector2(3000, 8480),
@@ -60,8 +62,9 @@ func is_agua(pos: Vector2) -> bool:
 func _area_protegida(pos: Vector2, folga: float) -> bool:
 	if pos.distance_to(inicio) < 260.0 + folga:
 		return true
-	if pos.distance_to(arena_chefe) < 480.0 + folga:
-		return true
+	for a in arenas_chefe:
+		if pos.distance_to(a) < 480.0 + folga:
+			return true
 	for p in pontos_fogueira:
 		if pos.distance_to(p) < 200.0 + folga:
 			return true
@@ -229,8 +232,9 @@ func _montar_desenho() -> void:
 	arena.z_index = -1
 	add_child(arena)
 	arena.draw.connect(func():
-		arena.draw_circle(arena_chefe, 470.0, Color(0.3, 0.12, 0.1, 0.35))
-		arena.draw_arc(arena_chefe, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true))
+		for a in arenas_chefe:
+			arena.draw_circle(a, 470.0, Color(0.3, 0.12, 0.1, 0.35))
+			arena.draw_arc(a, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true))
 	arena.queue_redraw()
 
 

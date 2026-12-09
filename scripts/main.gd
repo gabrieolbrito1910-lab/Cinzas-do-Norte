@@ -22,7 +22,11 @@ var hud: Control
 var fogueiras: Array = []
 var arbustos: Array = []
 var spawns: Array = []          # {tipo, pos, no}
-var chefe_derrotado := false
+var chefe_derrotado := false     # algum Guardião já caiu (estatística)
+const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
+var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
+var tempo_jogo := 0.0
+var t_checar_chefes := 0.0
 var tremor := 0.0
 
 # câmera própria: segue o jogador e pode inclinar a visão (chão achatado, personagens em pé)
@@ -104,7 +108,7 @@ func _configurar_teclas() -> void:
 	var teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U],
+		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U], "luz": [KEY_O],
 		"usar": [KEY_E], "comer": [KEY_F], "pocao": [KEY_Q], "mochila": [KEY_I, KEY_TAB],
 	}
 	for acao in teclas.keys():
@@ -132,7 +136,7 @@ func _gerar_spawns() -> void:
 		tentativas += 1
 		# mapa antigo: mesma sequência de antes, deslocada para baixo
 		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, 6000.0 - 150)) + Vector2(0, world.DESLOCAMENTO_SUL)
-		if world.is_agua(p) or p.distance_to(world.inicio) < 650.0 or p.distance_to(world.arena_chefe) < 650.0:
+		if world.is_agua(p) or p.distance_to(world.inicio) < 650.0 or _perto_de_arena(p, 650.0):
 			continue
 		var perto_fogueira := false
 		for f in world.pontos_fogueira:
@@ -156,8 +160,21 @@ func _gerar_spawns() -> void:
 			quantidade = rng.randi_range(1, 3)
 		for i in quantidade:
 			spawns.append({"tipo": tipo, "pos": p + Vector2(i * 34, (i % 2) * 30), "no": null})
-	spawns.append({"tipo": "guardiao", "pos": world.arena_chefe, "no": null})
+	for i in world.arenas_chefe.size():
+		spawns.append({"tipo": "guardiao", "pos": world.arenas_chefe[i], "no": null, "chefe": i})
 	_gerar_spawns_sombrios()
+
+
+func _sortear(tabela: Array, r: float) -> String:
+	var total := 0.0
+	for linha in tabela:
+		total += float(linha[1])
+	var alvo := r * total
+	for linha in tabela:
+		alvo -= float(linha[1])
+		if alvo <= 0.0:
+			return linha[0]
+	return tabela[-1][0]
 
 
 ## Terras Sombrias: quanto mais ao norte, mais forte.
@@ -166,10 +183,10 @@ func _gerar_spawns_sombrios() -> void:
 	rng.seed = SEMENTE_MUNDO + 777
 	var criados := 0
 	var tentativas := 0
-	while criados < 110 and tentativas < 2000:
+	while criados < 120 and tentativas < 3000:
 		tentativas += 1
 		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, world.LIMITE_SOMBRIO - 250))
-		if world.is_agua(p) or p.distance_to(world.arena_chefe) < 700.0:
+		if world.is_agua(p) or _perto_de_arena(p, 700.0):
 			continue
 		var perto_fogueira := false
 		for f in world.pontos_fogueira:
@@ -179,13 +196,15 @@ func _gerar_spawns_sombrios() -> void:
 			continue
 		var fundo: float = world.profundidade(p)
 		var r := rng.randf()
-		var tipo := "lobo_sombrio"
+		# [tipo, peso] por faixa: entrada, meio e fundo das Terras Sombrias
+		var tabela: Array
 		if fundo < 0.35:
-			tipo = "lobo_sombrio" if r < 0.55 else "cavaleiro_negro"
+			tabela = [["lobo_sombrio", 4], ["cavaleiro_negro", 3], ["aranha", 3]]
 		elif fundo < 0.7:
-			tipo = "lobo_sombrio" if r < 0.25 else ("cavaleiro_negro" if r < 0.6 else "necromante")
+			tabela = [["lobo_sombrio", 2], ["cavaleiro_negro", 2], ["necromante", 2], ["aranha", 2], ["bruxa", 2], ["minotauro", 2]]
 		else:
-			tipo = "cavaleiro_negro" if r < 0.3 else ("necromante" if r < 0.6 else "golem")
+			tabela = [["necromante", 2], ["golem", 2], ["ceifador", 3], ["gargula", 3], ["minotauro", 2], ["bruxa", 2]]
+		var tipo := _sortear(tabela, r)
 		var quantidade := 1
 		if tipo == "lobo_sombrio":
 			quantidade = rng.randi_range(2, 3)
@@ -196,7 +215,7 @@ func _gerar_spawns_sombrios() -> void:
 
 func _criar_inimigos() -> void:
 	for s in spawns:
-		if s["tipo"] == "guardiao" and chefe_derrotado:
+		if s.has("chefe") and not chefe_disponivel(int(s["chefe"])):
 			continue
 		var no = s["no"]
 		if no != null and is_instance_valid(no):
@@ -209,7 +228,44 @@ func _criar_inimigos() -> void:
 			s["no"] = e
 
 
+func _perto_de_arena(p: Vector2, distancia: float) -> bool:
+	for a in world.arenas_chefe:
+		if p.distance_to(a) < distancia:
+			return true
+	return false
+
+
+## O Guardião daquela arena está vivo ou já pode voltar?
+func chefe_disponivel(indice: int) -> bool:
+	if not chefes_mortos.has(indice):
+		return true
+	if tempo_jogo - float(chefes_mortos[indice]) >= TEMPO_VOLTA_CHEFE:
+		chefes_mortos.erase(indice)
+		return true
+	return false
+
+
+func _checar_volta_dos_chefes() -> void:
+	for s in spawns:
+		if not s.has("chefe"):
+			continue
+		var no = s["no"]
+		var vivo: bool = no != null and is_instance_valid(no)
+		if not vivo and chefe_disponivel(int(s["chefe"])):
+			var e := Enemy.new()
+			e.main = self
+			e.configurar(s["tipo"], s["pos"])
+			entidades.add_child(e)
+			s["no"] = e
+			hud.mensagem("Um Guardião das Cinzas despertou.", Color(1, 0.5, 0.3))
+
+
 func _process(delta: float) -> void:
+	tempo_jogo += delta
+	t_checar_chefes -= delta
+	if t_checar_chefes <= 0.0:
+		t_checar_chefes = 5.0
+		_checar_volta_dos_chefes()
 	_atualizar_camera(delta)
 	_atualizar_clima(delta)
 	t_explorar -= delta
@@ -293,8 +349,11 @@ func _atualizar_clima(delta: float) -> void:
 	var alvo: float = world.escuridao(player.global_position)
 	alvo *= 0.75 + 0.25 * world.profundidade(player.global_position)
 	nivel_escuro = move_toward(nivel_escuro, alvo, delta * 0.5)
-	escurecer.color = Color.WHITE.lerp(Color(0.8, 0.74, 0.9), nivel_escuro)
-	vinheta.modulate.a = nivel_escuro * 0.95
+	# a magia de luz tira quase toda a escuridão
+	var luz := clampf(player.luz_restante / 3.0, 0.0, 1.0)
+	var escuro_visto := nivel_escuro * (1.0 - 0.75 * luz)
+	escurecer.color = Color.WHITE.lerp(Color(0.8, 0.74, 0.9), escuro_visto)
+	vinheta.modulate.a = escuro_visto * 0.95
 	var regiao := "sombria" if world.escuridao(player.global_position) > 0.5 else "norte"
 	if regiao != regiao_atual:
 		if regiao_atual != "" and regiao == "sombria":
@@ -365,6 +424,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		player.lancar_magia(0)
 	elif event.is_action_pressed("magia2"):
 		player.lancar_magia(1)
+	elif event.is_action_pressed("luz"):
+		player.lancar_luz()
 	elif event.is_action_pressed("usar"):
 		interagir()
 	elif event.is_action_pressed("comer"):
@@ -488,6 +549,10 @@ func inimigo_morreu(e: Node2D) -> void:
 		entidades.add_child.call_deferred(saco)
 	if e.eh_chefe:
 		chefe_derrotado = true
+		for s in spawns:
+			if s.has("chefe") and s["no"] == e:
+				chefes_mortos[int(s["chefe"])] = tempo_jogo
+		hud.mensagem("Ele vai despertar de novo em 30 minutos.", Color(0.9, 0.7, 0.5))
 		hud.mensagem("O GUARDIÃO DAS CINZAS CAIU!", Color(1, 0.8, 0.3))
 		tremer_camera(14.0)
 		salvar()
@@ -538,7 +603,7 @@ func renascer() -> void:
 
 func salvar() -> void:
 	var dados := {
-		"versao": 3,
+		"versao": 4,
 		"xp": player.xp,
 		"vida": player.vida,
 		"fome": player.fome,
@@ -548,6 +613,10 @@ func salvar() -> void:
 		"renascer": [player.ponto_renascer.x, player.ponto_renascer.y],
 		"fogueiras": fogueiras.map(func(f): return f.acesa),
 		"chefe_derrotado": chefe_derrotado,
+		"chefes_mortos": chefes_mortos,
+		"tempo_jogo": tempo_jogo,
+		"skills": player.skills,
+		"tentativas": player.tentativas,
 		"camera_inclinada": camera_inclinada,
 		"explorado": Marshalls.raw_to_base64(explorado.compress(FileAccess.COMPRESSION_DEFLATE)),
 	}
@@ -597,6 +666,23 @@ func _carregar() -> void:
 	for i in mini(acesas.size(), fogueiras.size()):
 		fogueiras[i].acesa = bool(acesas[i])
 	chefe_derrotado = bool(dados.get("chefe_derrotado", false))
+	tempo_jogo = float(dados.get("tempo_jogo", 0.0))
+	chefes_mortos = {}
+	var mortos = dados.get("chefes_mortos", {})
+	if typeof(mortos) == TYPE_DICTIONARY:
+		for k in mortos.keys():
+			chefes_mortos[int(k)] = float(mortos[k])
+	player.limpar_skills()
+	var sk = dados.get("skills", {})
+	var tent = dados.get("tentativas", {})
+	if typeof(sk) == TYPE_DICTIONARY:
+		for k in sk.keys():
+			if player.skills.has(k):
+				player.skills[k] = maxi(Data.SKILL_INICIAL, int(sk[k]))
+	if typeof(tent) == TYPE_DICTIONARY:
+		for k in tent.keys():
+			if player.tentativas.has(k):
+				player.tentativas[k] = float(tent[k])
 	camera_inclinada = bool(dados.get("camera_inclinada", true))
 	var texto_explorado := String(dados.get("explorado", ""))
 	if texto_explorado != "":

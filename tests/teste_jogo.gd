@@ -14,6 +14,13 @@ func checar(condicao: bool, texto: String) -> void:
 		falhas += 1
 
 
+func reviver(p) -> void:
+	if p.estado == "morto":
+		main.hud.morte_ativa = false
+		main.renascer()
+	p.estado = "normal"
+
+
 func esperar(quadros: int) -> void:
 	for i in quadros:
 		await physics_frame
@@ -26,7 +33,11 @@ func _initialize() -> void:
 	_rodar.call_deferred()
 
 
+var D0: Node
+
+
 func _rodar() -> void:
+	D0 = root.get_node("Data")
 	await esperar(10)
 	var p = main.player
 	print("Mundo: %d árvores, %d rochas, %d arbustos, %d inimigos" % [main.world.arvores.size(), main.world.rochas.size(), main.arbustos.size(), get_nodes_in_group("inimigos").size()])
@@ -173,9 +184,13 @@ func _rodar() -> void:
 
 	# chefe
 	var chefe: Node2D = null
+	var qtd_chefes := 0
 	for e in get_nodes_in_group("inimigos"):
 		if e.eh_chefe:
-			chefe = e
+			qtd_chefes += 1
+			if chefe == null:
+				chefe = e
+	checar(qtd_chefes == 3, "3 Guardiões no mapa (%d)" % qtd_chefes)
 	p.global_position = chefe.global_position + Vector2(0, 120)
 	await esperar(20)
 	checar(main.chefe_em_combate() != null, "chefe entra em combate")
@@ -187,10 +202,37 @@ func _rodar() -> void:
 		if not is_instance_valid(chefe):
 			break
 	await esperar(5)
-	checar(main.chefe_derrotado, "chefe derrotado")
+	checar(main.chefe_derrotado and main.chefes_mortos.size() == 1, "chefe derrotado")
+	main.tempo_jogo += main.TEMPO_VOLTA_CHEFE + 1.0
+	main._checar_volta_dos_chefes()
+	var vivos := 0
+	for e in get_nodes_in_group("inimigos"):
+		if e.eh_chefe and not e.is_queued_for_deletion():
+			vivos += 1
+	checar(vivos == 3, "Guardião volta depois de 30 minutos")
+
+	# skills sobem com o uso e aumentam o dano
+	p.adicionar_item("espada_curta", 1)
+	p.usar_item("espada_curta")
+	var dano_antes: int = p.rolar_dano_medio()
+	var nivel_espada: int = p.skills["espada"]
+	p.treinar("espada", D0.tentativas_skill("espada", nivel_espada) + 1)
+	checar(p.skills["espada"] == nivel_espada + 1, "skill de espada sobe com o uso")
+	p.skills["espada"] = 40
+	checar(p.rolar_dano_medio() > dano_antes, "skill alta dá mais dano (%d -> %d)" % [dano_antes, p.rolar_dano_medio()])
+	p.skills["espada"] = nivel_espada + 1
+
+	# papéis dos sets
+	var vida_base: float = p.vida_max()
+	p.adicionar_item("armadura_sombria", 1)
+	p.usar_item("armadura_sombria")
+	checar(p.vida_max() > vida_base and p._soma("regen") > 0.5, "set de cavaleiro dá vida e regeneração (%d -> %d)" % [vida_base, p.vida_max()])
+	p.adicionar_item("manto_mago", 1)
+	p.usar_item("manto_mago")
+	checar(p.defesa() < 20 and p._soma("regen_mana") > 0.4 and p.mana_max() > 80, "manto de mago dá mana e regen de mana")
 
 	# Terras Sombrias
-	var D = root.get_node("Data")
+	var D = D0
 	var tipos_sombrios := {}
 	for e in get_nodes_in_group("inimigos"):
 		if e.global_position.y < 3000:
@@ -198,7 +240,7 @@ func _rodar() -> void:
 	checar(tipos_sombrios.has("cavaleiro_negro") and tipos_sombrios.has("necromante") and tipos_sombrios.has("golem") and tipos_sombrios.has("lobo_sombrio"), "monstros sombrios no norte (%s)" % ", ".join(tipos_sombrios.keys()))
 	var nao_sombrios_no_norte := 0
 	for e in get_nodes_in_group("inimigos"):
-		if e.global_position.y < 2500 and not D.INIMIGOS[e.tipo].has("equip") and not e.tipo in ["lobo_sombrio", "golem"]:
+		if e.global_position.y < 2500 and not D.INIMIGOS[e.tipo].has("equip") and not e.tipo in ["lobo_sombrio", "golem", "aranha", "minotauro", "ceifador", "gargula", "guardiao"]:
 			nao_sombrios_no_norte += 1
 	checar(nao_sombrios_no_norte == 0, "só monstros fortes nas Terras Sombrias")
 	p.vida = p.vida_max()
@@ -207,6 +249,25 @@ func _rodar() -> void:
 	await esperar(120)
 	checar(main.nivel_escuro > 0.3, "tela escurece nas Terras Sombrias (%.2f)" % main.nivel_escuro)
 	checar(main.foi_explorado(Vector2(3000, 1500)) and not main.foi_explorado(Vector2(100, 100)), "minimapa revela só onde andou")
+	# luz
+	p.mana = p.mana_max()
+	var m_luz: float = p.mana
+	p.lancar_luz()
+	await esperar(60)
+	checar(p.luz_restante > 0.0 and p.mana < m_luz, "luz gasta mana e acende")
+	checar(main.vinheta.modulate.a < main.nivel_escuro * 0.5, "luz clareia o escuro")
+	checar(main.hud._texto_luz().begins_with("LUZ"), "botão de luz aparece no escuro")
+	# os 5 monstros novos existem e dão 700 a 900 de XP
+	var novos := {}
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo in ["aranha", "minotauro", "bruxa", "ceifador", "gargula"]:
+			novos[e.tipo] = int(D.INIMIGOS[e.tipo]["xp"])
+	checar(novos.size() == 5, "5 monstros novos no mapa (%s)" % str(novos))
+	var faixa_ok := true
+	for t in novos.keys():
+		if novos[t] < 700 or novos[t] > 900:
+			faixa_ok = false
+	checar(faixa_ok, "XP dos novos entre 700 e 900")
 
 	# necromante ataca de longe
 	var necro: Node2D = null
@@ -214,6 +275,7 @@ func _rodar() -> void:
 		if e.tipo == "necromante":
 			necro = e
 			break
+	reviver(p)
 	p.global_position = necro.global_position + Vector2(0, 250)
 	p.vida = 99999
 	var v_antes: float = p.vida
@@ -229,6 +291,46 @@ func _rodar() -> void:
 	checar(p.vida < v_antes, "feitiço acerta o jogador")
 	p.vida = p.vida_max()
 
+	# bruxa solta 3 feitiços de uma vez
+	var bruxa: Node2D = null
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "bruxa":
+			bruxa = e
+			break
+	reviver(p)
+	p.vida = 99999
+	p.global_position = bruxa.global_position + Vector2(0, 260)
+	var max_feiticos := 0
+	for i in 300:
+		await physics_frame
+		var n := 0
+		for filho in main.entidades.get_children():
+			if "hostil" in filho and filho.hostil:
+				n += 1
+		max_feiticos = maxi(max_feiticos, n)
+		if max_feiticos >= 3:
+			break
+	checar(max_feiticos >= 3, "bruxa lança rajada de 3 (%d)" % max_feiticos)
+	# minotauro faz investida
+	var mino: Node2D = null
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "minotauro":
+			mino = e
+			break
+	reviver(p)
+	p.global_position = mino.global_position + Vector2(0, 150)
+	p.vida = 99999
+	var v_mino: float = p.vida
+	var investiu := false
+	for i in 400:
+		await physics_frame
+		if mino.investindo:
+			investiu = true
+		if p.vida < v_mino:
+			break
+	checar(investiu and p.vida < v_mino, "minotauro acerta com investida")
+	p.vida = p.vida_max()
+
 	# câmera inclinada liga e desliga
 	checar(main.camera_inclinada, "câmera inclinada por padrão")
 	main.alternar_camera()
@@ -239,7 +341,7 @@ func _rodar() -> void:
 	# save guarda exploração e câmera, e lê save antigo
 	main.salvar()
 	var dados = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-	checar(dados["versao"] == 3 and String(dados["explorado"]).length() > 10, "save guarda a exploração")
+	checar(dados["versao"] == 4 and dados.has("skills") and String(dados["explorado"]).length() > 10, "save guarda a exploração")
 	var antigo := FileAccess.open("user://save.json", FileAccess.WRITE)
 	antigo.store_string(JSON.stringify({"versao": 2, "xp": 500, "renascer": [1500, 4300], "equip": {"arma": "espada_ferro"}}))
 	antigo.close()

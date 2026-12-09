@@ -28,13 +28,13 @@ func _itens() -> void:
 	for id in Data.ITENS.keys():
 		if id != "punhos":
 			ids.append(id)
-	var colunas := 10
+	var colunas := 12
 	for i in ids.size():
-		var c := Vector2(70 + (i % colunas) * 127, 90 + (i / colunas) * 132)
-		draw_rect(Rect2(c - Vector2(42, 42), Vector2(84, 84)), Color(0.18, 0.17, 0.19))
-		draw_rect(Rect2(c - Vector2(42, 42), Vector2(84, 84)), Color(0.4, 0.35, 0.3), false, 2.0)
-		Visual.icone(self, ids[i], c, 70.0, tempo)
-		_texto(c + Vector2(0, 60), Data.nome_item(ids[i]), 12, 126)
+		var c := Vector2(56 + (i % colunas) * 106, 92 + (i / colunas) * 112)
+		draw_rect(Rect2(c - Vector2(36, 36), Vector2(72, 72)), Color(0.18, 0.17, 0.19))
+		draw_rect(Rect2(c - Vector2(36, 36), Vector2(72, 72)), Color(0.4, 0.35, 0.3), false, 2.0)
+		Visual.icone(self, ids[i], c, 60.0, tempo)
+		_texto(c + Vector2(0, 52), Data.nome_item(ids[i]), 11, 106)
 
 
 func _sets() -> void:
@@ -73,19 +73,16 @@ func _monstro(tipo: String, c: Vector2, escala: float, atacando: bool) -> void:
 
 
 func _monstros() -> void:
-	_texto(Vector2(640, 30), "MONSTROS (parado e preparando o golpe)", 24, 800, Color(1, 0.8, 0.5))
-	var linha1 := ["lobo", "esqueleto", "espectro", "troll", "lobo_sombrio"]
-	for i in linha1.size():
-		var x := 128 + i * 256
-		var esc := 2.2 if linha1[i] != "troll" else 1.6
-		_monstro(linha1[i], Vector2(x - 55, 150), esc, false)
-		_monstro(linha1[i], Vector2(x + 55, 150), esc, true)
-		_texto(Vector2(x, 245), Data.INIMIGOS[linha1[i]]["nome"], 18, 250)
-	draw_rect(Rect2(0, 270, 1280, 450), Color(0.13, 0.11, 0.16))
-	_texto(Vector2(640, 296), "TERRAS SOMBRIAS", 20, 400, Color(0.75, 0.55, 1.0))
-	var linha2 := [["cavaleiro_negro", 1.7], ["necromante", 2.0], ["golem", 1.5], ["guardiao", 1.15]]
-	for i in linha2.size():
-		var x := 160 + i * 320
-		_monstro(linha2[i][0], Vector2(x - 70, 470), linha2[i][1], false)
-		_monstro(linha2[i][0], Vector2(x + 70, 470), linha2[i][1], true)
-		_texto(Vector2(x, 690), Data.INIMIGOS[linha2[i][0]]["nome"], 18, 300)
+	_texto(Vector2(640, 28), "MONSTROS", 24, 800, Color(1, 0.8, 0.5))
+	var lista := [
+		["lobo", 2.2], ["esqueleto", 2.2], ["espectro", 2.0], ["troll", 1.4], ["lobo_sombrio", 2.0],
+		["cavaleiro_negro", 1.5], ["necromante", 1.9], ["golem", 1.2], ["aranha", 1.5], ["minotauro", 1.3],
+		["bruxa", 1.9], ["ceifador", 1.6], ["gargula", 1.4], ["guardiao", 0.95],
+	]
+	draw_rect(Rect2(0, 262, 1280, 458), Color(0.13, 0.11, 0.16))
+	_texto(Vector2(640, 282), "TERRAS SOMBRIAS", 16, 400, Color(0.75, 0.55, 1.0))
+	for i in lista.size():
+		var c := Vector2(128 + (i % 5) * 256, 150 + (i / 5) * 225)
+		var xp: int = Data.INIMIGOS[lista[i][0]]["xp"]
+		_monstro(lista[i][0], c, lista[i][1], i % 2 == 1)
+		_texto(c + Vector2(0, 92), "%s  ·  %d XP" % [Data.INIMIGOS[lista[i][0]]["nome"], xp], 15, 256)

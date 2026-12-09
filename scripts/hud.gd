@@ -23,6 +23,11 @@ var rotulo_equip: Label
 var grade_slots: GridContainer
 var texto_usar := "USAR"
 var rect_minimapa := Rect2()
+var rolagem_itens: ScrollContainer
+var rotulo_skills: Label
+var arrastando_lista := false
+var arrastou := false       # true = o dedo rolou a lista, então o toque não usa item
+var arrasto_total := 0.0
 var mapa_aberto := false
 var botao_camera: Button
 const RAIO_MINIMAPA := 1400.0
@@ -46,6 +51,7 @@ func _layout() -> void:
 		{"id": "comer", "texto": "COMER", "centro": Vector2(t.x - 410, t.y - 70), "raio": 34.0, "cor": Color(0.85, 0.55, 0.3)},
 		{"id": "pocao", "texto": "POÇÃO", "centro": Vector2(t.x - 400, t.y - 165), "raio": 34.0, "cor": Color(0.85, 0.25, 0.3)},
 		{"id": "magia2", "texto": _texto_magia(1), "centro": Vector2(t.x - 215, t.y - 345), "raio": 38.0, "cor": _cor_magia(1)},
+		{"id": "luz", "texto": _texto_luz(), "centro": Vector2(t.x - 330, t.y - 300), "raio": 32.0, "cor": Color(1.0, 0.85, 0.45)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 	]
 
@@ -71,6 +77,18 @@ func _cor_magia(i: int) -> Color:
 		"cura", "cura_leve":
 			return Color(0.35, 0.8, 0.45)
 	return Color.GRAY
+
+
+## O botão de luz só aparece no escuro (ou com a luz acesa).
+func _texto_luz() -> String:
+	if main == null or main.player == null:
+		return ""
+	var p: Node = main.player
+	if p.luz_restante > 0.0:
+		return "LUZ %d" % int(ceil(p.luz_restante))
+	if main.nivel_escuro > 0.15:
+		return "LUZ"
+	return ""
 
 
 func _texto_ataque() -> String:
@@ -134,6 +152,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if painel_mochila.visible:
+		_input_mochila(event)
 		return
 	if mapa_aberto:
 		if event is InputEventScreenTouch and event.pressed:
@@ -202,6 +221,8 @@ func _acionar(id: String) -> void:
 			p.lancar_magia(0)
 		"magia2":
 			p.lancar_magia(1)
+		"luz":
+			p.lancar_luz()
 		"usar":
 			main.interagir()
 		"comer":
@@ -210,6 +231,23 @@ func _acionar(id: String) -> void:
 			p.usar_pocao()
 		"mochila":
 			alternar_mochila()
+
+
+# ---------- rolagem da mochila ----------
+
+func _input_mochila(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			arrastou = false
+			arrasto_total = 0.0
+			arrastando_lista = rolagem_itens.get_global_rect().has_point(event.position)
+		else:
+			arrastando_lista = false
+	elif event is InputEventScreenDrag and arrastando_lista:
+		rolagem_itens.scroll_vertical -= int(event.relative.y)
+		arrasto_total += absf(event.relative.y)
+		if arrasto_total > 12.0:
+			arrastou = true
 
 
 # ---------- mapa ----------
@@ -241,11 +279,16 @@ func _desenhar_mapa(destino: Rect2, area: Rect2, marcas_inimigos: bool) -> void:
 			var p: Vector2 = para_tela.call(f.global_position)
 			draw_circle(p, 5, Color(0, 0, 0, 0.7))
 			draw_circle(p, 3.5, Color(1, 0.6, 0.2) if f.acesa else Color(0.6, 0.6, 0.6))
-	# Guardião
-	if not main.chefe_derrotado and area.has_point(w.arena_chefe) and main.foi_explorado(w.arena_chefe):
-		var p: Vector2 = para_tela.call(w.arena_chefe)
-		draw_circle(p, 6, Color(0, 0, 0, 0.7))
-		draw_circle(p, 4.5, Color(0.9, 0.2, 0.15))
+	# Guardiões: sempre marcados (vermelho = vivo, cinza = esperando voltar)
+	for i in w.arenas_chefe.size():
+		var a: Vector2 = w.arenas_chefe[i]
+		if area.has_point(a):
+			var p: Vector2 = para_tela.call(a)
+			var vivo: bool = main.chefe_disponivel(i)
+			draw_circle(p, 7, Color(0, 0, 0, 0.7))
+			draw_circle(p, 5, Color(0.95, 0.25, 0.15) if vivo else Color(0.45, 0.4, 0.4))
+			draw_line(p + Vector2(-3, -3), p + Vector2(3, 3), Color(0, 0, 0, 0.8), 1.5)
+			draw_line(p + Vector2(3, -3), p + Vector2(-3, 3), Color(0, 0, 0, 0.8), 1.5)
 	# monstros acordados por perto
 	if marcas_inimigos:
 		for e in get_tree().get_nodes_in_group("inimigos"):
@@ -329,6 +372,10 @@ func _criar_mochila() -> void:
 	rotulo_equip = Label.new()
 	rotulo_equip.add_theme_font_size_override("font_size", 17)
 	esquerda.add_child(rotulo_equip)
+	rotulo_skills = Label.new()
+	rotulo_skills.add_theme_font_size_override("font_size", 16)
+	rotulo_skills.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	esquerda.add_child(rotulo_skills)
 	botao_camera = Button.new()
 	botao_camera.custom_minimum_size = Vector2(0, 52)
 	botao_camera.add_theme_font_size_override("font_size", 18)
@@ -356,6 +403,7 @@ func _criar_mochila() -> void:
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	direita.add_child(rolagem)
+	rolagem_itens = rolagem
 	lista_itens = VBoxContainer.new()
 	lista_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_itens.add_theme_constant_override("separation", 6)
@@ -389,7 +437,15 @@ func _texto_botao_camera() -> void:
 func _atualizar_mochila() -> void:
 	_texto_botao_camera()
 	var p: Node = main.player
-	rotulo_equip.text = "Ataque %d   Defesa %d\nMagia %d   Velocidade +%d%%" % [6 + p.nivel + p.dano_arma(), p.defesa(), p.poder_magico(), int(round(p.bonus_velocidade() * 100))]
+	rotulo_equip.text = "Vida %d   Mana %d\nAtaque %d   Defesa %d\nMagia %d   Veloc. +%d%%\nRegen %.1f/s   Mana %.1f/s" % [
+		p.vida_max(), p.mana_max(), p.rolar_dano_medio(), p.defesa(), p.poder_magico(),
+		int(round(p.bonus_velocidade() * 100)), p._soma("regen"), p._soma("regen_mana")]
+	var linhas_skill: Array = ["SKILLS"]
+	for sk in Data.SKILLS:
+		var nivel_sk: int = p.skills[sk]
+		var pct := int(100.0 * float(p.tentativas[sk]) / Data.tentativas_skill(sk, nivel_sk))
+		linhas_skill.append("%s %d  (%d%%)" % [Data.NOME_SKILL[sk], nivel_sk, pct])
+	rotulo_skills.text = "\n".join(linhas_skill)
 	# slots: elmo em cima, capa / armadura / arma no meio, escudo / calça / botas embaixo
 	for filho in grade_slots.get_children():
 		filho.queue_free()
@@ -410,6 +466,8 @@ func _atualizar_mochila() -> void:
 		botao.add_child(icone)
 		var s: String = slot
 		botao.pressed.connect(func():
+			if arrastou:
+				return
 			p.desequipar(s)
 			_atualizar_mochila())
 		grade_slots.add_child(botao)
@@ -466,6 +524,8 @@ func _atualizar_mochila() -> void:
 		caixa.add_child(rotulo_acao)
 		var item_id: String = id
 		botao.pressed.connect(func():
+			if arrastou:
+				return  # foi só para rolar a lista
 			p.usar_item(item_id)
 			_atualizar_mochila())
 		lista_itens.add_child(botao)
@@ -552,6 +612,10 @@ func _draw() -> void:
 				continue  # a classe não tem essa magia: botão some
 			if p.mana < p.custo_magia(id_m):
 				desativado = true
+		if b["id"] == "luz":
+			if b["texto"] == "":
+				continue
+			desativado = p.mana < p.custo_magia("luz") and p.luz_restante <= 0.0
 		if (b["id"] == "atacar" and p.stamina < p.custo_ataque()) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
 			desativado = true
 		var alfa := 0.25 if desativado else (0.75 if apertado else 0.45)

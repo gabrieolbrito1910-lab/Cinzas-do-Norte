@@ -1,18 +1,19 @@
 # Pendências — Cinzas do Norte
 
-Lista do que o dono pediu e ainda não foi feito. Riscar (ou apagar) quando entrar no jogo.
+Lista do que o dono pediu. Itens feitos ficam marcados com [x] até a próxima rodada.
 
-## Interface
-- [ ] **Mochila: rolagem em qualquer lugar.** A faixa para arrastar a lista é estreita demais.
-      Arrastar para cima/baixo em qualquer parte da lista (inclusive em cima dos itens) deve rolar.
+## Feito (versão de 08/12)
+- [x] Mochila: rolar arrastando em qualquer parte da lista (toque curto continua usando o item).
+- [x] Guardião das Cinzas: no jogo novo ele aparece; agora são 3 (passagem + 2 nas Terras Sombrias),
+      marcados no minimapa/mapa, e voltam 30 minutos de jogo depois de mortos.
+- [x] 5 monstros de 700–900 XP: aranha das cinzas, minotauro negro (investida), bruxa do pântano
+      (rajada de 3 feitiços), ceifador, gárgula.
+- [x] Magia de luz para todas as classes (20 de mana, 90 s). Botão LUZ aparece no escuro.
+- [x] Skills estilo Albion/Tibia: espada, machado, clava, distância e magia sobem com o uso
+      (+3% de dano por nível acima de 10). Nova classe de arma: clava (clava, maça, martelos).
+- [x] Papéis dos sets: cavaleiro (ferro, cinzas, sombrio, escudos) dá vida máxima e regeneração;
+      caçador equilibra vida, mana e regenerações; mago dá mana, regen de mana e magia, quase sem defesa.
 
-## Monstros
-- [ ] **Guardião das Cinzas não está aparecendo.** Investigar (save com `chefe_derrotado`, posição da arena
-      depois que o mapa cresceu, monstro dormindo longe do jogador).
-- [ ] **3 Guardiões no mapa**, tratados como chefes (barra no topo, loot de chefe).
-      Decidir: se voltam depois de mortos (ex.: ao descansar na fogueira ou após um tempo) ou se morrem de vez.
-- [ ] **5 monstros novos de XP boa (700 a 900).** Definir nomes, região, visual e loot.
-
-## Magias
-- [ ] **Magia de luz** para os lugares escuros: gasta mana, clareia em volta do jogador por um tempo.
-      Decidir: para todas as classes ou só algumas; duração e custo.
+## A decidir / ideias
+- Skills caem ao morrer? (no Tibia antigo caíam um pouco; hoje não caem.)
+- Mostrar a skill que subiu com um efeito na tela.

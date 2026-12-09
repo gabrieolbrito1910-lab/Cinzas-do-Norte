@@ -31,6 +31,8 @@ var passo := 0.0
 var tempo := 0.0
 var humanoide := false
 var a_distancia := false
+var investindo := false
+var acertou_investida := false
 
 
 func configurar(tipo_: String, posicao: Vector2) -> void:
@@ -123,8 +125,14 @@ func _physics_process(delta: float) -> void:
 				_executar_ataque(jogador)
 		"recuperar":
 			t -= delta
+			# investida do minotauro: acerta quem estiver no caminho
+			if investindo and not acertou_investida and jogador_vivo and dist <= raio + 24.0:
+				acertou_investida = true
+				jogador.receber_dano(float(def["dano"]) * randf_range(0.9, 1.1), global_position)
+				main.tremer_camera(6.0)
 			if t <= 0.0:
 				estado = "perseguir"
+				investindo = false
 		"voltar":
 			var ate_casa := casa - global_position
 			vida = minf(vida_max, vida + vida_max * 0.25 * delta)
@@ -183,7 +191,14 @@ func _executar_ataque(jogador: Node2D) -> void:
 			jogador.receber_dano(dano * 1.4, global_position)
 		main.tremer_camera(10.0)
 	elif a_distancia:
-		main.criar_projetil(global_position + dir_ataque * (raio + 8.0), dir_ataque, int(dano), "sombra", float(def["alcance"]) + 120.0, true)
+		var quantos := int(def.get("rajada", 1))
+		for k in quantos:
+			var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * 0.28)
+			main.criar_projetil(global_position + dir * (raio + 8.0), dir, int(dano), "sombra", float(def["alcance"]) + 120.0, true)
+	elif def.has("investida"):
+		investindo = true
+		acertou_investida = false
+		empurrao = dir_ataque * float(def["investida"])
 	else:
 		var alcance := float(def["alcance"]) + raio + 16.0
 		if ate.length() <= alcance and absf(dir_ataque.angle_to(ate)) < deg_to_rad(70):
@@ -220,9 +235,17 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, raio_pancada(), Color(cor, cor.a * 0.6))
 			draw_arc(Vector2.ZERO, raio_pancada() * progresso, 0, TAU, 48, Color(1, 0.3, 0.1, 0.9), 4.0, true)
 		elif a_distancia:
-			# linha de mira do feitiço
-			var fim := dir_ataque * (float(def["alcance"]) + 60.0)
-			draw_line(dir_ataque * raio, fim, Color(0.5, 1.0, 0.6, 0.15 + 0.45 * progresso), 3.0 + 5.0 * progresso)
+			# linha de mira do feitiço (uma por projétil)
+			var quantos := int(def.get("rajada", 1))
+			for k in quantos:
+				var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * 0.28)
+				var fim := dir * (float(def["alcance"]) + 60.0)
+				draw_line(dir * raio, fim, Color(0.5, 1.0, 0.6, 0.15 + 0.45 * progresso), 3.0 + 5.0 * progresso)
+		elif def.has("investida"):
+			# faixa da investida
+			var comp := float(def["investida"]) * float(def["investida"]) / 2200.0 + raio + 20.0
+			var lado := dir_ataque.orthogonal() * (raio + 6.0)
+			draw_colored_polygon(PackedVector2Array([lado, dir_ataque * comp + lado, dir_ataque * comp - lado, -lado]), cor)
 		else:
 			var alcance := float(def["alcance"]) + raio + 16.0
 			var ang := dir_ataque.angle()

@@ -37,6 +37,8 @@ func _physics_process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		if global_position.distance_to(e.global_position) <= e.raio + 8.0:
 			e.receber_dano(dano, global_position - direcao * 30.0)
+			if tipo == "flecha":
+				main.player.treinar("distancia")
 			queue_free()
 			return
 	if percorrido >= alcance:

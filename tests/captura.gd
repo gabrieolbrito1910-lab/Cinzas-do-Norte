@@ -78,6 +78,13 @@ func _rodar() -> void:
 			await physics_frame
 		main.nivel_escuro = main.world.escuridao(p.global_position)
 		await _foto("6_" + alvo)
+	p.mana = p.mana_max()
+	p.lancar_luz()
+	for i in 90:
+		p.vida = p.vida_max()
+		await physics_frame
+	await _foto("6c_luz")
+	p.luz_restante = 0.0
 	main.alternar_camera()
 	main.achatamento = 1.0
 	main.camera_reset()

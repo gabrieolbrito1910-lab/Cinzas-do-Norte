@@ -12,9 +12,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+var t_redesenho := 0.0
+
+
 func _process(delta: float) -> void:
 	tempo += delta
-	if is_visible_in_tree():
+	t_redesenho -= delta
+	# o brilho dos itens só precisa de ~10 quadros por segundo
+	if t_redesenho <= 0.0 and is_visible_in_tree():
+		t_redesenho = 0.1
 		queue_redraw()
 
 

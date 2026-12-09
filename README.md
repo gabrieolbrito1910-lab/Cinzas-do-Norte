@@ -27,7 +27,8 @@ então a versão nova instala por cima da antiga sem apagar o save.
 
 - **Mundo**: 6000×9000. Sul verde e seguro, norte cinza com o Guardião das Cinzas guardando a passagem.
   Depois dele ficam as **Terras Sombrias**: chão escuro, árvores mortas, tela escurecendo e monstros fortes
-  (lobo das sombras, cavaleiro negro, necromante que ataca de longe, golem de cinzas).
+  (lobo das sombras, cavaleiro negro, necromante, golem, aranha, minotauro com investida,
+  bruxa com rajada de 3 feitiços, ceifador e gárgula — os cinco últimos dão 700 a 900 de XP).
 - **Minimapa**: canto superior direito, revela só onde você já andou. Toque nele para ver o mapa inteiro.
 - **Câmera**: inclinada (visão 3/4) ou de cima; troca no botão dentro da mochila.
 - **Inimigos**: lobo, esqueleto, espectro, troll e o Guardião das Cinzas. Todo golpe tem aviso vermelho: role para escapar.
@@ -37,6 +38,12 @@ então a versão nova instala por cima da antiga sem apagar o save.
 - **XP**: fórmula do Tibia (nível 2 = 100, nível 5 = 800).
 - **Armas**: espada (golpe em arco), machado (mais lento, mais forte, arco maior), arco (flechas de longe, duas mãos),
   cajado (orbe que gasta um pouco de mana e aumenta o dano do FOGO, duas mãos).
+- **Skills** (estilo Tibia/Albion, sem classe fixa): espada, machado, clava, distância e magia sobem
+  usando a arma (magia sobe gastando mana). Cada nível acima de 10 dá +3% de dano daquela arma.
+- **Papéis dos itens**: cavaleiro (ferro, cinzas, sombrio, escudos, martelos) dá vida máxima e regeneração;
+  caçador equilibra tudo; mago dá mana, regeneração de mana e magia, mas quase nenhuma defesa.
+- **Luz**: qualquer classe; 20 de mana; clareia as Terras Sombrias por 90 s (botão LUZ aparece no escuro, tecla O).
+- **Guardiões das Cinzas**: 3 chefes (passagem + 2 nas Terras Sombrias), marcados no mapa; voltam 30 min depois de mortos.
 - **Magias por classe** (dependem da arma na mão):
   guerreiro (espada, machado) tem **cura**; arqueiro tem **sagrado** (metade do dano do fogo) e **cura leve**
   (metade da cura do guerreiro); mago (cajado) tem **fogo**, o maior dano, gastando só 6 de mana.
