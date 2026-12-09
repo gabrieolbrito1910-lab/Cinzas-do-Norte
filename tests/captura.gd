@@ -54,6 +54,16 @@ func _rodar() -> void:
 	p.cd_magia = 0
 	p.lancar_magia(1)
 	await _foto("2b_arco")
+	# barra de vocação no topo: toca em Mago, aparecem Single e Área
+	for peca in ["chapeu_mago", "manto_mago", "calca_mago", "botas_mago", "capa_mago", "cajado_runico"]:
+		p.adicionar_item(peca, 1)
+	main.hud._acionar("v_mago")
+	for i in 10:
+		await process_frame
+	await _foto("2c_vocacao")
+	main.hud._acionar("m_area")
+	main.hud._acionar("v_guerreiro")
+	main.hud._acionar("m_single")
 	# chefe
 	var chefe: Node2D = null
 	for e in get_nodes_in_group("inimigos"):

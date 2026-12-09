@@ -82,8 +82,17 @@ func _layout() -> void:
 		{"id": "auto", "texto": "AUTO", "centro": Vector2(t.x - 108, 340), "raio": 30.0, "cor": Color(0.35, 0.85, 0.45) if (main and main.bot and main.bot.ativo) else Color(0.45, 0.45, 0.5)},
 		{"id": "mic", "texto": " ", "centro": Vector2(386, 46), "raio": 24.0, "cor": Color(0.35, 0.7, 0.95)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
-		{"id": "voc", "texto": _texto_vocacao(), "centro": Vector2(452, 46), "raio": 28.0, "cor": _cor_vocacao()},
 	]
+	# barra rápida de vocação no topo: 4 classes; depois de tocar numa, aparecem Single e Área
+	for i in Data.ORDEM_VOCACOES.size():
+		var id_v: String = Data.ORDEM_VOCACOES[i]
+		botoes.append({"id": "v_" + id_v, "texto": NOME_CURTO_VOC[id_v], "centro": Vector2(X_BARRA_VOC + i * 78.0, 48), "raio": 36.0, "cor": CORES_VOCACAO[id_v]})
+	var x_modo := X_BARRA_VOC + Data.ORDEM_VOCACOES.find(main.player.vocacao if main and main.player else "guerreiro") * 78.0
+	x_modo = clampf(x_modo, X_BARRA_VOC + 38.0, X_BARRA_VOC + 196.0)
+	for j in 2:
+		var m: String = ["single", "area"][j]
+		botoes.append({"id": "m_" + m, "texto": ("SINGLE" if m == "single" else "ÁREA") if t_modos > 0.0 else "",
+			"centro": Vector2(x_modo - 37.0 + j * 74.0, 122), "raio": 32.0, "cor": Color(0.95, 0.75, 0.35) if m == "single" else Color(0.95, 0.45, 0.3)})
 
 
 func _id_magia(i: int) -> String:
@@ -113,21 +122,12 @@ func _cor_magia(i: int) -> Color:
 	return Color.GRAY
 
 
+const X_BARRA_VOC := 456.0
+const NOME_CURTO_VOC := {"guerreiro": "GUERREIRO", "arqueiro": "ARQUEIRO", "mago": "MAGO", "curandeiro": "CURANDEIRO"}
+var t_modos := 0.0   # tempo que os botões Single/Área ficam na tela depois de escolher a classe
+
 const CORES_VOCACAO := {"guerreiro": Color(0.8, 0.35, 0.3), "arqueiro": Color(0.4, 0.75, 0.35),
 	"mago": Color(0.85, 0.45, 0.95), "curandeiro": Color(0.35, 0.75, 0.9)}
-
-
-func _texto_vocacao() -> String:
-	if main == null or main.player == null:
-		return ""
-	var p: Node = main.player
-	return "%s\n%s" % [String(p.voc()["nome"]).substr(0, 4).to_upper(), "ÁREA" if p.modo == "area" else "SINGLE"]
-
-
-func _cor_vocacao() -> Color:
-	if main == null or main.player == null:
-		return Color.GRAY
-	return CORES_VOCACAO[main.player.vocacao]
 
 
 ## O botão de luz só aparece no escuro (ou com a luz acesa).
@@ -195,6 +195,7 @@ func _process(delta: float) -> void:
 		size = tela
 	for m in mensagens:
 		m[2] -= delta
+	t_modos = maxf(0.0, t_modos - delta)
 	mensagens = mensagens.filter(func(m): return m[2] > 0.0)
 	if morte_ativa:
 		t_morte += delta
@@ -314,8 +315,31 @@ func _acionar(id: String) -> void:
 			p.usar_pocao()
 		"mochila":
 			alternar_mochila()
-		"voc":
-			abrir_vocacao()
+		_:
+			if id.begins_with("v_"):
+				escolher_vocacao_rapida(id.substr(2))
+			elif id.begins_with("m_"):
+				escolher_modo_rapido(id.substr(2))
+
+
+## Botão de classe no topo: vira a classe na hora, veste o melhor set da mochila e mostra Single/Área.
+func escolher_vocacao_rapida(id_v: String) -> void:
+	var p: Node = main.player
+	if p.vocacao != id_v:
+		p.trocar_vocacao(id_v, p.modo)
+		main.vocacao_escolhida = true
+		main.salvar()
+		mensagem("Agora você é %s. Escolha: Single ou Área." % p.voc()["nome"], Color(1, 0.85, 0.5))
+	t_modos = 8.0
+
+
+func escolher_modo_rapido(m: String) -> void:
+	var p: Node = main.player
+	p.modo = m
+	t_modos = 0.0
+	main.vocacao_escolhida = true
+	main.salvar()
+	mensagem("Modo %s: %s" % [Data.MODOS[m]["nome"], Data.MODOS[m]["resumo"]], Color(1, 0.85, 0.5))
 
 
 func abrir_vocacao() -> void:
@@ -507,7 +531,7 @@ func _painel_wiki() -> void:
 				_linha("", par[1], "›", func():
 					wiki_pagina = pg)
 		"classes":
-			info_npc.text = "Todas as classes podem trocar de modo quando quiserem (botão de vocação ao lado da mochila)."
+			info_npc.text = "Todas as classes podem trocar de modo quando quiserem (4 botões de classe no topo da tela; ao tocar numa, ela veste o melhor set da mochila e aparecem Single e Área)."
 			for id in Data.ORDEM_VOCACOES:
 				var v: Dictionary = Data.VOCACOES[id]
 				_secao(String(v["nome"]).to_upper())
@@ -572,7 +596,7 @@ func _painel_wiki() -> void:
 			for linha in [["Joystick", "Mover (lado esquerdo da tela)."], ["ATACAR", "Ataque básico da vocação: single acerta um alvo, área acerta todos em volta."],
 					["Magias", "Dois botões acima do ataque: ataque e cura da vocação."], ["ROLAR", "Esquiva com invencibilidade curta (gasta stamina)."],
 					["USAR", "Fala com moradores, acende fogueiras, corta árvores, pesca, sobe escadas."],
-					["Vocação", "Botão colorido ao lado da mochila: troca classe e modo."], ["Microfone", "Notas do desenvolvedor."]]:
+					["Vocação", "4 botões no topo: toque na classe (veste o melhor set da mochila) e depois em Single ou Área."], ["Microfone", "Notas do desenvolvedor."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 
 
@@ -1249,14 +1273,25 @@ func _draw() -> void:
 			if b["texto"] == "":
 				continue
 			desativado = p.mana < p.custo_magia("luz") and p.luz_restante <= 0.0
+		var ativo := false
+		if String(b["id"]).begins_with("m_"):
+			if b["texto"] == "":
+				continue
+			ativo = p.modo == String(b["id"]).substr(2)
+		if String(b["id"]).begins_with("v_"):
+			ativo = p.vocacao == String(b["id"]).substr(2)
 		if (b["id"] == "atacar" and p.stamina < p.custo_ataque()) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
 			desativado = true
-		var alfa := 0.25 if desativado else (0.75 if apertado else 0.45)
+		var alfa := 0.25 if desativado else (0.75 if apertado or ativo else 0.45)
 		draw_circle(b["centro"], raio, Color(cor, alfa))
 		draw_arc(b["centro"], raio, 0, TAU, 40, Color(cor.lightened(0.3), 0.9), 3.0, true)
+		if ativo:
+			draw_arc(b["centro"], raio + 4.0, 0, TAU, 40, Color(1, 0.95, 0.7, 0.95), 3.0, true)
 		var tam_fonte := 18 if raio > 40 else 14
 		if String(b["texto"]).length() > 7:
 			tam_fonte -= 3
+		if String(b["id"]).begins_with("v_"):
+			tam_fonte = 12
 		if b["id"] == "mic":
 			_icone_microfone(b["centro"])
 		elif "\n" in String(b["texto"]):

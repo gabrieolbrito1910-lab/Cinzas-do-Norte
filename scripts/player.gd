@@ -93,10 +93,67 @@ func arma_valida() -> bool:
 	return classe_arma() in voc()["armas"]
 
 
-## Escolhe vocação e modo. Se a arma na mão não combina, equipa a melhor da mochila que combine.
+## Nota de um item para uma vocação (quanto maior, melhor). Usada para vestir o melhor set da mochila.
+## Guerreiro: dano, defesa, vida e regeneração. Arqueiro: um pouco de tudo e velocidade.
+## Mago: magia e mana. Curandeiro: magia e mana, com um pouco de vida.
+static func nota_item(id: String, voc_id: String) -> float:
+	if id == "" or id == "punhos" or not Data.ITENS.has(id):
+		return 0.0
+	var it: Dictionary = Data.ITENS[id]
+	if it.get("slot", "") == "arma" and not String(it.get("classe", "")) in Data.VOCACOES[voc_id]["armas"]:
+		return -1.0  # arma de outra vocação: só se não houver nenhuma
+	var d := float(it.get("dano", 0))
+	var df := float(it.get("defesa", 0))
+	var vi := float(it.get("vida_max", 0))
+	var ma := float(it.get("mana", 0))
+	var rg := float(it.get("regen", 0))
+	var rm := float(it.get("regen_mana", 0))
+	var mg := float(it.get("magia", 0))
+	var ve := float(it.get("vel", 0))
+	match voc_id:
+		"guerreiro":
+			return d * 3.0 + df * 4.0 + vi * 0.5 + rg * 20.0 + ve * 100.0 + 0.01
+		"arqueiro":
+			return d * 3.0 + df * 2.5 + vi * 0.4 + ma * 0.3 + rg * 10.0 + rm * 10.0 + mg + ve * 200.0 + 0.01
+		"mago":
+			return d * 0.5 + mg * 5.0 + ma * 0.5 + rm * 20.0 + df * 0.5 + vi * 0.1 + ve * 100.0 + 0.01
+		"curandeiro":
+			return d * 0.5 + mg * 5.0 + ma * 0.5 + rm * 20.0 + df * 1.0 + vi * 0.25 + rg * 10.0 + ve * 100.0 + 0.01
+	return 0.0
+
+
+## Veste o melhor que houver (mochila + corpo) para a vocação atual, slot por slot. Devolve quantas peças trocou.
+func vestir_melhor_set() -> int:
+	var trocas := 0
+	# arma primeiro (define se sobra mão para o escudo)
+	for slot in Data.SLOTS:
+		var atual: String = equip.get(slot, "")
+		var melhor := atual
+		var melhor_nota := nota_item(atual, vocacao) if atual not in ["", "punhos"] else -0.5
+		for id in mochila.keys():
+			var it: Dictionary = Data.ITENS[id]
+			if it.get("slot", "") != slot:
+				continue
+			var n := nota_item(id, vocacao)
+			if n > melhor_nota:
+				melhor = id
+				melhor_nota = n
+		if slot == "escudo" and classe_arma() in Data.DUAS_MAOS:
+			continue
+		if melhor != atual and melhor != "" and melhor_nota > 0.0:
+			equipar(melhor, false)
+			trocas += 1
+	return trocas
+
+
+## Escolhe vocação e modo e veste o melhor set da mochila para ela.
+## Sem arma da vocação na mochila, ganha a arma inicial (uma vez por vocação).
 func trocar_vocacao(nova: String, novo_modo: String) -> void:
 	vocacao = nova
 	modo = novo_modo
+	var trocas := vestir_melhor_set()
+	if trocas > 0:
+		main.hud.mensagem("Vestiu o melhor set de %s (%d peça%s)." % [voc()["nome"], trocas, "" if trocas == 1 else "s"], Color(0.9, 0.85, 0.6))
 	if not arma_valida():
 		var melhor := ""
 		var melhor_dano := -1
@@ -622,20 +679,23 @@ func remover_item(id: String, qtd: int = 1) -> void:
 		mochila[id] = resto
 
 
-func equipar(id: String) -> void:
+func equipar(id: String, avisar: bool = true) -> void:
 	var item: Dictionary = Data.ITENS[id]
 	var slot: String = item["slot"]
 	if slot == "escudo" and classe_arma() in Data.DUAS_MAOS:
-		main.hud.mensagem("Sua arma usa as duas mãos.", Color(1, 0.7, 0.4))
+		if avisar:
+			main.hud.mensagem("Sua arma usa as duas mãos.", Color(1, 0.7, 0.4))
 		return
 	remover_item(id)
 	desequipar(slot, false)
 	equip[slot] = id
 	if slot == "arma" and String(item.get("classe", "")) in Data.DUAS_MAOS and equip["escudo"] != "":
 		desequipar("escudo", false)
-		main.hud.mensagem("O escudo voltou para a mochila.", Color(0.9, 0.85, 0.6))
+		if avisar:
+			main.hud.mensagem("O escudo voltou para a mochila.", Color(0.9, 0.85, 0.6))
 	mana = minf(mana, mana_max())
-	main.hud.mensagem("Equipou: %s." % item["nome"])
+	if avisar:
+		main.hud.mensagem("Equipou: %s." % item["nome"])
 
 
 func desequipar(slot: String, avisar: bool = true) -> void:

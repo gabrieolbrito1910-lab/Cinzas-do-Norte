@@ -228,6 +228,20 @@ func _rodar() -> void:
 	p.trocar_vocacao("mago", "area")
 	checar(p.magias() == ["explosao", "cura_leve"], "mago área tem explosão")
 	p.trocar_vocacao("guerreiro", "single")
+	# barra rápida no topo: classe veste o melhor set da mochila e mostra Single/Área
+	for peca in ["chapeu_mago", "manto_mago", "calca_mago", "cajado_runico"]:
+		p.adicionar_item(peca, 1)
+	main.hud._layout()
+	var ids_botoes: Array = main.hud.botoes.map(func(b): return b["id"])
+	checar(ids_botoes.has("v_guerreiro") and ids_botoes.has("v_arqueiro") and ids_botoes.has("v_mago") and ids_botoes.has("v_curandeiro"), "4 botões de classe no topo")
+	main.hud._acionar("v_mago")
+	checar(p.vocacao == "mago" and p.arma_id() == "cajado_runico" and p.equip["elmo"] == "chapeu_mago" and p.equip["armadura"] == "manto_mago", "botão Mago veste o set de mago (%s, %s)" % [p.arma_id(), p.equip["armadura"]])
+	checar(main.hud.t_modos > 0.0, "aparecem Single e Área")
+	main.hud._acionar("m_area")
+	checar(p.modo == "area" and main.hud.t_modos == 0.0 and p.magias()[0] == "explosao", "botão Área troca o modo")
+	main.hud._acionar("v_guerreiro")
+	main.hud._acionar("m_single")
+	checar(p.vocacao == "guerreiro" and p.modo == "single" and p.equip["armadura"] == "armadura_ferro" and p.arma_valida(), "botão Guerreiro volta o set de ferro (%s)" % p.arma_id())
 	await esperar(30)
 
 	# chefe
