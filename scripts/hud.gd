@@ -46,6 +46,8 @@ var arrasto_total := 0.0
 var mapa_aberto := false
 var botao_camera: Button
 var botao_graficos: Button
+var botao_bencao: Button
+var botao_auto_mana: Button
 const RAIO_MINIMAPA := 1400.0
 
 
@@ -766,6 +768,35 @@ func _linha(id_icone: String, texto: String, acao: String, ao_tocar: Callable, h
 	lista_npc.add_child(botao)
 
 
+## Uma linha por cor (branco a roxo) com a regra do "vender tudo"; tocar troca a regra.
+func _linhas_regras_venda() -> void:
+	_secao("VENDER TUDO: O QUE VENDE")
+	for r in 4:
+		var rar: int = r
+		var cor: Dictionary = Data.RARIDADES[r]
+		var regra: String = main.venda_regras[r]
+		_linha("", "Equipamentos %s (%s)" % [_nome_cor(r), cor["nome"]], Data.NOME_REGRA_VENDA[regra] + "  ›", func():
+			main.trocar_regra_venda(rar))
+
+
+func _nome_cor(r: int) -> String:
+	return ["brancos", "verdes", "azuis", "roxos", "laranjas"][r]
+
+
+func abrir_venda() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("venda")
+
+
+func abrir_bencao() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("bencao")
+
+
 func _secao(texto: String) -> void:
 	var rotulo := Label.new()
 	rotulo.text = texto
@@ -784,15 +815,12 @@ func _atualizar_painel_npc() -> void:
 		"loja":
 			var tipo: String = npc_aberto.tipo if npc_aberto else "mercador"
 			titulo_npc.text = "%s  ·  %d moedas" % [npc_aberto.nome() if npc_aberto else "Loja", _moedas()]
-			var previa := 0
-			for id in p.mochila.keys():
-				var t: String = Data.ITENS[id]["tipo"]
-				if not (id == "moedas" or id == "madeira" or t in ["comida", "pocao", "ferramenta"]):
-					previa += Data.preco(id) * int(p.mochila[id])
-			info_npc.text = "Toque num item seu para vender 1. \"Vender tudo\" vende o loot e os equipamentos guardados; comida, poções, ferramentas e madeira ficam."
+			var previa: int = main.valor_venda()
+			info_npc.text = "Toque num item seu para vender 1. \"Vender tudo\" segue suas regras por cor (abaixo); comida, poções, ferramentas e madeira ficam."
 			_linha("moedas", "Vender tudo", "+%d" % previa, func():
 				var ganho: int = main.vender_loot()
 				mensagem("Você vendeu o loot por %d moedas." % ganho, Color(1, 0.85, 0.4)), previa > 0)
+			_linhas_regras_venda()
 			_secao("COMPRAR")
 			for id in Data.LOJA.get(tipo, []):
 				var preco := Data.preco_compra(id)
@@ -811,6 +839,22 @@ func _atualizar_painel_npc() -> void:
 					var ganho: int = main.vender(item_id, 1)
 					if ganho > 0:
 						mensagem("+%d moedas." % ganho, Color(1, 0.85, 0.4)))
+		"venda":
+			titulo_npc.text = "O que vender  ·  %d moedas" % _moedas()
+			info_npc.text = "Toque numa cor para trocar: vende todos → só repetidos (fica 1, contando o que está vestido) → não vende. Materiais sempre são vendidos."
+			var previa_v: int = main.valor_venda()
+			_linha("moedas", "Vender agora", "+%d" % previa_v, _vender_tudo_mochila, previa_v > 0)
+			_linhas_regras_venda()
+		"bencao":
+			var preco_b := Data.preco_bencao(p.nivel)
+			titulo_npc.text = "Bênção  ·  %d moedas" % _moedas()
+			info_npc.text = "Com a bênção, na próxima morte você NÃO perde a mochila nem o equipamento. A XP e as skills caem normalmente. A bênção some depois dessa morte. Preço: %d moedas por nível." % Data.PRECO_BENCAO_NIVEL
+			if p.bencao:
+				_linha("", "Você está abençoado.\nSua mochila e seu equipamento estão protegidos.", "✓", func(): pass, false)
+			else:
+				_linha("moedas", "Receber a bênção (nível %d)" % p.nivel, "%d moedas" % preco_b, func():
+					var erro: String = main.comprar_bencao()
+					mensagem(erro if erro != "" else "Você foi abençoado. Sua mochila e seu equipamento estão protegidos.", Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.95, 0.6)), _moedas() >= preco_b)
 		"tasks":
 			_painel_tasks()
 		"vocacao":
@@ -1093,11 +1137,27 @@ func _criar_mochila() -> void:
 	direita.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	direita.add_theme_constant_override("separation", 8)
 	linha.add_child(direita)
+	var topo_mochila := HBoxContainer.new()
+	topo_mochila.add_theme_constant_override("separation", 8)
+	direita.add_child(topo_mochila)
 	var titulo2 := Label.new()
 	titulo2.text = "MOCHILA"
+	titulo2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titulo2.add_theme_font_size_override("font_size", 22)
 	titulo2.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
-	direita.add_child(titulo2)
+	topo_mochila.add_child(titulo2)
+	botao_bencao = Button.new()
+	botao_auto_mana = Button.new()
+	for par in [[botao_bencao, abrir_bencao], ["O que vender", abrir_venda], [botao_auto_mana, _alternar_auto_mana]]:
+		var b: Button = par[0] if par[0] is Button else Button.new()
+		if not (par[0] is Button):
+			b.text = par[0]
+		b.custom_minimum_size = Vector2(0, 40)
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(par[1])
+		topo_mochila.add_child(b)
+	_texto_botoes_extras()
+
 	var rolagem := ScrollContainer.new()
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1126,6 +1186,7 @@ func alternar_mochila() -> void:
 		var altura := size.y - 40.0
 		painel_mochila.size = Vector2(largura, altura)
 		painel_mochila.position = (size - painel_mochila.size) / 2.0
+		_texto_botoes_extras()
 		_atualizar_mochila()
 
 
@@ -1140,6 +1201,20 @@ func _vender_tudo_mochila() -> void:
 	var ganho: int = main.vender_loot()
 	mensagem("Você vendeu tudo por %d moedas." % ganho if ganho > 0 else "Nada para vender.", Color(1, 0.85, 0.4))
 	_atualizar_mochila()
+
+
+func _alternar_auto_mana() -> void:
+	main.player.auto_mana = not main.player.auto_mana
+	main.salvar()
+	_texto_botoes_extras()
+	mensagem("Auto poção de mana %s." % ("ligada (bebe abaixo de 50%)" if main.player.auto_mana else "desligada"), Color(0.55, 0.7, 1.0))
+
+
+func _texto_botoes_extras() -> void:
+	if botao_bencao:
+		botao_bencao.text = "Bênção ✓" if main.player.bencao else "Bênção"
+	if botao_auto_mana:
+		botao_auto_mana.text = "Auto mana: %s" % ("SIM" if main.player.auto_mana else "não")
 
 
 func _texto_botao_camera() -> void:

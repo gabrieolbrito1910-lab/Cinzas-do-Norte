@@ -37,6 +37,26 @@ const MODOS := {
 }
 ## No modo área, o dano por monstro é esta fração do dano single.
 const MULT_AREA := 0.55
+## No modo single, ataques e magias de um alvo dão +25% (pedido do dono: single estava fraco).
+const MULT_SINGLE := 1.25
+
+## Bênção: comprada pela mochila; protege mochila e equipamento na próxima morte e some.
+## A XP e as skills caem normalmente. Preço = moedas por nível (mínimo 1 nível).
+const PRECO_BENCAO_NIVEL := 200
+
+func preco_bencao(nivel: int) -> int:
+	return PRECO_BENCAO_NIVEL * maxi(1, nivel)
+
+## Auto poção de mana: bebe quando a mana fica abaixo desta fração (no máximo 1 por segundo).
+const AUTO_MANA_LIMITE := 0.5
+const AUTO_MANA_INTERVALO := 1.0
+
+## "Vender tudo": regra por raridade dos equipamentos (0 branco … 4 laranja).
+## "tudo" vende todos; "repetidos" deixa 1 de cada (contando o equipado); "guardar" não vende.
+## Materiais e objetos de valor sempre são vendidos; comida, poções, ferramentas e madeira nunca.
+const REGRAS_VENDA := ["tudo", "repetidos", "guardar"]
+const NOME_REGRA_VENDA := {"tudo": "Vende todos", "repetidos": "Só repetidos", "guardar": "Não vende"}
+const VENDA_PADRAO := ["tudo", "tudo", "tudo", "repetidos", "guardar"]
 
 ## Magias: [magia 1, magia 2] por vocação e modo. A luz é de todos e tem botão próprio.
 const MAGIAS_VOCACAO := {

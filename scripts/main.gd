@@ -68,6 +68,7 @@ var tasks_recentes: Array = []   # últimos tipos caçados (para o HUD)
 ## Conta premium: libera "vender tudo" direto da mochila e o teleporte rápido para a Ilha Esquecida.
 ## Ainda sem pagamento: o personagem do dono tem premium infinito (ligado por padrão; dá para desligar no painel premium).
 var premium := true
+var venda_regras: Array = Data.VENDA_PADRAO.duplicate()  # regra do "vender tudo" por raridade
 var vocacao_escolhida := false   # false = abre a escolha de vocação ao começar
 var pedir_vocacao := true        # os testes desligam para não pausar o jogo
 var t_rebrotar := 0.0
@@ -874,16 +875,71 @@ func vender(id: String, quantidade: int) -> int:
 	return ganho
 
 
-## Vende tudo que é loot: materiais, objetos de valor e equipamentos guardados.
-## Comida, poções, ferramentas e madeira ficam.
-func vender_loot() -> int:
-	var total := 0
+## Quantos de cada item o "vender tudo" vende, seguindo as regras por raridade (venda_regras).
+## Materiais e objetos de valor sempre vão; comida, poções, ferramentas e madeira ficam.
+func itens_para_vender() -> Dictionary:
+	var lista := {}
 	for id in player.mochila.keys():
-		var tipo: String = Data.ITENS[id]["tipo"]
+		var item: Dictionary = Data.ITENS[id]
+		var tipo: String = item["tipo"]
 		if id == "moedas" or id == "madeira" or tipo in ["comida", "pocao", "ferramenta"]:
 			continue
-		total += vender(id, int(player.mochila[id]))
+		var qtd := int(player.mochila[id])
+		if item.has("slot"):
+			var regra: String = venda_regras[clampi(Data.raridade(id), 0, venda_regras.size() - 1)]
+			if regra == "guardar":
+				continue
+			if regra == "repetidos":
+				var vestidos := 0
+				for slot in Data.SLOTS:
+					if player.equip.get(slot, "") == id:
+						vestidos += 1
+				qtd -= maxi(0, 1 - vestidos)   # fica 1 (o equipado já conta)
+		if qtd > 0:
+			lista[id] = qtd
+	return lista
+
+
+func valor_venda() -> int:
+	var total := 0
+	var lista := itens_para_vender()
+	for id in lista:
+		total += Data.preco(id) * int(lista[id])
 	return total
+
+
+## Vende o que as regras mandam (ver itens_para_vender).
+func vender_loot() -> int:
+	var total := 0
+	var lista := itens_para_vender()
+	for id in lista:
+		total += vender(id, int(lista[id]))
+	return total
+
+
+## Troca a regra de venda de uma raridade: vende todos → só repetidos → não vende.
+func trocar_regra_venda(raridade: int) -> void:
+	var atual: String = venda_regras[raridade]
+	var i := Data.REGRAS_VENDA.find(atual)
+	venda_regras[raridade] = Data.REGRAS_VENDA[(i + 1) % Data.REGRAS_VENDA.size()]
+	salvar()
+
+
+# ---------- bênção ----------
+
+## Compra a bênção (protege mochila e equipamento na próxima morte). Retorna o erro ou "".
+func comprar_bencao() -> String:
+	if player.bencao:
+		return "Você já está abençoado."
+	if player.t_combate > 0.0:
+		return "Saia do combate para receber a bênção."
+	var preco := Data.preco_bencao(player.nivel)
+	if int(player.mochila.get("moedas", 0)) < preco:
+		return "A bênção custa %d moedas." % preco
+	player.remover_item("moedas", preco)
+	player.bencao = true
+	salvar()
+	return ""
 
 
 func comprar(id: String) -> String:
@@ -1063,10 +1119,13 @@ func jogador_morreu() -> void:
 	player.nivel = Data.nivel_para_xp(player.xp)
 	var perdidos: Array = []
 	var qtd_mochila := 0
-	for id in player.mochila.keys():
-		qtd_mochila += int(player.mochila[id])
-	player.mochila = {}
-	for slot in Data.SLOTS:
+	var abencoado: bool = player.bencao
+	player.bencao = false
+	if not abencoado:
+		for id in player.mochila.keys():
+			qtd_mochila += int(player.mochila[id])
+		player.mochila = {}
+	for slot in (Data.SLOTS if not abencoado else []):
 		var id: String = player.equip[slot]
 		if id != "" and id != "punhos" and randf() < Data.CHANCE_PERDER_EQUIPADO:
 			perdidos.append(Data.nome_item(id))
@@ -1074,7 +1133,9 @@ func jogador_morreu() -> void:
 	var linhas: Array = ["Você perdeu %d de experiência." % perda_xp]
 	if player.nivel < nivel_antes:
 		linhas.append("Você caiu para o nível %d." % player.nivel)
-	if qtd_mochila > 0:
+	if abencoado:
+		linhas.append("A bênção protegeu sua mochila e seu equipamento. Ela se foi.")
+	elif qtd_mochila > 0:
 		linhas.append("Todos os %d itens da mochila foram perdidos." % qtd_mochila)
 	if not perdidos.is_empty():
 		linhas.append("Equipamento perdido: " + ", ".join(perdidos))
@@ -1124,6 +1185,9 @@ func salvar() -> void:
 		"tasks_concluidas": tasks_concluidas,
 		"premium": premium,
 		"premium_v6": true,
+		"bencao": player.bencao,
+		"auto_mana": player.auto_mana,
+		"venda_regras": venda_regras,
 		"vocacao": player.vocacao,
 		"kits": player.kits_recebidos,
 		"modo": player.modo,
@@ -1203,6 +1267,14 @@ func _carregar() -> void:
 	tasks_concluidas = int(dados.get("tasks_concluidas", dados.get("tarefas_concluidas", 0)))
 	# premium infinito do dono: saves antigos (sem "premium_v6") voltam com premium ligado
 	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
+	player.bencao = bool(dados.get("bencao", false))
+	player.auto_mana = bool(dados.get("auto_mana", true))
+	venda_regras = Data.VENDA_PADRAO.duplicate()
+	var regras = dados.get("venda_regras", [])
+	if regras is Array:
+		for i in mini(regras.size(), venda_regras.size()):
+			if String(regras[i]) in Data.REGRAS_VENDA:
+				venda_regras[i] = String(regras[i])
 	var voc_salva := String(dados.get("vocacao", ""))
 	if Data.VOCACOES.has(voc_salva):
 		player.vocacao = voc_salva

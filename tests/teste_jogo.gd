@@ -772,5 +772,55 @@ func _rodar() -> void:
 	checar(main.chefe_disponivel(0), "Guardião volta com o tempo passado com o jogo fechado")
 	checar(main.premium, "premium continua ligado depois de carregar")
 
+	# --- notas do microfone 09/12 ---
+	# auto poção de mana
+	p.estado = "normal"
+	p.mochila = {"pocao_mana": 3}
+	p.auto_mana = true
+	p.mana = p.mana_max() * 0.2
+	p.t_auto_mana = 0.0
+	p._auto_pocao_mana()
+	checar(int(p.mochila.get("pocao_mana", 0)) == 2, "auto mana bebe uma poção com mana baixa")
+	p._auto_pocao_mana()
+	checar(int(p.mochila.get("pocao_mana", 0)) == 2, "auto mana espera 1 s entre poções")
+	p.auto_mana = false
+	p.t_auto_mana = 0.0
+	p._auto_pocao_mana()
+	checar(int(p.mochila.get("pocao_mana", 0)) == 2, "auto mana desligada não bebe")
+	p.auto_mana = true
+	checar(D.MULT_SINGLE > 1.0, "single ganhou bônus de dano (x%.2f)" % D.MULT_SINGLE)
+	# vender tudo com regras por cor
+	main.venda_regras = D.VENDA_PADRAO.duplicate()
+	p.equip["arma"] = "espada_draconica"
+	p.mochila = {"espada_draconica": 2, "elmo_draconico": 1, "espada_ferro": 2, "elmo_escamas": 1, "osso": 5, "pocao_vida": 2}
+	var venda: Dictionary = main.itens_para_vender()
+	checar(int(venda.get("espada_draconica", 0)) == 2, "roxo repetido: vende as 2 da mochila (uma está vestida)")
+	checar(not venda.has("elmo_draconico"), "roxo único não é vendido")
+	checar(int(venda.get("espada_ferro", 0)) == 2 and venda.has("elmo_escamas") and venda.has("osso"), "branco, azul e materiais vendem")
+	checar(not venda.has("pocao_vida"), "poções ficam")
+	main.trocar_regra_venda(2)  # azul: tudo -> repetidos
+	checar(main.venda_regras[2] == "repetidos" and not main.itens_para_vender().has("elmo_escamas"), "azul só repetidos guarda o único")
+	main.trocar_regra_venda(3)  # roxo: repetidos -> guardar
+	checar(not main.itens_para_vender().has("espada_draconica"), "roxo 'não vende' guarda tudo")
+	main.venda_regras = D.VENDA_PADRAO.duplicate()
+	# bênção
+	p.t_combate = 0.0
+	p.bencao = false
+	var preco_b: int = D.preco_bencao(p.nivel)
+	p.mochila = {"moedas": preco_b - 1}
+	checar(main.comprar_bencao() != "" and not p.bencao, "sem moedas não compra bênção")
+	p.mochila = {"moedas": preco_b + 10, "espada_draconica": 1}
+	checar(main.comprar_bencao() == "" and p.bencao and int(p.mochila["moedas"]) == 10, "compra bênção por %d moedas" % preco_b)
+	main.salvar()
+	main._carregar()
+	checar(p.bencao, "bênção continua depois de carregar")
+	var xp_bencao: int = p.xp
+	main.jogador_morreu()
+	checar(p.mochila.has("espada_draconica") and p.equip["arma"] == "espada_draconica", "bênção protege mochila e equipamento")
+	checar(not p.bencao and p.xp <= xp_bencao, "bênção some na morte e a XP cai")
+	main.jogador_morreu()
+	checar(p.mochila.is_empty(), "sem bênção a mochila cai")
+	main.renascer()
+
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

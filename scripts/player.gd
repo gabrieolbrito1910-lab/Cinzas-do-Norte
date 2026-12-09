@@ -65,6 +65,9 @@ var luz_restante := 0.0
 var skills := {}        # skill -> nível
 var tentativas := {}    # skill -> progresso para o próximo nível
 var tempo := 0.0
+var bencao := false       # protege mochila e equipamento na próxima morte
+var auto_mana := true     # bebe poção de mana sozinho quando a mana cai
+var t_auto_mana := 0.0
 
 
 func _init() -> void:
@@ -402,6 +405,8 @@ func _physics_process(delta: float) -> void:
 	flash -= delta
 	t_aviso -= delta
 	brilho_cura -= delta
+	t_auto_mana -= delta
+	_auto_pocao_mana()
 	if luz_restante > 0.0:
 		luz_restante -= delta
 		if luz_restante <= 0.0:
@@ -493,7 +498,7 @@ func atacar() -> void:
 			if area:
 				main.criar_projetil(global_position + direcao * 26.0, direcao, int(dano * Data.MULT_AREA), "flecha", alcance, false, RAIO_RESPINGO)
 			else:
-				main.criar_projetil(global_position + direcao * 26.0, direcao, dano, "flecha", alcance)
+				main.criar_projetil(global_position + direcao * 26.0, direcao, int(round(dano * Data.MULT_SINGLE)), "flecha", alcance)
 		"mago", "curandeiro":
 			if mana >= CUSTO_ORBE:
 				_mirar(380.0)
@@ -502,7 +507,7 @@ func atacar() -> void:
 				if area:
 					main.criar_projetil(global_position + direcao * 30.0, direcao, int(dano * Data.MULT_AREA), "orbe", 380.0, false, RAIO_RESPINGO)
 				else:
-					main.criar_projetil(global_position + direcao * 30.0, direcao, dano, "orbe", 380.0)
+					main.criar_projetil(global_position + direcao * 30.0, direcao, int(round(dano * Data.MULT_SINGLE)), "orbe", 380.0)
 				treinar("magia", CUSTO_ORBE)
 			else:
 				# sem mana, o cajado vira um bastão fraco
@@ -516,7 +521,7 @@ func atacar() -> void:
 				if acertos > 0:
 					treinar(skill_da_arma(), acertos)
 			else:
-				if _golpe_unico(int(round(rolar_dano() * BONUS_SINGLE_MELEE))):
+				if _golpe_unico(int(round(rolar_dano() * BONUS_SINGLE_MELEE * Data.MULT_SINGLE))):
 					treinar(skill_da_arma())
 	stamina -= custo_ataque()
 	t_pausa_stamina = 0.7
@@ -636,7 +641,7 @@ func lancar_magia(indice: int) -> void:
 				main.hud.mensagem("Nenhum monstro perto.")
 				return
 			direcao = (alvo.global_position - global_position).normalized()
-			alvo.receber_dano(int(round(rolar_dano() * float(cfg["mult"]))), global_position)
+			alvo.receber_dano(int(round(rolar_dano() * float(cfg["mult"]) * Data.MULT_SINGLE)), global_position)
 			main.efeito(alvo.global_position, alvo.raio + 18.0, Color(1, 0.85, 0.5), "golpe")
 			treinar(skill_da_arma())
 		"giro":
@@ -647,7 +652,7 @@ func lancar_magia(indice: int) -> void:
 				treinar(skill_da_arma(), acertos)
 		"sagrado", "fogo", "gelo":
 			_mirar(float(cfg["alcance"]))
-			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * randf_range(0.9, 1.1))), id, float(cfg["alcance"]))
+			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * Data.MULT_SINGLE * randf_range(0.9, 1.1))), id, float(cfg["alcance"]))
 		"explosao", "tempestade":
 			_mirar(float(cfg["alcance"]))
 			var tipo := "fogo" if id == "explosao" else "gelo"
@@ -777,6 +782,18 @@ func usar_item(id: String) -> void:
 			main.hud.mensagem("Você bebeu: %s." % item["nome"])
 		_:
 			main.hud.mensagem("%s não tem uso ainda." % item["nome"])
+
+
+## Auto poção de mana: bebe sozinho quando a mana cai abaixo da metade (1 por segundo).
+func _auto_pocao_mana() -> void:
+	if not auto_mana or t_auto_mana > 0.0 or estado == "morto" or not mochila.has("pocao_mana"):
+		return
+	if mana >= mana_max() * Data.AUTO_MANA_LIMITE:
+		return
+	t_auto_mana = Data.AUTO_MANA_INTERVALO
+	mana = minf(mana_max(), mana + float(Data.ITENS["pocao_mana"].get("mana", 0)))
+	remover_item("pocao_mana")
+	main.texto_flutuante("+mana", global_position + Vector2(0, -34), Color(0.45, 0.6, 1.0))
 
 
 func comer() -> void:
