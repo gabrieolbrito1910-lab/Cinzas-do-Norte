@@ -6,7 +6,7 @@
 - Itens, sets e loot ficam em `scripts/data.gd`. Equipamento tem 7 slots (`Data.SLOTS`); arco e cajado usam duas mãos.
 - Cenas montadas em código a partir de `scenes/main.tscn`.
 - Mapa 6000x9000: o mapa original fica em y 3000–9000 (DESLOCAMENTO_SUL); as Terras Sombrias em y 0–3000.
-  Save versão 3; saves antigos têm a posição de renascer movida 3000 px para baixo.
+  Save versão 4 (skills, tempo de jogo, chefes mortos); saves < 3 têm o renascer movido 3000 px para baixo.
   Novas fogueiras vão sempre no FIM de `pontos_fogueira` (o save guarda as acesas pela posição na lista).
 - Câmera própria em main.gd (`canvas_transform`), sem Camera2D. Visão inclinada = escala Y menor no desenho;
   a física continua plana. Tudo que fica "em pé" (personagem, monstros) desenha com `main.matriz_em_pe()`.
