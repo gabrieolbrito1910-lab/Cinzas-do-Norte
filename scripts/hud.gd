@@ -143,6 +143,10 @@ func _texto_usar() -> String:
 			return "CORTAR"
 		"pescar":
 			return "PESCAR"
+		"subir":
+			return "SUBIR"
+		"descer":
+			return "DESCER"
 	return "USAR"
 
 
@@ -337,7 +341,12 @@ func fechar_painel_npc() -> void:
 
 func abrir_npc(npc: Node) -> void:
 	npc_aberto = npc
-	_abrir_painel("tarefas" if npc.tipo == "tarefas" else "loja")
+	var modo := "loja"
+	if npc.tipo == "tarefas":
+		modo = "tarefas"
+	elif npc.tipo == "barqueiro":
+		modo = "barco"
+	_abrir_painel(modo)
 
 
 func abrir_construir() -> void:
@@ -458,6 +467,25 @@ func _atualizar_painel_npc() -> void:
 				_linha("", "%s  ×%d  (%d XP cada)\nPrêmio: %d XP e %d moedas" % [def["nome"], qtd, def["xp"], premio["xp"], premio["moedas"]], "Aceitar", func():
 					var erro: String = main.aceitar_tarefa(tipo_t, qtd)
 					mensagem(erro if erro != "" else "Tarefa aceita!", Color(0.6, 1, 0.6)), main.tarefas.size() < Data.MAX_TAREFAS)
+		"barco":
+			titulo_npc.text = "Barqueiro  ·  %d moedas" % _moedas()
+			var na_ilha: bool = main.world.na_ilha(p.global_position)
+			if na_ilha:
+				info_npc.text = "Quer voltar para o continente? A volta é barata."
+				_linha("", "Voltar para o Porto", "%d moedas" % Data.PRECO_BARCO_VOLTA, func():
+					var erro: String = main.viajar(false)
+					if erro != "":
+						mensagem(erro, Color(1, 0.6, 0.4))
+					else:
+						fechar_painel_npc(), _moedas() >= Data.PRECO_BARCO_VOLTA)
+			else:
+				info_npc.text = "A Ilha Esquecida é para aventureiros fortes. No chão, hordas de monstros de 1800 a 3200 XP (bom para cavaleiros juntarem e matarem em área). No andar de cima das ruínas, monstros de 3400 a 5000 XP que atacam de longe (bom para arqueiros e magos)."
+				_linha("", "Ir para a Ilha Esquecida", "%d moedas" % Data.PRECO_BARCO_IDA, func():
+					var erro: String = main.viajar(true)
+					if erro != "":
+						mensagem(erro, Color(1, 0.6, 0.4))
+					else:
+						fechar_painel_npc(), _moedas() >= Data.PRECO_BARCO_IDA)
 		"construir":
 			var madeira := int(p.mochila.get("madeira", 0))
 			titulo_npc.text = "Construir  ·  %d madeira" % madeira
@@ -575,6 +603,15 @@ func _minimapa(ci: CanvasItem) -> void:
 	var centro: Vector2 = main.player.global_position
 	var area := Rect2(centro - Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA), Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA) * 2.0)
 	_desenhar_mapa(ci, rect_minimapa, area, true)
+	# nome da região na faixa de baixo do minimapa
+	var regiao: String = main.world.nome_regiao(centro)
+	if main.world.na_ilha(centro):
+		regiao += " · andar 0"
+	elif main.world.no_andar_cima(centro):
+		regiao += " · andar +1"
+	var faixa := Rect2(rect_minimapa.position.x, rect_minimapa.end.y - 20, rect_minimapa.size.x, 20)
+	ci.draw_rect(faixa, Color(0, 0, 0, 0.6))
+	ci.draw_string(fonte, faixa.position + Vector2(6, 15), regiao, HORIZONTAL_ALIGNMENT_LEFT, faixa.size.x - 8, 13, Color(1, 1, 1, 0.85))
 
 
 func _mapa_inteiro() -> void:
@@ -582,6 +619,9 @@ func _mapa_inteiro() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.85))
 	var altura := size.y - 90.0
 	var largura: float = altura * w.TAMANHO.x / w.TAMANHO.y
+	if largura > size.x - 220.0:
+		largura = size.x - 220.0
+		altura = largura * w.TAMANHO.y / w.TAMANHO.x
 	var destino := Rect2(Vector2((size.x - largura) / 2.0, 55), Vector2(largura, altura))
 	_desenhar_mapa(self, destino, Rect2(Vector2.ZERO, w.TAMANHO), false)
 	_texto_centro(Vector2(size.x / 2.0, 28), "MAPA", 26, Color(1, 0.8, 0.5))
@@ -594,7 +634,8 @@ func _mapa_inteiro() -> void:
 	# nomes das regiões
 	var esc_mapa: float = destino.size.x / w.TAMANHO.x
 	for regiao in [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3000, 4700)], ["Terras Sombrias", Vector2(3000, 1500)],
-			["Bosque Antigo", Vector2(7700, 5200)], ["Costa", Vector2(9700, 6000)], ["Montanhas", Vector2(8400, 1500)]]:
+			["Bosque Antigo", Vector2(7700, 5200)], ["Costa", Vector2(9700, 6000)], ["Montanhas", Vector2(8400, 1500)],
+			["Ilha Esquecida", Vector2(13850, 7200)], ["Infestação", Vector2(13850, 4500)], ["Ruínas Altas (andar de cima)", Vector2(13850, 1500)]]:
 		var pr: Vector2 = destino.position + regiao[1] * esc_mapa
 		draw_string_outline(fonte, pr - Vector2(70, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 15, 4, Color(0, 0, 0, 0.7))
 		draw_string(fonte, pr - Vector2(70, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 15, Color(1, 1, 1, 0.55))

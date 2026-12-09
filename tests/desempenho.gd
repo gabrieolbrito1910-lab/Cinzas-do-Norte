@@ -17,6 +17,11 @@ func _rodar() -> void:
 		await process_frame
 	var p = main.player
 	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0] == "ilha":
+		p.global_position = Vector2(13300, 4700)
+		main.camera_reset()
+		for i in 20:
+			await process_frame
 	if args.size() > 0 and args[0] == "sombrio":
 		p.global_position = Vector2(3000, 1500)
 		main.camera_reset()

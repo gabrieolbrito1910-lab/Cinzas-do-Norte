@@ -22,6 +22,14 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Monstros comuns renascem sozinhos 3 min depois, fora da vista.
 - [x] Salva sozinho a cada minuto e ao fechar/minimizar o app (com a posição).
 
+## Feito (09/12, manhã)
+- [x] Ilha Esquecida (alto nível) com barqueiro: 1000 moedas a ida, 100 a volta.
+- [x] Andar 0: corpo a corpo 1800–3200 XP; infestações no norte (hordas de 5 a 7).
+- [x] Andar de cima (Ruínas Altas): atiradores 3400–5000 XP espalhados, escadas entre os andares.
+- [x] Sets dracônico, arcano e do vento + armas de alto nível.
+- [x] Bot com área de caça de 2000 px (antes 900) e busca de 800 px.
+- [x] Arqueiro +35% de dano por flecha; mago +25% (fogo e orbe).
+
 ## Sugestões para as próximas rodadas
 - **Baú na casa** para guardar itens (não perder tudo ao morrer).
 - **Bênçãos** no templo (como no Tibia): pagar moedas para perder menos na morte.

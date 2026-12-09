@@ -25,7 +25,7 @@ const ATAQUES := {
 	"espada": {"stamina": 18.0, "recarga": 0.42, "duracao": 0.22, "mult": 1.0},
 	"machado": {"stamina": 24.0, "recarga": 0.62, "duracao": 0.3, "mult": 1.2},
 	"clava": {"stamina": 20.0, "recarga": 0.52, "duracao": 0.26, "mult": 1.12},
-	"arco": {"stamina": 12.0, "recarga": 0.55, "duracao": 0.28, "mult": 1.0},
+	"arco": {"stamina": 12.0, "recarga": 0.55, "duracao": 0.28, "mult": 1.35},  # arqueiro: dano alto em um alvo
 	"cajado": {"stamina": 6.0, "recarga": 0.45, "duracao": 0.25, "mult": 1.0},
 }
 
@@ -313,7 +313,7 @@ func atacar() -> void:
 			if mana >= CUSTO_ORBE:
 				_mirar(380.0)
 				mana -= CUSTO_ORBE
-				var dano := int(round((7.0 + nivel + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * randf_range(0.9, 1.1)))
+				var dano := int(round((7.0 + nivel + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * BONUS_MAGO * randf_range(0.9, 1.1)))
 				main.criar_projetil(global_position + direcao * 30.0, direcao, dano, "orbe", 380.0)
 				treinar("magia", CUSTO_ORBE)
 			else:
@@ -393,8 +393,12 @@ func custo_magia(id: String) -> float:
 	return float(MAGIAS[id]["mana"])
 
 
+## O mago é quem mais causa dano: +25% em relação à fórmula base.
+const BONUS_MAGO := 1.25
+
+
 func dano_fogo() -> float:
-	return (18.0 + nivel * 3.0 + poder_magico() * 1.4) * bonus_da_skill("magia")
+	return (18.0 + nivel * 3.0 + poder_magico() * 1.4) * bonus_da_skill("magia") * BONUS_MAGO
 
 
 func valor_cura() -> float:
@@ -455,7 +459,7 @@ func lancar_magia(indice: int) -> void:
 			main.texto_flutuante("+%d" % int(cura), global_position + Vector2(0, -30), Color(0.4, 1, 0.5))
 		"sagrado":
 			_mirar(600.0)
-			var dano := int(round(dano_fogo() * 0.5 * randf_range(0.9, 1.1)))
+			var dano := int(round(dano_fogo() / BONUS_MAGO * 0.5 * randf_range(0.9, 1.1)))
 			main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "sagrado", 600.0)
 			t_combate = 5.0
 		"fogo":

@@ -13,6 +13,7 @@ const Hud = preload("res://scripts/hud.gd")
 const Building = preload("res://scripts/building.gd")
 const Npc = preload("res://scripts/npc.gd")
 const Bot = preload("res://scripts/bot.gd")
+const Visual = preload("res://scripts/visual.gd")
 
 const SEMENTE_MUNDO := 1910
 const ARQUIVO_SAVE := "user://save.json"
@@ -62,6 +63,7 @@ var tarefas_concluidas := 0
 var t_rebrotar := 0.0
 var bot: Node
 var t_autosave := 60.0
+var t_economia := 0.0
 
 
 func _ready() -> void:
@@ -213,6 +215,71 @@ func _gerar_spawns() -> void:
 		spawns.append({"tipo": "guardiao", "pos": world.arenas_chefe[i], "no": null, "chefe": i})
 	_gerar_spawns_sombrios()
 	_gerar_spawns_leste()
+	_gerar_spawns_ilha()
+
+
+## Ilha Esquecida. Andar 0: corpo a corpo; no norte, infestações (hordas grandes) para
+## o cavaleiro juntar e matar em área. Andar de cima: monstros que atacam de longe,
+## espalhados, para arqueiro e mago matarem um por um.
+func _gerar_spawns_ilha() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 9001
+	var ilha: Rect2 = world.ILHA.grow(-450.0)
+	var cima: Rect2 = world.ANDAR_CIMA.grow(-300.0)
+	var tentativas := 0
+	var criados := 0
+	# sul do andar 0: monstros soltos
+	while criados < 45 and tentativas < 2000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(6400.0, ilha.end.y - 350.0))
+		if not _lugar_livre_ilha(p):
+			continue
+		var tipo := _sortear([["lagarto_guerreiro", 3], ["serpente", 2]], rng.randf())
+		spawns.append({"tipo": tipo, "pos": p, "no": null})
+		criados += 1
+	# norte do andar 0: infestações de 5 a 8
+	tentativas = 0
+	var hordas := 0
+	while hordas < 32 and tentativas < 2000:
+		tentativas += 1
+		var c := Vector2(rng.randf_range(ilha.position.x + 100, ilha.end.x - 100), rng.randf_range(ilha.position.y + 250, 5900.0))
+		if not _lugar_livre_ilha(c):
+			continue
+		var tipo := _sortear([["lagarto_guerreiro", 3], ["serpente", 3], ["draconato", 2], ["brutamontes", 1]], rng.randf())
+		var quantidade := rng.randi_range(5, 7)
+		for i in quantidade:
+			var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
+			if world.is_agua(p):
+				continue
+			spawns.append({"tipo": tipo, "pos": p, "no": null})
+		hordas += 1
+	# andar de cima: atiradores espalhados
+	tentativas = 0
+	criados = 0
+	while criados < 60 and tentativas < 2000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(cima.position.x, cima.end.x), rng.randf_range(cima.position.y, cima.end.y))
+		if not _lugar_livre_ilha(p):
+			continue
+		var perto := false
+		for s in spawns:
+			if s["pos"].distance_to(p) < 380.0:
+				perto = true
+				break
+		if perto:
+			continue
+		var tipo := _sortear([["xama_lagarto", 4], ["vigia_arcano", 3], ["dragao_jovem", 2], ["lich", 1]], rng.randf())
+		spawns.append({"tipo": tipo, "pos": p, "no": null})
+		criados += 1
+
+
+func _lugar_livre_ilha(p: Vector2) -> bool:
+	if world.is_agua(p) or world._perto_de_escada(p, 420.0) or world._perto_de_vila(p, 900.0):
+		return false
+	for f in world.pontos_fogueira:
+		if p.distance_to(f) < 450.0:
+			return false
+	return true
 
 
 ## Leste: Bosque Antigo (javalis, ursos, bandidos, ents) e Costa (homens-peixe).
@@ -365,6 +432,14 @@ func _process(delta: float) -> void:
 		world.rebrotar(tempo_jogo)
 	_atualizar_camera(delta)
 	_atualizar_clima(delta)
+	t_economia -= delta
+	if t_economia <= 0.0:
+		t_economia = 0.5
+		var na_tela := 0
+		for e in get_tree().get_nodes_in_group("inimigos"):
+			if e.visible:
+				na_tela += 1
+		Visual.economico = na_tela > 14
 	t_autosave -= delta
 	if t_autosave <= 0.0:
 		t_autosave = 60.0
@@ -584,6 +659,11 @@ func objeto_proximo() -> Array:
 	for n in npcs:
 		if pos.distance_to(n.global_position) < RAIO_INTERACAO:
 			return ["npc", n]
+	for par in world.ESCADAS:
+		if pos.distance_to(par[0]) < 75.0:
+			return ["subir", par[1]]
+		if pos.distance_to(par[1]) < 75.0:
+			return ["descer", par[0]]
 	for f in fogueiras:
 		if pos.distance_to(f.global_position) < RAIO_INTERACAO:
 			return ["fogueira", f]
@@ -634,6 +714,13 @@ func interagir() -> void:
 	match String(obj[0]):
 		"npc":
 			hud.abrir_npc(obj[1])
+		"subir", "descer":
+			# sai da escada um pouco para o lado de dentro do andar
+			var destino: Vector2 = obj[1]
+			player.global_position = destino + (Vector2(0, -110) if obj[0] == "subir" else Vector2(0, 110))
+			bot.desligar("mudou de andar")
+			camera_reset()
+			hud.mensagem("Você %s para %s." % ["subiu" if obj[0] == "subir" else "desceu", world.nome_regiao(destino)], Color(0.85, 0.8, 0.6))
 		"fogueira":
 			descansar(obj[1])
 		"casa":
@@ -790,6 +877,23 @@ func comprar(id: String) -> String:
 		return "Moedas insuficientes."
 	player.remover_item("moedas", preco)
 	player.adicionar_item(id, 1)
+	return ""
+
+
+# ---------- barco ----------
+
+## Leva o jogador entre o Porto e a Ilha Esquecida. Retorna o erro ou "".
+func viajar(para_ilha: bool) -> String:
+	var preco: int = Data.PRECO_BARCO_IDA if para_ilha else Data.PRECO_BARCO_VOLTA
+	if int(player.mochila.get("moedas", 0)) < preco:
+		return "A viagem custa %d moedas." % preco
+	player.remover_item("moedas", preco)
+	player.global_position = world.CAIS_ILHA if para_ilha else world.CAIS_PORTO
+	player.entrada = Vector2.ZERO
+	bot.desligar()
+	camera_reset()
+	salvar()
+	hud.mensagem("Você chegou %s." % ("à Ilha Esquecida" if para_ilha else "ao Porto"), Color(0.6, 0.85, 1.0))
 	return ""
 
 

@@ -161,4 +161,25 @@ func _rodar() -> void:
 	await _foto("12_construir")
 	main.hud.fechar_painel_npc()
 	await _foto("12b_casa")
+	# Ilha Esquecida
+	p.mochila["moedas"] = 2000
+	p.xp = 400000
+	p.nivel = root.get_node("Data").nivel_para_xp(p.xp)
+	p.vida = p.vida_max()
+	main.viajar(true)
+	for i in 60:
+		await physics_frame
+	await _foto("14_ilha_cais")
+	p.global_position = Vector2(13300, 4700)
+	main.camera_reset()
+	for i in 40:
+		p.vida = p.vida_max()
+		await physics_frame
+	await _foto("15_infestacao")
+	p.global_position = main.world.ESCADAS[1][1] + Vector2(0, -400)
+	main.camera_reset()
+	for i in 60:
+		p.vida = p.vida_max()
+		await physics_frame
+	await _foto("16_ruinas")
 	quit()

@@ -77,17 +77,17 @@ func _monstro(tipo: String, c: Vector2, escala: float, atacando: bool) -> void:
 
 
 func _monstros() -> void:
-	_texto(Vector2(640, 26), "MONSTROS", 22, 800, Color(1, 0.8, 0.5))
+	_texto(Vector2(640, 22), "MONSTROS", 20, 800, Color(1, 0.8, 0.5))
 	var lista := [
-		["lobo", 2.0], ["esqueleto", 2.0], ["espectro", 1.8], ["troll", 1.3], ["javali", 1.8],
-		["urso", 1.3], ["bandido", 2.0], ["bandido_arqueiro", 2.0], ["homem_peixe", 1.7], ["ent", 1.0],
-		["lobo_sombrio", 1.8], ["cavaleiro_negro", 1.4], ["necromante", 1.8], ["golem", 1.0], ["aranha", 1.3],
-		["minotauro", 1.2], ["bruxa", 1.8], ["ceifador", 1.4], ["gargula", 1.3], ["guardiao", 0.8],
+		["lobo", 1.6], ["esqueleto", 1.6], ["espectro", 1.5], ["troll", 1.1], ["javali", 1.5], ["urso", 1.1], ["bandido", 1.6],
+		["bandido_arqueiro", 1.6], ["homem_peixe", 1.4], ["ent", 0.85], ["lobo_sombrio", 1.5], ["cavaleiro_negro", 1.2], ["necromante", 1.5], ["golem", 0.85],
+		["aranha", 1.1], ["minotauro", 1.0], ["bruxa", 1.5], ["ceifador", 1.2], ["gargula", 1.1], ["guardiao", 0.65], ["lagarto_guerreiro", 1.4],
+		["serpente", 1.2], ["draconato", 1.2], ["brutamontes", 0.85], ["xama_lagarto", 1.4], ["vigia_arcano", 1.1], ["dragao_jovem", 0.75], ["lich", 1.3],
 	]
-	draw_rect(Rect2(0, 368, 1280, 352), Color(0.13, 0.11, 0.16))
-	_texto(Vector2(640, 386), "TERRAS SOMBRIAS", 14, 400, Color(0.75, 0.55, 1.0))
+	draw_rect(Rect2(0, 548, 1280, 172), Color(0.2, 0.12, 0.08))
 	for i in lista.size():
-		var c := Vector2(128 + (i % 5) * 256, 100 + (i / 5) * 168)
+		var c := Vector2(92 + (i % 7) * 183, 92 + (i / 7) * 172)
 		var xp: int = Data.INIMIGOS[lista[i][0]]["xp"]
 		_monstro(lista[i][0], c, lista[i][1], i % 2 == 1)
-		_texto(c + Vector2(0, 70), "%s  ·  %d XP" % [Data.INIMIGOS[lista[i][0]]["nome"], xp], 14, 256)
+		_texto(c + Vector2(0, 68), Data.INIMIGOS[lista[i][0]]["nome"], 13, 183)
+		_texto(c + Vector2(0, 84), "%d XP" % xp, 12, 183, Color(1, 0.85, 0.4) if xp >= 1800 else Color(0.8, 0.8, 0.75))

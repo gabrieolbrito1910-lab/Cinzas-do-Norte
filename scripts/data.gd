@@ -41,6 +41,12 @@ const C_DRUI := Color(0.2, 0.36, 0.2)
 const C_DRUI2 := Color(0.75, 0.6, 0.3)
 const C_ESCA := Color(0.2, 0.45, 0.48)
 const C_ESCA2 := Color(0.75, 0.9, 0.85)
+const C_DRAC := Color(0.5, 0.12, 0.1)
+const C_DRAC2 := Color(1.0, 0.75, 0.3)
+const C_ARCA := Color(0.32, 0.2, 0.55)
+const C_ARCA2 := Color(0.6, 0.95, 1.0)
+const C_VENTO := Color(0.75, 0.82, 0.85)
+const C_VENTO2 := Color(0.35, 0.6, 0.85)
 const C_NECRO := Color(0.12, 0.16, 0.13)
 const C_NECRO2 := Color(0.45, 1.0, 0.55)
 
@@ -142,6 +148,29 @@ const ITENS := {
 	"botas_escamas": {"nome": "Botas de escamas", "tipo": "botas", "slot": "botas", "estilo": "escamas", "defesa": 2, "vida_max": 8, "vel": 0.07, "cor": Color(0.16, 0.36, 0.4), "cor2": C_ESCA2},
 	"capa_escamas": {"nome": "Capa de alga", "tipo": "capa", "slot": "capa", "estilo": "escamas", "defesa": 2, "vida_max": 10, "mana": 10, "vel": 0.03, "cor": Color(0.15, 0.35, 0.3), "cor2": C_ESCA2},
 	"arco_elfico": {"nome": "Arco élfico", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 16, "alcance": 580.0, "tam": 1.15, "vel": 0.03, "cor": Color(0.85, 0.78, 0.55), "cor2": Color(0.4, 0.7, 0.45), "brilho": true},
+	# ----- Ilha Esquecida: set dracônico (cavaleiro) -----
+	"elmo_draconico": {"nome": "Elmo dracônico", "tipo": "elmo", "slot": "elmo", "estilo": "cinzas", "defesa": 8, "vida_max": 60, "regen": 0.8, "cor": C_DRAC, "cor2": C_DRAC2},
+	"armadura_draconica": {"nome": "Armadura dracônica", "tipo": "armadura", "slot": "armadura", "estilo": "cinzas", "defesa": 16, "vida_max": 120, "regen": 1.6, "cor": C_DRAC, "cor2": C_DRAC2},
+	"calca_draconica": {"nome": "Calça dracônica", "tipo": "calca", "slot": "calca", "estilo": "cinzas", "defesa": 7, "vida_max": 60, "regen": 0.8, "cor": C_DRAC, "cor2": C_DRAC2},
+	"botas_draconicas": {"nome": "Botas dracônicas", "tipo": "botas", "slot": "botas", "estilo": "cinzas", "defesa": 5, "vida_max": 35, "vel": 0.04, "cor": C_DRAC, "cor2": C_DRAC2},
+	"escudo_draconico": {"nome": "Escudo dracônico", "tipo": "escudo", "slot": "escudo", "estilo": "cinzas", "defesa": 17, "vida_max": 80, "regen": 1.0, "cor": C_DRAC, "cor2": C_DRAC2},
+	"espada_draconica": {"nome": "Espada dracônica", "tipo": "arma", "slot": "arma", "classe": "espada", "dano": 36, "lamina": 32.0, "vida_max": 30, "cor": Color(0.85, 0.3, 0.2), "cor2": C_DRAC2, "brilho": true},
+	"machado_draconico": {"nome": "Machado dracônico", "tipo": "arma", "slot": "arma", "classe": "machado", "dano": 38, "tam": 1.35, "vida_max": 30, "cor": Color(0.8, 0.3, 0.2), "cor2": Color(0.35, 0.2, 0.12)},
+	"martelo_draconico": {"nome": "Martelo dracônico", "tipo": "arma", "slot": "arma", "classe": "clava", "estilo": "martelo", "dano": 37, "vida_max": 40, "cor": C_DRAC, "cor2": C_DRAC2, "brilho": true},
+	# ----- set arcano (mago) -----
+	"chapeu_arcano": {"nome": "Chapéu arcano", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 12, "mana": 60, "regen_mana": 0.8, "cor": C_ARCA, "cor2": C_ARCA2},
+	"manto_arcano": {"nome": "Manto arcano", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 1, "magia": 18, "mana": 110, "regen_mana": 1.4, "cor": C_ARCA, "cor2": C_ARCA2},
+	"calca_arcana": {"nome": "Calça arcana", "tipo": "calca", "slot": "calca", "estilo": "mago", "defesa": 0, "magia": 6, "mana": 30, "regen_mana": 0.4, "cor": Color(0.25, 0.15, 0.45), "cor2": C_ARCA2},
+	"botas_arcanas": {"nome": "Botas arcanas", "tipo": "botas", "slot": "botas", "estilo": "mago", "defesa": 0, "mana": 30, "regen_mana": 0.5, "vel": 0.05, "cor": Color(0.3, 0.2, 0.5), "cor2": C_ARCA2},
+	"capa_arcana": {"nome": "Capa arcana", "tipo": "capa", "slot": "capa", "estilo": "mago", "defesa": 0, "magia": 8, "mana": 30, "regen_mana": 0.5, "cor": Color(0.22, 0.12, 0.42), "cor2": C_ARCA2},
+	"cajado_arcano": {"nome": "Cajado arcano", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 10, "magia": 40, "regen_mana": 1.2, "cor": C_ARCA2, "cor2": Color(0.3, 0.25, 0.4)},
+	# ----- set do vento (arqueiro) -----
+	"elmo_vento": {"nome": "Elmo do vento", "tipo": "elmo", "slot": "elmo", "estilo": "cacador", "defesa": 5, "vida_max": 30, "mana": 20, "regen": 0.4, "regen_mana": 0.3, "vel": 0.03, "cor": C_VENTO, "cor2": C_VENTO2},
+	"armadura_vento": {"nome": "Gibão do vento", "tipo": "armadura", "slot": "armadura", "estilo": "cacador", "defesa": 11, "vida_max": 55, "mana": 35, "regen": 0.5, "regen_mana": 0.45, "vel": 0.05, "cor": C_VENTO, "cor2": C_VENTO2},
+	"calca_vento": {"nome": "Calça do vento", "tipo": "calca", "slot": "calca", "estilo": "escamas", "defesa": 5, "vida_max": 25, "mana": 15, "cor": Color(0.55, 0.62, 0.66), "cor2": C_VENTO2},
+	"botas_vento": {"nome": "Botas do vento", "tipo": "botas", "slot": "botas", "estilo": "escamas", "defesa": 3, "vida_max": 15, "vel": 0.1, "cor": Color(0.55, 0.62, 0.66), "cor2": C_VENTO2},
+	"capa_vento": {"nome": "Capa do vento", "tipo": "capa", "slot": "capa", "estilo": "cacador", "defesa": 2, "vida_max": 20, "mana": 20, "vel": 0.05, "cor": Color(0.6, 0.75, 0.85), "cor2": C_VENTO2},
+	"arco_vento": {"nome": "Arco do vento", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 30, "alcance": 660.0, "tam": 1.2, "vel": 0.04, "cor": Color(0.85, 0.9, 0.95), "cor2": C_VENTO2, "brilho": true},
 	# ----- capa simples -----
 	"capa_viajante": {"nome": "Capa de viajante", "tipo": "capa", "slot": "capa", "estilo": "couro", "defesa": 1, "vida_max": 5, "cor": Color(0.45, 0.2, 0.15), "cor2": Color(0.75, 0.6, 0.3)},
 
@@ -314,6 +343,65 @@ const INIMIGOS := {
 		"loot": [["moedas", 1.0, 25, 60], ["cinza_guardiao", 0.3, 1, 1], ["martelo_sombrio", 0.04, 1, 1],
 			["escudo_sombrio", 0.04, 1, 1], ["calca_sombria", 0.04, 1, 1]],
 	},
+	# ----- Ilha Esquecida, andar 0: corpo a corpo, em hordas no norte (1800 a 3200 XP) -----
+	"lagarto_guerreiro": {
+		"nome": "Lagarto guerreiro", "vida": 1300, "dano": 75, "vel": 120.0, "raio": 16.0,
+		"xp": 1800, "aggro": 300.0, "alcance": 34.0, "preparo": 0.5, "recarga": 1.2,
+		"cor": Color(0.3, 0.45, 0.25),
+		"loot": [["moedas", 1.0, 40, 120], ["pocao_vida", 0.4, 1, 2], ["escama", 0.5, 1, 3], ["botas_draconicas", 0.02, 1, 1],
+			["calca_vento", 0.02, 1, 1], ["espada_ferro", 0.1, 1, 1]],
+	},
+	"serpente": {
+		"nome": "Serpente de fogo", "vida": 1500, "dano": 85, "vel": 150.0, "raio": 18.0,
+		"xp": 2200, "aggro": 300.0, "alcance": 110.0, "preparo": 0.45, "recarga": 1.4, "investida": 480.0,
+		"cor": Color(0.6, 0.25, 0.12),
+		"loot": [["moedas", 1.0, 50, 140], ["escama", 0.6, 2, 4], ["pocao_mana", 0.3, 1, 2], ["botas_vento", 0.02, 1, 1],
+			["capa_vento", 0.02, 1, 1]],
+	},
+	"draconato": {
+		"nome": "Draconato", "vida": 1900, "dano": 95, "vel": 105.0, "raio": 17.0,
+		"xp": 2700, "aggro": 300.0, "alcance": 38.0, "preparo": 0.55, "recarga": 1.2, "humanoide": true,
+		"cor": C_DRAC,
+		"equip": {"arma": "espada_draconica", "escudo": "escudo_draconico", "elmo": "elmo_draconico", "armadura": "armadura_draconica", "calca": "calca_draconica", "botas": "botas_draconicas"},
+		"loot": [["moedas", 1.0, 60, 180], ["pocao_vida", 0.5, 1, 3], ["elmo_draconico", 0.02, 1, 1], ["calca_draconica", 0.02, 1, 1],
+			["escudo_draconico", 0.015, 1, 1], ["espada_draconica", 0.012, 1, 1], ["machado_draconico", 0.012, 1, 1]],
+	},
+	"brutamontes": {
+		"nome": "Brutamontes de lava", "vida": 2600, "dano": 120, "vel": 80.0, "raio": 28.0,
+		"xp": 3200, "aggro": 260.0, "alcance": 46.0, "preparo": 0.9, "recarga": 1.8, "pancada": 0.4, "raio_pancada": 140.0,
+		"cor": Color(0.35, 0.18, 0.12),
+		"loot": [["moedas", 1.0, 80, 220], ["cinza_guardiao", 0.3, 1, 1], ["armadura_draconica", 0.012, 1, 1],
+			["martelo_draconico", 0.012, 1, 1], ["botas_draconicas", 0.02, 1, 1]],
+	},
+	# ----- Ilha Esquecida, andar de cima: atacam de longe (3400 a 5000 XP) -----
+	"xama_lagarto": {
+		"nome": "Xamã lagarto", "vida": 2200, "dano": 90, "vel": 90.0, "raio": 16.0,
+		"xp": 3400, "aggro": 450.0, "alcance": 380.0, "preparo": 0.8, "recarga": 1.8, "distancia": true, "projetil": "fogo",
+		"cor": Color(0.35, 0.5, 0.3),
+		"loot": [["moedas", 1.0, 80, 200], ["pocao_mana", 0.6, 1, 3], ["chapeu_arcano", 0.02, 1, 1], ["calca_arcana", 0.02, 1, 1],
+			["elmo_vento", 0.02, 1, 1]],
+	},
+	"vigia_arcano": {
+		"nome": "Vigia arcano", "vida": 2600, "dano": 85, "vel": 70.0, "raio": 20.0,
+		"xp": 3800, "aggro": 470.0, "alcance": 420.0, "preparo": 0.9, "recarga": 2.0, "distancia": true, "projetil": "orbe", "rajada": 2,
+		"cor": Color(0.4, 0.35, 0.6),
+		"loot": [["moedas", 1.0, 90, 240], ["pocao_mana", 0.7, 2, 3], ["botas_arcanas", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1],
+			["cajado_arcano", 0.01, 1, 1]],
+	},
+	"dragao_jovem": {
+		"nome": "Dragão jovem", "vida": 3600, "dano": 105, "vel": 85.0, "raio": 30.0,
+		"xp": 4400, "aggro": 460.0, "alcance": 400.0, "preparo": 1.0, "recarga": 2.2, "distancia": true, "projetil": "fogo", "rajada": 3,
+		"cor": Color(0.6, 0.18, 0.12),
+		"loot": [["moedas", 1.0, 120, 300], ["pocao_vida", 0.6, 2, 3], ["escama", 1.0, 3, 6], ["armadura_vento", 0.015, 1, 1],
+			["arco_vento", 0.012, 1, 1], ["armadura_draconica", 0.01, 1, 1]],
+	},
+	"lich": {
+		"nome": "Lich", "vida": 4200, "dano": 95, "vel": 75.0, "raio": 18.0,
+		"xp": 5000, "aggro": 480.0, "alcance": 420.0, "preparo": 1.1, "recarga": 2.4, "distancia": true, "projetil": "sombra", "rajada": 5,
+		"cor": Color(0.3, 0.2, 0.45),
+		"loot": [["moedas", 1.0, 150, 350], ["pocao_mana", 0.8, 2, 4], ["manto_arcano", 0.015, 1, 1], ["cajado_arcano", 0.012, 1, 1],
+			["chapeu_arcano", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1]],
+	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
@@ -434,7 +522,13 @@ const TAREFAS := [
 	["bandido", 25], ["bandido_arqueiro", 20], ["urso", 20], ["homem_peixe", 20], ["ent", 10],
 	["lobo_sombrio", 30], ["cavaleiro_negro", 20], ["necromante", 20], ["aranha", 20],
 	["minotauro", 15], ["bruxa", 15], ["ceifador", 15], ["gargula", 15], ["golem", 10],
+	["lagarto_guerreiro", 50], ["serpente", 40], ["draconato", 30], ["brutamontes", 25],
+	["xama_lagarto", 20], ["vigia_arcano", 20], ["dragao_jovem", 15], ["lich", 10],
 ]
+
+## Barco para a Ilha Esquecida.
+const PRECO_BARCO_IDA := 1000
+const PRECO_BARCO_VOLTA := 100
 const MAX_TAREFAS := 3
 
 

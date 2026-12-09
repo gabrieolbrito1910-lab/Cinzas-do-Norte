@@ -19,8 +19,9 @@ var hostil := false  # true = feitiço de inimigo, acerta o jogador
 func _physics_process(delta: float) -> void:
 	tempo += delta
 	var vel := float(VELOCIDADES.get(tipo, 470.0))
-	if hostil and tipo == "flecha":
-		vel = 460.0  # flechas inimigas mais lentas, dá para desviar
+	if hostil:
+		# projéteis de monstros são mais lentos para dar tempo de desviar
+		vel = {"flecha": 460.0, "fogo": 380.0, "orbe": 360.0, "sombra": 300.0}.get(tipo, 340.0)
 	var passo := direcao * vel * delta
 	position += passo
 	percorrido += passo.length()

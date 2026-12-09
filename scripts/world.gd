@@ -6,8 +6,21 @@ extends Node2D
 ##  - Terras Sombrias 0–6000 x 0–3000: escuras, monstros fortes, Guardiões.
 ##  - Leste 6000–10800 x 3000–9000: Bosque Antigo (pinheiros), costa de areia e mar.
 ##  - Montanhas 6000–10800 x 0–3000: rocha intransponível, só de enfeite.
+##  - Ilha Esquecida (alto nível), além do mar, só de barco:
+##      andar 0 (ILHA): selva no sul, terra queimada com hordas no norte;
+##      andar de cima (ANDAR_CIMA): ruínas de pedra com monstros que atacam de longe.
+##    Os andares ficam lado a lado no mapa e se ligam por ESCADAS.
 
-const TAMANHO := Vector2(10800, 9000)
+const TAMANHO := Vector2(16800, 9000)
+const LARGURA_CONTINENTE := 10800.0
+const ILHA := Rect2(11300, 3250, 5100, 5500)
+const ANDAR_CIMA := Rect2(11300, 250, 5100, 2550)
+## Pares de escadas: [no andar 0, no andar de cima]
+const ESCADAS := [
+	[Vector2(12300, 3560), Vector2(12300, 2600)],
+	[Vector2(13850, 3520), Vector2(13850, 2600)],
+	[Vector2(15400, 3560), Vector2(15400, 2600)],
+]
 const CELULA := 80
 const DESLOCAMENTO_SUL := 3000.0
 const LIMITE_SOMBRIO := 3000.0
@@ -31,6 +44,7 @@ var pos_arbustos: Array = []
 var arvores_por_pedaco := {}      # Vector2i -> Array de árvores
 var nos_pedaco := {}              # Vector2i -> Node2D que desenha aquele pedaço
 var estradas: Array = []          # PackedVector2Array suavizadas
+var pilares: Array = []           # colunas das ruínas: [pos, raio]
 
 var inicio := Vector2(3000, 8600)
 var arena_chefe := Vector2(3000, 3560)
@@ -54,6 +68,10 @@ var pontos_fogueira: Array = [
 	Vector2(9180, 7700),   # Porto
 	Vector2(7300, 4300),   # norte do bosque
 	Vector2(8400, 8500),   # sul do bosque
+	# Ilha Esquecida
+	Vector2(13850, 8150),  # acampamento do cais
+	Vector2(13850, 6150),  # meio da ilha
+	Vector2(13850, 2350),  # ruínas, perto da escada do meio
 ]
 
 ## Vilas: casas de madeira prontas e moradores (NPCs).
@@ -66,8 +84,16 @@ var vilas: Array = [
 		"npcs": [{"tipo": "mercador", "pos": Vector2(7700, 6440)}, {"tipo": "tarefas", "pos": Vector2(7900, 6440)}]},
 	{"nome": "Porto", "centro": Vector2(9200, 7800),
 		"casas": [Vector2(9000, 7950), Vector2(9330, 7980)],
-		"npcs": [{"tipo": "pescador", "pos": Vector2(9420, 7760)}, {"tipo": "mercador", "pos": Vector2(9050, 7760)}]},
+		"npcs": [{"tipo": "pescador", "pos": Vector2(9420, 7760)}, {"tipo": "mercador", "pos": Vector2(9050, 7760)},
+			{"tipo": "barqueiro", "pos": Vector2(9640, 7640)}]},
+	{"nome": "Acampamento da Ilha", "centro": Vector2(13850, 8250),
+		"casas": [Vector2(13540, 8300), Vector2(14160, 8300)],
+		"npcs": [{"tipo": "barqueiro", "pos": Vector2(13850, 8400)}, {"tipo": "mercador", "pos": Vector2(14020, 8080)},
+			{"tipo": "tarefas", "pos": Vector2(13680, 8080)}]},
 ]
+## Onde o barco deixa o jogador.
+const CAIS_PORTO := Vector2(9560, 7700)
+const CAIS_ILHA := Vector2(13850, 8340)
 
 ## Estradas (pontos de controle; são suavizadas na geração).
 const ROTAS := [
@@ -100,14 +126,35 @@ func profundidade(pos: Vector2) -> float:
 
 
 func e_leste(pos: Vector2) -> bool:
-	return pos.x >= LARGURA_ANTIGA and pos.y >= LIMITE_SOMBRIO
+	return pos.x >= LARGURA_ANTIGA and pos.x < LARGURA_CONTINENTE and pos.y >= LIMITE_SOMBRIO
 
 
 func e_montanha(pos: Vector2) -> bool:
-	return pos.x >= LARGURA_ANTIGA and pos.y < LIMITE_SOMBRIO
+	return pos.x >= LARGURA_ANTIGA and pos.x < LARGURA_CONTINENTE and pos.y < LIMITE_SOMBRIO
+
+
+func na_ilha(pos: Vector2) -> bool:
+	return ILHA.grow(250.0).has_point(pos)
+
+
+func no_andar_cima(pos: Vector2) -> bool:
+	return ANDAR_CIMA.grow(250.0).has_point(pos)
+
+
+## 0 no sul da ilha, 1 no norte (onde ficam as hordas).
+func norte_da_ilha(pos: Vector2) -> float:
+	return 1.0 - smoothstep(5400.0, 6600.0, pos.y)
+
+
+func _distancia_borda(pos: Vector2, r: Rect2) -> float:
+	return minf(minf(pos.x - r.position.x, r.end.x - pos.x), minf(pos.y - r.position.y, r.end.y - pos.y))
 
 
 func nome_regiao(pos: Vector2) -> String:
+	if no_andar_cima(pos):
+		return "Ruínas Altas"
+	if na_ilha(pos):
+		return "Ilha Esquecida"
 	if e_montanha(pos):
 		return "Montanhas"
 	if e_leste(pos):
@@ -200,6 +247,11 @@ func gerar(semente: int) -> void:
 			var na := ruido_agua.get_noise_2d(x, y - celulas_sul)
 			var base: Color
 			var e_agua := false
+			if centro.x >= LARGURA_CONTINENTE:
+				var cor_ilha := _celula_ilha(centro, n, na, ruido_costa, i)
+				cores[i] = cor_ilha
+				agua[i] = 1 if mar[i] == 1 or (na < -0.55 and ILHA.has_point(centro) and norte_da_ilha(centro) < 0.5 and _distancia_borda(centro, ILHA) > 400.0) else 0
+				continue
 			if e_montanha(centro):
 				base = rocha.lerp(neve, clampf(0.6 - centro.y / LIMITE_SOMBRIO, 0.0, 0.6))
 			elif e_leste(centro):
@@ -268,6 +320,25 @@ func gerar(semente: int) -> void:
 		if is_agua(p) or _area_protegida(p, -120.0) or is_estrada(p) or _perto_de_vila(p, 350.0):
 			continue
 		pos_arbustos.append(p)
+	# Ilha Esquecida: palmeiras no sul, árvores queimadas no norte; colunas nas ruínas
+	var rng4 := RandomNumberGenerator.new()
+	rng4.seed = semente + 77
+	for _i in 520:
+		var p := Vector2(rng4.randf_range(ILHA.position.x + 300, ILHA.end.x - 300), rng4.randf_range(ILHA.position.y + 300, ILHA.end.y - 300))
+		if _perto_de_escada(p, 220.0):
+			continue
+		_tentar_arvore(p, rng4.randf_range(18, 28))
+	for _i in 110:
+		var p := Vector2(rng4.randf_range(ILHA.position.x + 300, ILHA.end.x - 300), rng4.randf_range(ILHA.position.y + 300, ILHA.end.y - 300))
+		if not _perto_de_escada(p, 220.0):
+			_tentar_rocha(p, rng4.randf_range(14, 28))
+	for _i in 160:
+		var p := Vector2(rng4.randf_range(ANDAR_CIMA.position.x + 200, ANDAR_CIMA.end.x - 200), rng4.randf_range(ANDAR_CIMA.position.y + 200, ANDAR_CIMA.end.y - 200))
+		if _perto_de_escada(p, 260.0) or _area_protegida(p, 40.0):
+			continue
+		var r := rng4.randf_range(16, 24)
+		pilares.append([p, r])
+		_criar_colisor(p, r)
 	# arbustos garantidos perto do início
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
@@ -310,7 +381,38 @@ func _gerar_estradas() -> void:
 							na_estrada[cy * colunas + cx] = 1
 
 
+## Cor de uma célula da ilha/ruínas/mar distante (e marca o mar).
+func _celula_ilha(centro: Vector2, n: float, _na: float, ruido_costa: FastNoiseLite, i: int) -> Color:
+	var mar_fundo := Color(0.08, 0.2, 0.34)
+	if ANDAR_CIMA.has_point(centro):
+		var d := _distancia_borda(centro, ANDAR_CIMA)
+		var pedra := Color(0.37, 0.35, 0.32)
+		if (int(centro.x / CELULA) + int(centro.y / CELULA)) % 2 == 0:
+			pedra = pedra.lightened(0.04)
+		if d < 90.0:
+			pedra = Color(0.2, 0.18, 0.17)  # beirada do penhasco
+		return pedra.lightened(n * 0.05) if n > 0.0 else pedra.darkened(-n * 0.06)
+	if ILHA.grow(60.0).has_point(centro):
+		var d := _distancia_borda(centro, ILHA)
+		var costa := 140.0 + ruido_costa.get_noise_2d(centro.x * 0.02, centro.y * 0.02) * 110.0
+		if d < costa:
+			mar[i] = 1
+			return Color(0.13, 0.3, 0.42)
+		if d < costa + 150.0:
+			return Color(0.55, 0.5, 0.42) if norte_da_ilha(centro) < 0.5 else Color(0.2, 0.18, 0.18)  # areia / areia vulcânica
+		var selva := Color(0.1, 0.24, 0.15)
+		var queimado := Color(0.24, 0.15, 0.12)
+		var base := selva.lerp(queimado, norte_da_ilha(centro))
+		return base.lightened(n * 0.06) if n > 0.0 else base.darkened(-n * 0.08)
+	if ANDAR_CIMA.grow(160.0).has_point(centro):
+		return Color(0.03, 0.03, 0.05)  # abismo em volta das ruínas
+	mar[i] = 1
+	return mar_fundo
+
+
 func _tipo_arvore(p: Vector2) -> String:
+	if na_ilha(p):
+		return "queimada" if norte_da_ilha(p) > 0.5 else "palmeira"
 	if escuridao(p) > 0.5:
 		return "morta"
 	if e_leste(p):
@@ -320,6 +422,13 @@ func _tipo_arvore(p: Vector2) -> String:
 	if zona(p) > 0.4:
 		return "pinheiro" if fmod(p.x * 0.29 + p.y * 0.17, 10.0) > 5.0 else "carvalho"
 	return "carvalho"
+
+
+func _perto_de_escada(p: Vector2, distancia: float) -> bool:
+	for par in ESCADAS:
+		if p.distance_to(par[0]) < distancia or p.distance_to(par[1]) < distancia:
+			return true
+	return false
 
 
 func _tentar_arvore(p: Vector2, r: float) -> void:
@@ -340,6 +449,8 @@ func _tentar_rocha(p: Vector2, r: float) -> void:
 	var cor := Color(0.42, 0.42, 0.45).lerp(Color(0.3, 0.27, 0.34), escuridao(p))
 	if e_leste(p):
 		cor = Color(0.4, 0.4, 0.38)
+	elif na_ilha(p):
+		cor = Color(0.18, 0.16, 0.16)
 	rochas.append([p, r, cor])
 	_criar_colisor(p, r)
 
@@ -373,7 +484,7 @@ func _criar_bordas() -> void:
 		[Vector2(0, 0), Vector2.DOWN],
 		[Vector2(0, TAMANHO.y), Vector2.UP],
 		[Vector2(0, 0), Vector2.RIGHT],
-		[Vector2(LIMITE_MAR, 0), Vector2.LEFT],
+		[Vector2(TAMANHO.x, 0), Vector2.LEFT],
 	]
 	for lado in lados:
 		var corpo := StaticBody2D.new()
@@ -385,7 +496,14 @@ func _criar_bordas() -> void:
 		corpo.add_child(forma)
 		add_child(corpo)
 	# montanhas: um paredão de rocha ao norte do leste
-	_criar_retangulo(Rect2(LARGURA_ANTIGA, -200, TAMANHO.x - LARGURA_ANTIGA + 200, LIMITE_SOMBRIO + 200 - 40))
+	_criar_retangulo(Rect2(LARGURA_ANTIGA, -200, LARGURA_CONTINENTE - LARGURA_ANTIGA, LIMITE_SOMBRIO + 200 - 40))
+	# mar aberto entre o continente e a ilha (só se atravessa de barco)
+	_criar_retangulo(Rect2(LIMITE_MAR, -200, ILHA.position.x - 100.0 - LIMITE_MAR, TAMANHO.y + 400))
+	# em volta da ilha e das ruínas
+	_criar_retangulo(Rect2(ILHA.end.x + 100.0, -200, TAMANHO.x - ILHA.end.x, TAMANHO.y + 400))
+	_criar_retangulo(Rect2(ILHA.position.x - 100.0, ILHA.end.y + 100.0, ILHA.size.x + 200.0, 400))
+	_criar_retangulo(Rect2(ILHA.position.x - 100.0, ANDAR_CIMA.end.y, ILHA.size.x + 200.0, ILHA.position.y - 100.0 - ANDAR_CIMA.end.y))
+	_criar_retangulo(Rect2(ILHA.position.x - 100.0, -200, ILHA.size.x + 200.0, ANDAR_CIMA.position.y + 200))
 
 
 # ---------------------------------------------------------------- árvores (corte)
@@ -475,11 +593,16 @@ func _montar_desenho() -> void:
 			if agua[i] == 1 and (x * 7 + y * 13) % 5 == 0:
 				var p := Vector2(x * CELULA + 20, y * CELULA + 40)
 				_no_pedaco(grupos, p, ["reflexo", p, mar[i] == 1])
+	for pilar in pilares:
+		_no_pedaco(grupos, pilar[0], ["pilar", pilar[0], pilar[1]])
+	for par in ESCADAS:
+		_no_pedaco(grupos, par[0], ["escada", par[0], true])
+		_no_pedaco(grupos, par[1], ["escada", par[1], false])
 	# picos das montanhas
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	for _i in 260:
-		var p := Vector2(rng.randf_range(LARGURA_ANTIGA + 60, TAMANHO.x), rng.randf_range(0, LIMITE_SOMBRIO - 60))
+		var p := Vector2(rng.randf_range(LARGURA_ANTIGA + 60, LARGURA_CONTINENTE - 60), rng.randf_range(0, LIMITE_SOMBRIO - 60))
 		_no_pedaco(grupos, p, ["pico", p, rng.randf_range(60, 150)])
 	for chave in arvores_por_pedaco.keys():
 		if not grupos.has(chave):
@@ -562,6 +685,31 @@ func _desenhar_pedaco(no: Node2D, coisas: Array, lista_arvores: Array) -> void:
 				_disco(no, p, r, pedra.darkened(0.15))
 				_disco(no, p + Vector2(-1, -1), r * 0.88, pedra)
 				_disco(no, p + Vector2(-r * 0.25, -r * 0.25), r * 0.42, pedra.lightened(0.1))
+			"pilar":
+				var p: Vector2 = coisa[1]
+				var r: float = coisa[2]
+				_disco(no, p + Vector2(8, 10), r * 1.1, Color(0, 0, 0, 0.35))
+				_disco(no, p, r * 1.15, Color(0.3, 0.28, 0.26))
+				_disco(no, p, r, Color(0.55, 0.52, 0.47))
+				for k in 8:
+					var a := k * TAU / 8.0
+					no.draw_line(p + Vector2.from_angle(a) * r * 0.35, p + Vector2.from_angle(a) * r * 0.95, Color(0.42, 0.4, 0.36), 1.5)
+				_disco(no, p, r * 0.32, Color(0.62, 0.6, 0.55))
+				if fmod(p.x * 0.7, 5.0) < 1.5:
+					no.draw_line(p + Vector2(-r * 0.6, -r * 0.2), p + Vector2(r * 0.1, r * 0.5), Color(0.25, 0.23, 0.2), 2.0)  # rachadura
+			"escada":
+				var p: Vector2 = coisa[1]
+				var sobe: bool = coisa[2]
+				var ret := Rect2(p - Vector2(60, 46), Vector2(120, 92))
+				no.draw_rect(Rect2(ret.position + Vector2(8, 10), ret.size), Color(0, 0, 0, 0.35))
+				no.draw_rect(ret, Color(0.42, 0.4, 0.37))
+				for k in 6:
+					var y := ret.position.y + 8 + k * 14
+					var cor := Color(0.55, 0.52, 0.48).darkened(k * 0.08 if sobe else (5 - k) * 0.08)
+					no.draw_rect(Rect2(Vector2(ret.position.x + 8, y), Vector2(ret.size.x - 16, 10)), cor)
+				no.draw_rect(ret, Color(0.15, 0.14, 0.13), false, 3.0)
+				var seta := -1.0 if sobe else 1.0
+				no.draw_colored_polygon(PackedVector2Array([p + Vector2(0, 18 * seta), p + Vector2(-12, -4 * seta), p + Vector2(12, -4 * seta)]), Color(1, 0.85, 0.4, 0.9))
 			"pico":
 				var p: Vector2 = coisa[1]
 				var h: float = coisa[2]
@@ -589,6 +737,29 @@ func _desenhar_arvore(no: Node2D, a: Dictionary) -> void:
 		return
 	var semente := p.x * 0.13 + p.y * 0.07
 	match tipo:
+		"palmeira":
+			# folhas longas saindo do centro
+			_disco(no, p + Vector2(7, 9), r * 0.7, Color(0, 0, 0, 0.3))
+			for k in 7:
+				var ang := k * TAU / 7.0 + semente
+				var dir := Vector2.from_angle(ang)
+				var lado := dir.orthogonal()
+				var fim := p + dir * r * 1.25
+				no.draw_colored_polygon(PackedVector2Array([p + lado * 2.0, p + dir * r * 0.6 + lado * r * 0.22, fim, p + dir * r * 0.6 - lado * r * 0.22, p - lado * 2.0]), Color(0.18, 0.45, 0.2).darkened(0.15 * (k % 2)))
+				no.draw_line(p, fim, Color(0.3, 0.55, 0.25), 1.2)
+			_disco(no, p, r * 0.2, Color(0.45, 0.32, 0.18))
+			_disco(no, p + Vector2(3, 2), r * 0.1, Color(0.35, 0.5, 0.2))
+		"queimada":
+			# tronco carbonizado com brasas nas pontas
+			var carvao := Color(0.12, 0.1, 0.09)
+			_disco(no, p + Vector2(5, 7), r * 0.45, Color(0, 0, 0, 0.35))
+			for k in 4:
+				var ang := k * TAU / 4.0 + semente
+				var fim := p + Vector2.from_angle(ang) * r * 0.7
+				no.draw_line(p, fim, carvao, 4.0)
+				_disco(no, fim, 2.2, Color(1.0, 0.45, 0.12))
+			_disco(no, p, r * 0.3, carvao)
+			_disco(no, p, r * 0.14, Color(0.9, 0.35, 0.1))
 		"morta":
 			var galho := Color(0.3, 0.25, 0.33)
 			_disco(no, p + Vector2(5, 7), r * 0.6, Color(0, 0, 0, 0.35))
@@ -639,6 +810,9 @@ func _desenhar_arvore(no: Node2D, a: Dictionary) -> void:
 
 ## Círculo com poucos lados (bem mais barato que draw_circle, que usa dezenas de vértices).
 func _disco(no: Node2D, c: Vector2, r: float, cor: Color) -> void:
+	if r < 3.0:
+		no.draw_circle(c, r, cor)  # muito pequeno para virar polígono
+		return
 	var lados := 10 if r < 12.0 else 14
 	var pts := PackedVector2Array()
 	pts.resize(lados)

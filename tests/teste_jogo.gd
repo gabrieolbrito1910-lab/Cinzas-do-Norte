@@ -260,7 +260,7 @@ func _rodar() -> void:
 	checar(tipos_sombrios.has("cavaleiro_negro") and tipos_sombrios.has("necromante") and tipos_sombrios.has("golem") and tipos_sombrios.has("lobo_sombrio"), "monstros sombrios no norte (%s)" % ", ".join(tipos_sombrios.keys()))
 	var nao_sombrios_no_norte := 0
 	for e in get_nodes_in_group("inimigos"):
-		if e.global_position.y < 2500 and not D.INIMIGOS[e.tipo].has("equip") and not e.tipo in ["lobo_sombrio", "golem", "aranha", "minotauro", "ceifador", "gargula", "guardiao"]:
+		if e.global_position.y < 2500 and e.global_position.x < 6000 and not D.INIMIGOS[e.tipo].has("equip") and not e.tipo in ["lobo_sombrio", "golem", "aranha", "minotauro", "ceifador", "gargula", "guardiao"]:
 			nao_sombrios_no_norte += 1
 	checar(nao_sombrios_no_norte == 0, "só monstros fortes nas Terras Sombrias")
 	p.vida = p.vida_max()
@@ -511,6 +511,69 @@ func _rodar() -> void:
 	checar(p.estado != "morto", "bot sobrevive")
 	main.bot.desligar()
 	checar(not main.bot.ativo, "bot desliga")
+
+	# ===== Ilha Esquecida =====
+	reviver(p)
+	p.vida = p.vida_max()
+	var D3 = root.get_node("Data")
+	var W = main.world
+	var no_chao := {}
+	var em_cima := {}
+	var horda_norte := 0
+	for s in main.spawns:
+		if W.ILHA.has_point(s["pos"]):
+			no_chao[s["tipo"]] = true
+			if s["pos"].y < 6000:
+				horda_norte += 1
+		elif W.ANDAR_CIMA.has_point(s["pos"]):
+			em_cima[s["tipo"]] = true
+	checar(no_chao.has("lagarto_guerreiro") and no_chao.has("serpente") and no_chao.has("draconato") and no_chao.has("brutamontes"), "andar 0 com os 4 monstros corpo a corpo")
+	checar(horda_norte >= 150, "infestação no norte do andar 0 (%d monstros)" % horda_norte)
+	checar(em_cima.has("xama_lagarto") and em_cima.has("vigia_arcano") and em_cima.has("dragao_jovem") and em_cima.has("lich"), "andar de cima com os 4 atiradores")
+	var xp_ok := true
+	for t in no_chao.keys():
+		var x: int = D3.INIMIGOS[t]["xp"]
+		if x < 1800 or x > 3200 or D3.INIMIGOS[t].get("distancia", false):
+			xp_ok = false
+	for t in em_cima.keys():
+		var x: int = D3.INIMIGOS[t]["xp"]
+		if x < 3400 or x > 5000 or not D3.INIMIGOS[t].get("distancia", false):
+			xp_ok = false
+	checar(xp_ok, "andar 0: 1800-3200 XP corpo a corpo; andar de cima: 3400-5000 XP à distância")
+
+	# barqueiro cobra e leva
+	var barqueiro: Node2D = null
+	for n in main.npcs:
+		if n.tipo == "barqueiro" and n.global_position.x < 10800:
+			barqueiro = n
+	checar(barqueiro != null, "barqueiro no Porto")
+	p.mochila = {"moedas": 500}
+	checar(main.viajar(true) != "" and p.mochila["moedas"] == 500, "sem dinheiro não viaja")
+	p.mochila["moedas"] = 1500
+	checar(main.viajar(true) == "" and p.mochila["moedas"] == 500 and W.na_ilha(p.global_position), "paga 1000 e chega na ilha")
+	# não dá para atravessar o mar a pé
+	p.global_position = Vector2(W.ILHA.position.x + 300, 7000)
+	p.entrada = Vector2.LEFT
+	await esperar(120)
+	p.entrada = Vector2.ZERO
+	checar(p.global_position.x > W.LIMITE_MAR + 500, "mar bloqueia a volta a pé (x=%d)" % p.global_position.x)
+	# escadas
+	var escada: Vector2 = W.ESCADAS[1][0]
+	p.global_position = escada
+	await esperar(2)
+	checar(main.objeto_proximo()[0] == "subir", "escada: SUBIR")
+	main.interagir()
+	checar(W.no_andar_cima(p.global_position), "subiu para as ruínas")
+	p.global_position = W.ESCADAS[1][1]
+	await esperar(2)
+	main.interagir()
+	checar(W.na_ilha(p.global_position), "desceu para o andar 0")
+	# volta pelo barqueiro da ilha
+	p.global_position = W.CAIS_ILHA
+	checar(main.viajar(false) == "" and p.global_position.distance_to(W.CAIS_PORTO) < 5, "volta ao Porto por 100")
+
+	# dano: arqueiro +35% e mago +25%
+	checar(is_equal_approx(p.ATAQUES["arco"]["mult"], 1.35) and is_equal_approx(p.BONUS_MAGO, 1.25), "arqueiro +35%% por flecha, mago +25%%")
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

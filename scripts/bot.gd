@@ -10,8 +10,8 @@ extends Node
 ##  5. Sem monstros: pega o loot por perto e volta ao centro da área.
 ## Se o jogador mexer no joystick, o bot devolve o controle enquanto o dedo estiver lá.
 
-const RAIO_AREA := 900.0       # não se afasta mais que isso de onde foi ligado
-const RAIO_BUSCA := 650.0      # ataca monstros até essa distância do jogador
+const RAIO_AREA := 2000.0      # não se afasta mais que isso de onde foi ligado
+const RAIO_BUSCA := 800.0      # ataca monstros até essa distância do jogador
 
 var main: Node
 var ativo := false

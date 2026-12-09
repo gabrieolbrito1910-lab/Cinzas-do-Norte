@@ -7,6 +7,9 @@
 - Cenas montadas em código a partir de `scenes/main.tscn`.
 - Mapa 10800x9000: original em x 0–6000, y 3000–9000; Terras Sombrias x 0–6000, y 0–3000;
   leste (bosque/costa/mar) x 6000–10800, y 3000–9000; montanhas bloqueadas no canto nordeste.
+  Ilha Esquecida além do mar: andar 0 = `world.ILHA`, andar de cima = `world.ANDAR_CIMA` (lado a lado no mapa,
+  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar`). Mapa total 16800x9000.
+  `Visual.economico` pula contornos quando há mais de 14 monstros na tela (hordas).
   As sementes do mapa antigo usam LARGURA_ANTIGA (6000): não troque, senão árvores e monstros mudam de lugar.
   Save versão 5 (posição, construções, tarefas, skills); saves < 3 têm o renascer movido 3000 px para baixo.
   Novas fogueiras vão sempre no FIM de `pontos_fogueira` (o save guarda as acesas pela posição na lista).

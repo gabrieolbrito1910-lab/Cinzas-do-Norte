@@ -27,11 +27,16 @@ então a versão nova instala por cima da antiga sem apagar o save.
 
 ## Regras do protótipo
 
-- **Mundo**: 10800×9000. A leste ficam o Bosque Antigo, a costa e o mar, com 3 vilas de madeira ligadas por estradas.
+- **Mundo**: 16800×9000 (continente + Ilha Esquecida). A leste ficam o Bosque Antigo, a costa e o mar, com 3 vilas de madeira ligadas por estradas.
   No mapa original: Sul verde e seguro, norte cinza com o Guardião das Cinzas guardando a passagem.
   Depois dele ficam as **Terras Sombrias**: chão escuro, árvores mortas, tela escurecendo e monstros fortes
   (lobo das sombras, cavaleiro negro, necromante, golem, aranha, minotauro com investida,
   bruxa com rajada de 3 feitiços, ceifador e gárgula — os cinco últimos dão 700 a 900 de XP).
+- **Ilha Esquecida** (alto nível): o Barqueiro do Porto leva por 1000 moedas (a volta custa 100).
+  Andar 0: monstros corpo a corpo de 1800 a 3200 XP, com infestações (hordas) no norte para cavaleiros.
+  Andar de cima (Ruínas Altas, por escadas): monstros de 3400 a 5000 XP que atacam de longe, para arqueiros e magos.
+  Loot: sets dracônico (cavaleiro), arcano (mago) e do vento (arqueiro).
+- **Dano por papel**: arqueiro +35% por flecha (dano alto em um alvo), mago +25% em fogo e orbe (maior dano).
 - **Vilas**: Mercador (vende/compra; botão "vender todo o loot"), Mestre de tarefas (mate N monstros por XP e moedas)
   e Pescador. Casas servem para descansar como fogueiras.
 - **Madeira e construção**: corte árvores com machado; construa casa (40), fogueira (12) e cerca (4) pela mochila.
