@@ -64,10 +64,15 @@ func _rodar() -> void:
 	checar(not is_instance_valid(lobo), "lobo morre com ataques")
 	checar(p.xp > xp_antes, "ganhou XP (%d)" % p.xp)
 
-	# magia
+	# magias por classe
+	checar(p.magias() == ["cura"], "guerreiro tem cura")
+	p.vida = 30
+	p.mana = p.mana_max()
 	var m: float = p.mana
 	p.magia()
-	checar(p.mana < m, "magia gasta mana")
+	checar(p.mana < m and p.vida > 30, "cura do guerreiro gasta mana e cura (%d)" % p.vida)
+	var cura_guerreiro: float = p.valor_cura()
+	await esperar(80)
 
 	# comer
 	p.fome = 50
@@ -140,6 +145,31 @@ func _rodar() -> void:
 		checar(achou, "%s dispara %s" % [classe_teste[0], classe_teste[1]])
 		await esperar(20)
 	checar(p.poder_magico() >= 10, "cajado rúnico dá magia (%d)" % p.poder_magico())
+
+	# arqueiro: sagrado (metade do fogo) e cura leve
+	p.adicionar_item("arco_curto", 1)
+	p.usar_item("arco_curto")
+	checar(p.magias() == ["sagrado", "cura_leve"], "arqueiro tem sagrado e cura")
+	p.estado = "normal"
+	p.cd_magia = 0
+	p.mana = p.mana_max()
+	p.lancar_magia(0)
+	var achou_sagrado := false
+	for filho in main.entidades.get_children():
+		if "tipo" in filho and filho.get("tipo") == "sagrado":
+			achou_sagrado = true
+	checar(achou_sagrado, "arqueiro lança sagrado")
+	p.cd_magia = 0
+	p.vida = 10
+	p.mana = p.mana_max()
+	p.lancar_magia(1)
+	checar(p.vida > 10 and p.vida <= 10 + p.valor_cura() * 0.5 * 1.1 + 1, "cura do arqueiro é a metade (%d)" % (p.vida - 10))
+	# mago: fogo barato
+	p.adicionar_item("cajado_aprendiz", 1)
+	p.usar_item("cajado_aprendiz")
+	checar(p.magias() == ["fogo"], "mago tem fogo")
+	checar(p.custo_magia("fogo") < p.custo_magia("cura"), "fogo do mago gasta pouca mana")
+	await esperar(30)
 
 	# chefe
 	var chefe: Node2D = null

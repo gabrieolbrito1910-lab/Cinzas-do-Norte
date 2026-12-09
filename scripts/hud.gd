@@ -41,12 +41,36 @@ func _layout() -> void:
 	botoes = [
 		{"id": "atacar", "texto": _texto_ataque(), "centro": Vector2(t.x - 135, t.y - 135), "raio": 72.0, "cor": Color(0.85, 0.35, 0.25)},
 		{"id": "esquivar", "texto": "ROLAR", "centro": Vector2(t.x - 285, t.y - 85), "raio": 48.0, "cor": Color(0.35, 0.6, 0.85)},
-		{"id": "magia", "texto": "FOGO", "centro": Vector2(t.x - 105, t.y - 285), "raio": 44.0, "cor": Color(0.95, 0.55, 0.2)},
+		{"id": "magia", "texto": _texto_magia(0), "centro": Vector2(t.x - 105, t.y - 285), "raio": 44.0, "cor": _cor_magia(0)},
 		{"id": "usar", "texto": texto_usar, "centro": Vector2(t.x - 250, t.y - 235), "raio": 42.0, "cor": Color(0.75, 0.75, 0.7)},
 		{"id": "comer", "texto": "COMER", "centro": Vector2(t.x - 410, t.y - 70), "raio": 34.0, "cor": Color(0.85, 0.55, 0.3)},
 		{"id": "pocao", "texto": "POÇÃO", "centro": Vector2(t.x - 400, t.y - 165), "raio": 34.0, "cor": Color(0.85, 0.25, 0.3)},
+		{"id": "magia2", "texto": _texto_magia(1), "centro": Vector2(t.x - 215, t.y - 345), "raio": 38.0, "cor": _cor_magia(1)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 	]
+
+
+func _id_magia(i: int) -> String:
+	if main == null or main.player == null:
+		return ""
+	var lista: Array = main.player.magias()
+	return lista[i] if i < lista.size() else ""
+
+
+func _texto_magia(i: int) -> String:
+	var id := _id_magia(i)
+	return "" if id == "" else String(main.player.MAGIAS[id]["nome"])
+
+
+func _cor_magia(i: int) -> Color:
+	match _id_magia(i):
+		"fogo":
+			return Color(0.95, 0.55, 0.2)
+		"sagrado":
+			return Color(0.95, 0.85, 0.4)
+		"cura", "cura_leve":
+			return Color(0.35, 0.8, 0.45)
+	return Color.GRAY
 
 
 func _texto_ataque() -> String:
@@ -133,6 +157,8 @@ func _input(event: InputEvent) -> void:
 
 func _toque_inicio(indice: int, pos: Vector2) -> void:
 	for b in botoes:
+		if b["texto"] == "":
+			continue  # botão escondido (magia que a classe não tem)
 		if pos.distance_to(b["centro"]) <= float(b["raio"]) * 1.2:
 			toques[indice] = b["id"]
 			_acionar(b["id"])
@@ -173,7 +199,9 @@ func _acionar(id: String) -> void:
 		"esquivar":
 			p.esquivar()
 		"magia":
-			p.magia()
+			p.lancar_magia(0)
+		"magia2":
+			p.lancar_magia(1)
 		"usar":
 			main.interagir()
 		"comer":
@@ -518,8 +546,12 @@ func _draw() -> void:
 		var raio: float = b["raio"]
 		var apertado: bool = apertados.has(b["id"])
 		var desativado := false
-		if b["id"] == "magia" and p.mana < p.CUSTO_MAGIA:
-			desativado = true
+		if b["id"] == "magia" or b["id"] == "magia2":
+			var id_m := _id_magia(0 if b["id"] == "magia" else 1)
+			if id_m == "":
+				continue  # a classe não tem essa magia: botão some
+			if p.mana < p.custo_magia(id_m):
+				desativado = true
 		if (b["id"] == "atacar" and p.stamina < p.custo_ataque()) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
 			desativado = true
 		var alfa := 0.25 if desativado else (0.75 if apertado else 0.45)

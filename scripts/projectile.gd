@@ -3,7 +3,7 @@ extends Node2D
 
 const Visual = preload("res://scripts/visual.gd")
 
-const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0, "sombra": 300.0}
+const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0, "sombra": 300.0, "sagrado": 640.0}
 
 var main: Node
 var tipo := "fogo"
@@ -48,6 +48,17 @@ func _draw() -> void:
 	match tipo:
 		"flecha":
 			Visual.flecha(self, -direcao * 14.0, direcao, 1.0)
+		"sagrado":
+			for i in rastro.size():
+				var p: Vector2 = rastro[i] - global_position
+				draw_circle(p, 5.0 - i * 0.6, Color(1, 0.9, 0.5, 0.4 - i * 0.06))
+			draw_circle(Vector2.ZERO, 11, Color(1, 0.95, 0.6, 0.25))
+			var raio := 7.0
+			var estrela := PackedVector2Array()
+			for k in 8:
+				estrela.append(Vector2.from_angle(k * TAU / 8.0 + tempo * 6.0) * (raio if k % 2 == 0 else raio * 0.45))
+			draw_colored_polygon(estrela, Color(1, 0.92, 0.55))
+			draw_circle(Vector2.ZERO, 2.5, Color.WHITE)
 		"sombra":
 			for i in rastro.size():
 				var p: Vector2 = rastro[i] - global_position

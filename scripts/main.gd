@@ -104,7 +104,7 @@ func _configurar_teclas() -> void:
 	var teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L],
+		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U],
 		"usar": [KEY_E], "comer": [KEY_F], "pocao": [KEY_Q], "mochila": [KEY_I, KEY_TAB],
 	}
 	for acao in teclas.keys():
@@ -362,7 +362,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("esquivar"):
 		player.esquivar()
 	elif event.is_action_pressed("magia"):
-		player.magia()
+		player.lancar_magia(0)
+	elif event.is_action_pressed("magia2"):
+		player.lancar_magia(1)
 	elif event.is_action_pressed("usar"):
 		interagir()
 	elif event.is_action_pressed("comer"):

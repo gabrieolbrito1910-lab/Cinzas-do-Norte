@@ -7,7 +7,12 @@ const Visual = preload("res://scripts/visual.gd")
 const VELOCIDADE := 190.0
 const VEL_ESQUIVA := 540.0
 const CUSTO_ESQUIVA := 24.0
-const CUSTO_MAGIA := 12.0
+const MAGIAS := {
+	"cura": {"nome": "CURA", "mana": 16.0, "recarga": 1.2},
+	"cura_leve": {"nome": "CURA", "mana": 10.0, "recarga": 1.2},
+	"sagrado": {"nome": "SAGRADO", "mana": 7.0, "recarga": 0.6},
+	"fogo": {"nome": "FOGO", "mana": 6.0, "recarga": 0.6},
+}
 const CUSTO_ORBE := 3.0
 const FOME_POR_SEG := 0.22
 const SEDE_POR_SEG := 0.32
@@ -48,6 +53,7 @@ var flash := 0.0
 var em_agua := false
 var t_aviso := 0.0
 var passo := 0.0
+var brilho_cura := 0.0
 var tempo := 0.0
 
 
@@ -146,6 +152,7 @@ func _physics_process(delta: float) -> void:
 	t_combate -= delta
 	flash -= delta
 	t_aviso -= delta
+	brilho_cura -= delta
 
 	var dir := entrada
 	var teclado := Input.get_vector("esquerda", "direita", "cima", "baixo")
@@ -277,18 +284,67 @@ func esquivar() -> void:
 	collision_mask = 1  # atravessa inimigos durante o rolamento
 
 
+## Magias de cada classe (dependem da arma na mão):
+## guerreiro (espada, machado, punhos): cura
+## arqueiro (arco): sagrado (metade do dano do fogo) e cura leve (metade da cura do guerreiro)
+## mago (cajado): fogo, o maior dano, gastando pouca mana
+func magias() -> Array:
+	match classe_arma():
+		"arco":
+			return ["sagrado", "cura_leve"]
+		"cajado":
+			return ["fogo"]
+	return ["cura"]
+
+
+func custo_magia(id: String) -> float:
+	return float(MAGIAS[id]["mana"])
+
+
+func dano_fogo() -> float:
+	return 18.0 + nivel * 3.0 + poder_magico() * 1.4
+
+
+func valor_cura() -> float:
+	return 30.0 + nivel * 4.0 + poder_magico() * 0.8
+
+
+## Atalho antigo: lança a primeira magia da classe.
 func magia() -> void:
-	if estado != "normal" or cd_magia > 0.0:
+	lancar_magia(0)
+
+
+func lancar_magia(indice: int) -> void:
+	var lista := magias()
+	if indice >= lista.size() or estado != "normal" or cd_magia > 0.0:
 		return
-	if mana < CUSTO_MAGIA:
+	var id: String = lista[indice]
+	var cfg: Dictionary = MAGIAS[id]
+	if mana < float(cfg["mana"]):
 		main.hud.mensagem("Sem mana.", Color(0.5, 0.6, 1))
 		return
-	_mirar(520.0)
-	mana -= CUSTO_MAGIA
-	cd_magia = 0.6
-	t_combate = 5.0
-	var dano := int(round((14.0 + nivel * 2.5 + poder_magico() * 1.2) * randf_range(0.9, 1.1)))
-	main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "fogo", 560.0)
+	match id:
+		"cura", "cura_leve":
+			if vida >= vida_max():
+				main.hud.mensagem("Sua vida já está cheia.", Color(0.6, 1, 0.6))
+				return
+			var cura := valor_cura() * (0.5 if id == "cura_leve" else 1.0)
+			cura = round(cura * randf_range(0.9, 1.1))
+			vida = minf(vida_max(), vida + cura)
+			brilho_cura = 0.6
+			main.texto_flutuante("+%d" % int(cura), global_position + Vector2(0, -30), Color(0.4, 1, 0.5))
+		"sagrado":
+			_mirar(600.0)
+			var dano := int(round(dano_fogo() * 0.5 * randf_range(0.9, 1.1)))
+			main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "sagrado", 600.0)
+			t_combate = 5.0
+		"fogo":
+			_mirar(520.0)
+			var dano := int(round(dano_fogo() * randf_range(0.9, 1.1)))
+			main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "fogo", 560.0)
+			t_combate = 5.0
+	mana -= float(cfg["mana"])
+	cd_magia = float(cfg["recarga"])
 
 
 func _sem_stamina() -> void:
@@ -439,6 +495,13 @@ func _draw() -> void:
 	if estado == "esquiva":
 		draw_circle(-direcao * 14.0, 11, Color(1, 1, 1, 0.12))
 		draw_circle(-direcao * 26.0, 8, Color(1, 1, 1, 0.06))
+	if brilho_cura > 0.0:
+		var f := brilho_cura / 0.6
+		draw_circle(Vector2.ZERO, 22.0, Color(0.4, 1.0, 0.5, 0.25 * f))
+		draw_arc(Vector2.ZERO, 30.0 - 12.0 * f, 0, TAU, 32, Color(0.6, 1.0, 0.6, f), 3.0, true)
+		for k in 5:
+			var p := Vector2.from_angle(k * TAU / 5.0 + f * 2.0) * 16.0 + Vector2(0, -20.0 * (1.0 - f))
+			draw_circle(p, 2.2, Color(0.8, 1.0, 0.7, f))
 	draw_set_transform_matrix(main.matriz_em_pe(direcao))
 	Visual.personagem(self, equip, dados_animacao())
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -18,7 +18,7 @@ então a versão nova instala por cima da antiga sem apagar o save.
 | Joystick (metade esquerda) | WASD / setas | Andar |
 | ATACAR / ATIRAR / ORBE (segurar repete) | J | Ataque da arma equipada, gasta fôlego |
 | ROLAR | Espaço / K | Esquiva com invencibilidade |
-| FOGO | L | Bola de fogo, gasta mana |
+| MAGIA (muda com a arma) | L / U | Guerreiro: CURA · Arqueiro: SAGRADO e CURA · Mago: FOGO |
 | USAR | E | Descansar na fogueira, colher, beber água |
 | COMER / POÇÃO | F / Q | Comer a melhor comida / beber poção |
 | MOCHILA | I / Tab | Itens e equipamento (pausa o jogo) |
@@ -37,6 +37,9 @@ então a versão nova instala por cima da antiga sem apagar o save.
 - **XP**: fórmula do Tibia (nível 2 = 100, nível 5 = 800).
 - **Armas**: espada (golpe em arco), machado (mais lento, mais forte, arco maior), arco (flechas de longe, duas mãos),
   cajado (orbe que gasta um pouco de mana e aumenta o dano do FOGO, duas mãos).
+- **Magias por classe** (dependem da arma na mão):
+  guerreiro (espada, machado) tem **cura**; arqueiro tem **sagrado** (metade do dano do fogo) e **cura leve**
+  (metade da cura do guerreiro); mago (cajado) tem **fogo**, o maior dano, gastando só 6 de mana.
 - **Equipamento**: arma, escudo, elmo, armadura, calça, botas e capa, tudo visível no personagem.
   Sets de couro, ferro, mago, caçador e das Cinzas (este só cai do chefe).
 

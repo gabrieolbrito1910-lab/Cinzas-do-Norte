@@ -49,6 +49,9 @@ func _rodar() -> void:
 	p.atacar()
 	for i in 5:
 		await physics_frame
+	p.vida = 40
+	p.cd_magia = 0
+	p.lancar_magia(1)
 	await _foto("2b_arco")
 	# chefe
 	var chefe: Node2D = null
