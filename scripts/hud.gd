@@ -3,6 +3,7 @@ extends Control
 ## barras, mensagens, mochila e tela de morte. Aceita vários dedos ao mesmo tempo.
 
 const IconItem = preload("res://scripts/icon_item.gd")
+const NotasDev = preload("res://scripts/notas_dev.gd")
 
 const RAIO_JOYSTICK := 75.0
 
@@ -32,6 +33,7 @@ var titulo_npc: Label
 var info_npc: Label
 var lista_npc: VBoxContainer
 var rolagem_npc: ScrollContainer
+var notas_dev: PanelContainer
 var npc_aberto: Node = null
 var modo_painel := ""   # loja, tarefas, construir
 var rotulo_skills: Label
@@ -57,6 +59,9 @@ func _ready() -> void:
 	add_child(no_minimapa)
 	_criar_mochila()
 	_criar_painel_npc()
+	notas_dev = NotasDev.new()
+	notas_dev.main = main
+	add_child(notas_dev)
 
 
 func _layout() -> void:
@@ -72,6 +77,7 @@ func _layout() -> void:
 		{"id": "magia2", "texto": _texto_magia(1), "centro": Vector2(t.x - 215, t.y - 345), "raio": 38.0, "cor": _cor_magia(1)},
 		{"id": "luz", "texto": _texto_luz(), "centro": Vector2(t.x - 330, t.y - 300), "raio": 32.0, "cor": Color(1.0, 0.85, 0.45)},
 		{"id": "auto", "texto": "AUTO", "centro": Vector2(t.x - 108, 340), "raio": 30.0, "cor": Color(0.35, 0.85, 0.45) if (main and main.bot and main.bot.ativo) else Color(0.45, 0.45, 0.5)},
+		{"id": "mic", "texto": " ", "centro": Vector2(386, 46), "raio": 24.0, "cor": Color(0.35, 0.7, 0.95)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 	]
 
@@ -198,6 +204,9 @@ func _input(event: InputEvent) -> void:
 	if painel_npc.visible:
 		_input_rolagem(event, rolagem_npc)
 		return
+	if notas_dev.visible:
+		notas_dev.input_rolagem(event)
+		return
 	if mapa_aberto:
 		if event is InputEventScreenTouch and event.pressed:
 			alternar_mapa()
@@ -269,6 +278,8 @@ func _acionar(id: String) -> void:
 			p.lancar_luz()
 		"auto":
 			main.bot.alternar()
+		"mic":
+			abrir_microfone()
 		"usar":
 			main.interagir()
 		"comer":
@@ -277,6 +288,29 @@ func _acionar(id: String) -> void:
 			p.usar_pocao()
 		"mochila":
 			alternar_mochila()
+
+
+# ---------- microfone do desenvolvedor ----------
+
+func abrir_microfone() -> void:
+	toques.clear()
+	dedo_joystick = -1
+	main.player.entrada = Vector2.ZERO
+	notas_dev.abrir()
+
+
+func _icone_microfone(c: Vector2) -> void:
+	var branco := Color(1, 1, 1, 0.95)
+	draw_rect(Rect2(c + Vector2(-5, -13), Vector2(10, 15)), branco)
+	draw_circle(c + Vector2(0, -13), 5, branco)
+	draw_circle(c + Vector2(0, 2), 5, branco)
+	draw_arc(c + Vector2(0, 0), 9, 0.1, PI - 0.1, 12, branco, 2.2, true)
+	draw_line(c + Vector2(0, 9), c + Vector2(0, 14), branco, 2.2)
+	draw_line(c + Vector2(-5, 14), c + Vector2(5, 14), branco, 2.2)
+	var pendentes: int = notas_dev.pendentes().size()
+	if pendentes > 0:
+		draw_circle(c + Vector2(17, -17), 9, Color(0.9, 0.25, 0.2))
+		_texto_centro(c + Vector2(17, -17), str(pendentes), 12, Color.WHITE, 30)
 
 
 # ---------- painel de moradores (loja, tarefas) e construção ----------
@@ -976,7 +1010,10 @@ func _draw() -> void:
 		var tam_fonte := 18 if raio > 40 else 14
 		if String(b["texto"]).length() > 7:
 			tam_fonte -= 3
-		_texto_centro(b["centro"], b["texto"], tam_fonte, Color(1, 1, 1, 0.95), raio * 2.4)
+		if b["id"] == "mic":
+			_icone_microfone(b["centro"])
+		else:
+			_texto_centro(b["centro"], b["texto"], tam_fonte, Color(1, 1, 1, 0.95), raio * 2.4)
 	if mapa_aberto:
 		_mapa_inteiro()
 		return

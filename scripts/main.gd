@@ -159,7 +159,7 @@ func _configurar_teclas() -> void:
 	var teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U], "luz": [KEY_O], "auto": [KEY_B],
+		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U], "luz": [KEY_O], "auto": [KEY_B], "microfone": [KEY_M],
 		"usar": [KEY_E], "comer": [KEY_F], "pocao": [KEY_Q], "mochila": [KEY_I, KEY_TAB],
 	}
 	for acao in teclas.keys():
@@ -619,6 +619,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		player.lancar_luz()
 	elif event.is_action_pressed("auto"):
 		bot.alternar()
+	elif event.is_action_pressed("microfone"):
+		hud.abrir_microfone()
 	elif event.is_action_pressed("usar"):
 		interagir()
 	elif event.is_action_pressed("comer"):

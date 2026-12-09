@@ -32,6 +32,7 @@ func esperar(quadros: int) -> void:
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://notas_dev.json"))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	_rodar.call_deferred()
@@ -574,6 +575,26 @@ func _rodar() -> void:
 
 	# dano: arqueiro +35% e mago +25%
 	checar(is_equal_approx(p.ATAQUES["arco"]["mult"], 1.35) and is_equal_approx(p.BONUS_MAGO, 1.25), "arqueiro +35%% por flecha, mago +25%%")
+
+	# ===== microfone do desenvolvedor =====
+	reviver(p)
+	var notas = main.hud.notas_dev
+	main.hud.abrir_microfone()
+	checar(notas.visible and paused, "microfone abre e pausa o jogo")
+	notas.caixa.text = "O lobo está forte demais no começo"
+	notas.salvar_nota_da_caixa()
+	checar(notas.notas.size() == 1 and notas.caixa.text == "", "salva a nota ditada")
+	checar(String(notas.notas[0]["contexto"]).contains("nível") and String(notas.notas[0]["contexto"]).contains("versão"), "nota leva o contexto (%s)" % notas.notas[0]["contexto"])
+	notas.caixa.text = "Ideia: cavalo para andar mais rápido"
+	notas.fechar()
+	checar(not notas.visible and not paused and notas.notas.size() == 2, "fechar não perde o que foi ditado")
+	var url: String = notas.url_github()
+	checar(url.begins_with("https://github.com/gabrieolbrito1910-lab/Cinzas-do-Norte/issues/new?labels=nota-dev") and url.contains("cavalo"), "endereço do GitHub com as notas")
+	checar(notas.pendentes().size() == 2, "duas notas esperando envio")
+	var recarregadas = load("res://scripts/notas_dev.gd").new()
+	recarregadas.carregar()
+	checar(recarregadas.notas.size() == 2, "notas ficam salvas no aparelho")
+	recarregadas.free()
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
