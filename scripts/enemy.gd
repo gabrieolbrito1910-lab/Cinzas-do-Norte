@@ -199,7 +199,7 @@ func _executar_ataque(jogador: Node2D) -> void:
 		var quantos := int(def.get("rajada", 1))
 		for k in quantos:
 			var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * 0.28)
-			main.criar_projetil(global_position + dir * (raio + 8.0), dir, int(dano), "sombra", float(def["alcance"]) + 120.0, true)
+			main.criar_projetil(global_position + dir * (raio + 8.0), dir, int(dano), String(def.get("projetil", "sombra")), float(def["alcance"]) + 120.0, true)
 	elif def.has("investida"):
 		investindo = true
 		acertou_investida = false

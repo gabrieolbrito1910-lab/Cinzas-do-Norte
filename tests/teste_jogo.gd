@@ -361,12 +361,129 @@ func _rodar() -> void:
 	# save guarda exploração e câmera, e lê save antigo
 	main.salvar()
 	var dados = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-	checar(dados["versao"] == 4 and dados.has("skills") and String(dados["explorado"]).length() > 10, "save guarda a exploração")
+	checar(dados["versao"] == 5 and dados.has("skills") and String(dados["explorado"]).length() > 10, "save guarda a exploração")
 	var antigo := FileAccess.open("user://save.json", FileAccess.WRITE)
 	antigo.store_string(JSON.stringify({"versao": 2, "xp": 500, "renascer": [1500, 4300], "equip": {"arma": "espada_ferro"}}))
 	antigo.close()
 	main._carregar()
 	checar(p.ponto_renascer == Vector2(1500, 7300), "save antigo desce 3000 px (%s)" % str(p.ponto_renascer))
+
+	# ===== leste, vilas, mercador, tarefas, madeira, construção, pesca =====
+	reviver(p)
+	p.vida = p.vida_max()
+	var D2 = root.get_node("Data")
+	var tipos_leste := {}
+	for e in get_nodes_in_group("inimigos"):
+		if e.global_position.x > 6000:
+			tipos_leste[e.tipo] = true
+	checar(tipos_leste.has("javali") and tipos_leste.has("urso") and tipos_leste.has("bandido") and tipos_leste.has("bandido_arqueiro") and tipos_leste.has("ent") and tipos_leste.has("homem_peixe"), "monstros do leste (%s)" % ", ".join(tipos_leste.keys()))
+	checar(main.npcs.size() >= 6 and main.construcoes.size() >= 10, "vilas com casas e moradores (%d npcs, %d casas)" % [main.npcs.size(), main.construcoes.size()])
+	checar(main.world.estradas.size() >= 5 and main.world.is_estrada(Vector2(2950, 7700)), "estradas")
+
+	# montanhas bloqueiam
+	p.global_position = Vector2(7000, 3150)
+	p.entrada = Vector2.UP
+	await esperar(90)
+	p.entrada = Vector2.ZERO
+	checar(p.global_position.y > 2900, "montanhas bloqueiam a passagem (y=%d)" % p.global_position.y)
+
+	# mercador: vender loot e comprar
+	var mercador: Node2D = null
+	for n in main.npcs:
+		if n.tipo == "mercador":
+			mercador = n
+			break
+	p.global_position = mercador.global_position + Vector2(0, 30)
+	await esperar(5)
+	checar(main.objeto_proximo()[0] == "npc", "perto do mercador o botão vira FALAR")
+	main.interagir()
+	checar(main.hud.painel_npc.visible and paused, "mercador abre a loja")
+	p.mochila = {"osso": 10, "armadura_ferro": 1, "carne": 2}
+	var ganho: int = main.vender_loot()
+	checar(ganho == 10 * D2.preco("osso") + D2.preco("armadura_ferro") and p.mochila.has("carne") and not p.mochila.has("osso"), "vender todo o loot (+%d) mantém a comida" % ganho)
+	var moedas_antes: int = p.mochila["moedas"]
+	checar(main.comprar("pocao_vida") == "" and p.mochila.has("pocao_vida") and p.mochila["moedas"] < moedas_antes, "comprar poção")
+	main.hud.fechar_painel_npc()
+
+	# tarefas
+	main.tarefas = []
+	checar(main.aceitar_tarefa("lobo", 2) == "", "aceitar tarefa")
+	var xp_t: int = p.xp
+	var lobos := 0
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "lobo" and lobos < 2:
+			lobos += 1
+			e.receber_dano(9999, e.global_position)
+	await esperar(2)
+	checar(main.tarefas.is_empty() and main.tarefas_concluidas >= 1 and p.xp > xp_t + 36, "tarefa conclui e dá XP (%d)" % (p.xp - xp_t))
+
+	# madeira
+	p.adicionar_item("machado_lenhador", 1)
+	var arvore: Dictionary = {}
+	for a2 in main.world.arvores:
+		if a2["tipo"] == "carvalho" and a2["pos"].x < 6000 and a2["pos"].y > 7000:
+			arvore = a2
+			break
+	p.global_position = arvore["pos"] + Vector2(0, arvore["raio"] * 0.5 + 16)
+	await esperar(3)
+	checar(main.objeto_proximo()[0] == "arvore", "com machado, perto da árvore o botão vira CORTAR")
+	var madeira_antes := int(p.mochila.get("madeira", 0))
+	for i in 6:
+		p.cd_ataque = 0
+		p.estado = "normal"
+		main.interagir()
+	checar(int(p.mochila.get("madeira", 0)) > madeira_antes and float(arvore["toco_ate"]) > 0.0, "árvore cai e dá madeira (%d)" % p.mochila.get("madeira", 0))
+	main.tempo_jogo += 400.0
+	main.world.rebrotar(main.tempo_jogo)
+	checar(float(arvore["toco_ate"]) == 0.0, "árvore volta a crescer")
+
+	# construir casa e descansar nela
+	p.mochila["madeira"] = 100
+	p.global_position = Vector2(3600, 8300)
+	p.direcao = Vector2.UP
+	var erro_casa: String = main.construir("casa")
+	checar(erro_casa == "" and main.construidas.size() >= 1, "construir casa (%s)" % erro_casa)
+	var casa: Node2D = main.construcoes[-1]
+	p.global_position = casa.ponto_porta()
+	p.t_combate = 0
+	await esperar(2)
+	checar(main.objeto_proximo()[0] == "casa", "porta da casa: DESCANSAR")
+	main.interagir()
+	checar(p.ponto_renascer.distance_to(casa.ponto_porta()) < 5, "casa vira ponto de renascer")
+
+	# pesca
+	p.mochila["vara_pesca"] = 1
+	var lago := Vector2.INF
+	for y in range(100, 112):
+		for x in range(76, 130):
+			var q := Vector2(x * 80 + 40, y * 80 + 40)
+			if main.world.is_mar(q):
+				lago = q
+				break
+		if lago != Vector2.INF:
+			break
+	p.global_position = lago - Vector2(120, 0)
+	p.sede = p.sede_max()
+	var achou_agua := false
+	for i in 40:
+		p.global_position += Vector2(5, 0)
+		await esperar(1)
+		var o: Array = main.objeto_proximo()
+		if not o.is_empty() and o[0] == "pescar":
+			achou_agua = true
+			break
+	checar(achou_agua, "perto do mar com vara: PESCAR")
+	var pesca_antes: float = float(p.tentativas["pesca"]) + p.skills["pesca"] * 1000
+	main.interagir()
+	checar(p.estado == "pescando", "começa a pescar")
+	await esperar(300)
+	checar(float(p.tentativas["pesca"]) + p.skills["pesca"] * 1000 > pesca_antes and p.estado == "normal", "pesca termina e treina a skill")
+
+	# save guarda construções e tarefas
+	main.aceitar_tarefa("urso", 20)
+	main.salvar()
+	var dados2 = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+	checar(dados2["construidas"].size() >= 1 and dados2["tarefas"].size() == 1, "save guarda construções e tarefas")
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

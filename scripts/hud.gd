@@ -27,6 +27,13 @@ var no_minimapa: Control
 var t_minimapa := 0.0
 var t_redesenho := 0.0
 var rolagem_itens: ScrollContainer
+var painel_npc: PanelContainer
+var titulo_npc: Label
+var info_npc: Label
+var lista_npc: VBoxContainer
+var rolagem_npc: ScrollContainer
+var npc_aberto: Node = null
+var modo_painel := ""   # loja, tarefas, construir
 var rotulo_skills: Label
 var arrastando_lista := false
 var arrastou := false       # true = o dedo rolou a lista, então o toque não usa item
@@ -49,6 +56,7 @@ func _ready() -> void:
 			_minimapa(no_minimapa))
 	add_child(no_minimapa)
 	_criar_mochila()
+	_criar_painel_npc()
 
 
 func _layout() -> void:
@@ -126,6 +134,14 @@ func _texto_usar() -> String:
 			return "COLHER"
 		"agua":
 			return "BEBER"
+		"npc":
+			return "FALAR"
+		"casa":
+			return "DESCANSAR"
+		"arvore":
+			return "CORTAR"
+		"pescar":
+			return "PESCAR"
 	return "USAR"
 
 
@@ -172,7 +188,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if painel_mochila.visible:
-		_input_mochila(event)
+		_input_rolagem(event, rolagem_itens)
+		return
+	if painel_npc.visible:
+		_input_rolagem(event, rolagem_npc)
 		return
 	if mapa_aberto:
 		if event is InputEventScreenTouch and event.pressed:
@@ -253,18 +272,222 @@ func _acionar(id: String) -> void:
 			alternar_mochila()
 
 
+# ---------- painel de moradores (loja, tarefas) e construção ----------
+
+func _criar_painel_npc() -> void:
+	painel_npc = PanelContainer.new()
+	painel_npc.visible = false
+	painel_npc.process_mode = Node.PROCESS_MODE_ALWAYS
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.1, 0.1, 0.12, 0.97)
+	estilo.border_color = Color(0.75, 0.6, 0.3)
+	estilo.set_border_width_all(3)
+	estilo.set_corner_radius_all(12)
+	estilo.set_content_margin_all(16)
+	painel_npc.add_theme_stylebox_override("panel", estilo)
+	add_child(painel_npc)
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	painel_npc.add_child(coluna)
+	titulo_npc = Label.new()
+	titulo_npc.add_theme_font_size_override("font_size", 26)
+	titulo_npc.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
+	coluna.add_child(titulo_npc)
+	info_npc = Label.new()
+	info_npc.add_theme_font_size_override("font_size", 16)
+	info_npc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(info_npc)
+	rolagem_npc = ScrollContainer.new()
+	rolagem_npc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem_npc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	coluna.add_child(rolagem_npc)
+	lista_npc = VBoxContainer.new()
+	lista_npc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_npc.add_theme_constant_override("separation", 6)
+	rolagem_npc.add_child(lista_npc)
+	var fechar := Button.new()
+	fechar.text = "Fechar"
+	fechar.custom_minimum_size = Vector2(0, 56)
+	fechar.add_theme_font_size_override("font_size", 22)
+	fechar.pressed.connect(fechar_painel_npc)
+	coluna.add_child(fechar)
+
+
+func _abrir_painel(modo: String) -> void:
+	modo_painel = modo
+	painel_npc.visible = true
+	get_tree().paused = true
+	toques.clear()
+	dedo_joystick = -1
+	main.player.entrada = Vector2.ZERO
+	var largura := minf(860.0, size.x - 60.0)
+	painel_npc.size = Vector2(largura, size.y - 40.0)
+	painel_npc.position = (size - painel_npc.size) / 2.0
+	_atualizar_painel_npc()
+
+
+func fechar_painel_npc() -> void:
+	painel_npc.visible = false
+	get_tree().paused = false
+	npc_aberto = null
+
+
+func abrir_npc(npc: Node) -> void:
+	npc_aberto = npc
+	_abrir_painel("tarefas" if npc.tipo == "tarefas" else "loja")
+
+
+func abrir_construir() -> void:
+	npc_aberto = null
+	_abrir_painel("construir")
+
+
+func _moedas() -> int:
+	return int(main.player.mochila.get("moedas", 0))
+
+
+## Uma linha com ícone, texto e um botão de ação.
+func _linha(id_icone: String, texto: String, acao: String, ao_tocar: Callable, habilitado: bool = true) -> void:
+	var botao := Button.new()
+	botao.custom_minimum_size = Vector2(0, 60)
+	botao.disabled = not habilitado
+	var caixa := HBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.offset_left = 6
+	caixa.offset_right = -10
+	caixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caixa.add_theme_constant_override("separation", 10)
+	botao.add_child(caixa)
+	if id_icone != "":
+		var icone := IconItem.new()
+		icone.id = id_icone
+		icone.custom_minimum_size = Vector2(52, 52)
+		icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		caixa.add_child(icone)
+	var rotulo := Label.new()
+	rotulo.text = texto
+	rotulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rotulo.add_theme_font_size_override("font_size", 17)
+	caixa.add_child(rotulo)
+	var rotulo_acao := Label.new()
+	rotulo_acao.text = acao
+	rotulo_acao.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo_acao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rotulo_acao.add_theme_font_size_override("font_size", 17)
+	rotulo_acao.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
+	caixa.add_child(rotulo_acao)
+	botao.pressed.connect(func():
+		if arrastou:
+			return
+		ao_tocar.call()
+		_atualizar_painel_npc())
+	lista_npc.add_child(botao)
+
+
+func _secao(texto: String) -> void:
+	var rotulo := Label.new()
+	rotulo.text = texto
+	rotulo.add_theme_font_size_override("font_size", 18)
+	rotulo.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	lista_npc.add_child(rotulo)
+
+
+func _atualizar_painel_npc() -> void:
+	if not painel_npc.visible:
+		return
+	for filho in lista_npc.get_children():
+		filho.queue_free()
+	var p: Node = main.player
+	match modo_painel:
+		"loja":
+			var tipo: String = npc_aberto.tipo if npc_aberto else "mercador"
+			titulo_npc.text = "%s  ·  %d moedas" % [npc_aberto.nome() if npc_aberto else "Loja", _moedas()]
+			var previa := 0
+			for id in p.mochila.keys():
+				var t: String = Data.ITENS[id]["tipo"]
+				if not (id == "moedas" or id == "madeira" or t in ["comida", "pocao", "ferramenta"]):
+					previa += Data.preco(id) * int(p.mochila[id])
+			info_npc.text = "Toque num item seu para vender 1. Comida, poções, ferramentas e madeira não entram no \"vender todo o loot\"."
+			_linha("moedas", "Vender todo o loot", "+%d" % previa, func():
+				var ganho: int = main.vender_loot()
+				mensagem("Você vendeu o loot por %d moedas." % ganho, Color(1, 0.85, 0.4)), previa > 0)
+			_secao("COMPRAR")
+			for id in Data.LOJA.get(tipo, []):
+				var preco := Data.preco_compra(id)
+				var item_id: String = id
+				_linha(id, Data.nome_item(id) + ("\n" + Data.resumo_item(id) if Data.resumo_item(id) != "" else ""), "%d moedas" % preco, func():
+					var erro: String = main.comprar(item_id)
+					mensagem(erro if erro != "" else "Comprou: %s." % Data.nome_item(item_id)), _moedas() >= preco)
+			_secao("VENDER")
+			var ids: Array = p.mochila.keys()
+			ids.sort()
+			for id in ids:
+				if id == "moedas":
+					continue
+				var item_id: String = id
+				_linha(id, "%dx %s" % [p.mochila[id], Data.nome_item(id)], "%d cada" % Data.preco(id), func():
+					var ganho: int = main.vender(item_id, 1)
+					if ganho > 0:
+						mensagem("+%d moedas." % ganho, Color(1, 0.85, 0.4)))
+		"tarefas":
+			titulo_npc.text = "Tarefas  ·  %d concluídas" % main.tarefas_concluidas
+			info_npc.text = "Aceite até %d tarefas. Ao matar todos os monstros pedidos, você ganha XP e moedas na hora, onde estiver." % Data.MAX_TAREFAS
+			if not main.tarefas.is_empty():
+				_secao("EM ANDAMENTO")
+				for t in main.tarefas:
+					var tipo_t: String = t["tipo"]
+					_linha("", "%s: %d/%d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], t["alvo"]], "Desistir", func():
+						main.cancelar_tarefa(tipo_t))
+			_secao("DISPONÍVEIS")
+			for linha in Data.TAREFAS:
+				var tipo_t: String = linha[0]
+				var qtd: int = linha[1]
+				var ativa := false
+				for t in main.tarefas:
+					if t["tipo"] == tipo_t:
+						ativa = true
+				if ativa:
+					continue
+				var premio := Data.recompensa_tarefa(tipo_t, qtd)
+				var def: Dictionary = Data.INIMIGOS[tipo_t]
+				_linha("", "%s  ×%d  (%d XP cada)\nPrêmio: %d XP e %d moedas" % [def["nome"], qtd, def["xp"], premio["xp"], premio["moedas"]], "Aceitar", func():
+					var erro: String = main.aceitar_tarefa(tipo_t, qtd)
+					mensagem(erro if erro != "" else "Tarefa aceita!", Color(0.6, 1, 0.6)), main.tarefas.size() < Data.MAX_TAREFAS)
+		"construir":
+			var madeira := int(p.mochila.get("madeira", 0))
+			titulo_npc.text = "Construir  ·  %d madeira" % madeira
+			info_npc.text = "Corte árvores com um machado (equipado ou na mochila) para ganhar madeira. A construção aparece na sua frente."
+			var opcoes := [
+				["casa", "Casa de madeira: descanse e renasça nela, como numa fogueira."],
+				["fogueira", "Fogueira: ponto de descanso em qualquer lugar."],
+				["cerca", "Cerca: monte a sua vila."],
+			]
+			for o in opcoes:
+				var tipo_c: String = o[0]
+				var custo: int = main.Building.CUSTO[tipo_c]
+				_linha("madeira", "%s\n%s" % [main.Building.NOMES[tipo_c], o[1]], "%d madeira" % custo, func():
+					var erro: String = main.construir(tipo_c)
+					if erro != "":
+						mensagem(erro, Color(1, 0.6, 0.4))
+					else:
+						mensagem("%s construída!" % main.Building.NOMES[tipo_c], Color(0.85, 0.65, 0.4))
+						fechar_painel_npc(), madeira >= custo)
+
+
 # ---------- rolagem da mochila ----------
 
-func _input_mochila(event: InputEvent) -> void:
+func _input_rolagem(event: InputEvent, rolagem: ScrollContainer) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			arrastou = false
 			arrasto_total = 0.0
-			arrastando_lista = rolagem_itens.get_global_rect().has_point(event.position)
+			arrastando_lista = rolagem.get_global_rect().has_point(event.position)
 		else:
 			arrastando_lista = false
 	elif event is InputEventScreenDrag and arrastando_lista:
-		rolagem_itens.scroll_vertical -= int(event.relative.y)
+		rolagem.scroll_vertical -= int(event.relative.y)
 		arrasto_total += absf(event.relative.y)
 		if arrasto_total > 12.0:
 			arrastou = true
@@ -398,6 +621,14 @@ func _criar_mochila() -> void:
 	esquerda.add_child(rotulo_skills)
 	var linha_botoes := HBoxContainer.new()
 	esquerda.add_child(linha_botoes)
+	var botao_construir := Button.new()
+	botao_construir.text = "Construir"
+	botao_construir.custom_minimum_size = Vector2(0, 46)
+	botao_construir.add_theme_font_size_override("font_size", 14)
+	botao_construir.pressed.connect(func():
+		alternar_mochila()
+		abrir_construir())
+	linha_botoes.add_child(botao_construir)
 	botao_camera = Button.new()
 	botao_camera.custom_minimum_size = Vector2(0, 46)
 	botao_camera.add_theme_font_size_override("font_size", 14)
@@ -607,6 +838,15 @@ func _draw() -> void:
 	draw_rect(Rect2(px, 64, 250, 8), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(px, 64, 250 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 8), Color(1, 0.8, 0.3))
 	draw_string(fonte, Vector2(px, 92), "XP %d / %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.85, 0.8))
+	# moedas e tarefas ativas
+	draw_string_outline(fonte, Vector2(px, 116), "Moedas: %d" % _moedas(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.8))
+	draw_string(fonte, Vector2(px, 116), "Moedas: %d" % _moedas(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.9, 0.95))
+	var y_tarefa := 176.0
+	for t in main.tarefas:
+		var texto_t := "%s %d/%d" % [Data.INIMIGOS[t["tipo"]]["nome"], t["feitos"], t["alvo"]]
+		draw_string_outline(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+		draw_string(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.6, 1, 0.65))
+		y_tarefa += 20.0
 	# contador de FPS (para medir no celular)
 	draw_string(fonte, Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
 	# chefe
@@ -659,7 +899,10 @@ func _draw() -> void:
 		var alfa := 0.25 if desativado else (0.75 if apertado else 0.45)
 		draw_circle(b["centro"], raio, Color(cor, alfa))
 		draw_arc(b["centro"], raio, 0, TAU, 40, Color(cor.lightened(0.3), 0.9), 3.0, true)
-		_texto_centro(b["centro"], b["texto"], 18 if raio > 40 else 14, Color(1, 1, 1, 0.95), raio * 2.4)
+		var tam_fonte := 18 if raio > 40 else 14
+		if String(b["texto"]).length() > 7:
+			tam_fonte -= 3
+		_texto_centro(b["centro"], b["texto"], tam_fonte, Color(1, 1, 1, 0.95), raio * 2.4)
 	if mapa_aberto:
 		_mapa_inteiro()
 		return

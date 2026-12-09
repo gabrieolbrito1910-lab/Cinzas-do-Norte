@@ -10,6 +10,8 @@ const Bonfire = preload("res://scripts/bonfire.gd")
 const Bush = preload("res://scripts/bush.gd")
 const FloatText = preload("res://scripts/float_text.gd")
 const Hud = preload("res://scripts/hud.gd")
+const Building = preload("res://scripts/building.gd")
+const Npc = preload("res://scripts/npc.gd")
 
 const SEMENTE_MUNDO := 1910
 const ARQUIVO_SAVE := "user://save.json"
@@ -49,6 +51,14 @@ var imagem_nevoa: Image
 var textura_nevoa: ImageTexture
 var t_explorar := 0.0
 
+# vilas, construções e tarefas
+var npcs: Array = []
+var construcoes: Array = []      # casas e cercas (das vilas e do jogador)
+var construidas: Array = []      # o que o jogador construiu: {tipo, x, y, ang}
+var tarefas: Array = []          # ativas: {tipo, alvo, feitos}
+var tarefas_concluidas := 0
+var t_rebrotar := 0.0
+
 
 func _ready() -> void:
 	_configurar_teclas()
@@ -83,6 +93,16 @@ func _ready() -> void:
 
 	for f in fogueiras:
 		f.main = self
+	for v in world.vilas:
+		for c in v["casas"]:
+			_criar_construcao("casa", c, 0.0, false)
+		for n in v["npcs"]:
+			var npc := Npc.new()
+			npc.main = self
+			npc.tipo = n["tipo"]
+			npc.position = n["pos"]
+			entidades.add_child(npc)
+			npcs.append(npc)
 	_criar_clima()
 	_criar_nevoa()
 
@@ -96,6 +116,17 @@ func _ready() -> void:
 
 	_gerar_spawns()
 	_carregar()
+	for c in construidas:
+		var pos_c := Vector2(float(c["x"]), float(c["y"]))
+		if String(c["tipo"]) == "fogueira":
+			var f := Bonfire.new()
+			f.position = pos_c
+			f.main = self
+			f.acesa = true
+			entidades.add_child(f)
+			fogueiras.append(f)
+		else:
+			_criar_construcao(String(c["tipo"]), pos_c, float(c.get("ang", 0.0)), true)
 	_criar_inimigos()
 	achatamento = INCLINACAO if camera_inclinada else 1.0
 	aplicar_graficos()
@@ -137,7 +168,7 @@ func _gerar_spawns() -> void:
 	while spawns.size() < 150 and tentativas < 2000:
 		tentativas += 1
 		# mapa antigo: mesma sequência de antes, deslocada para baixo
-		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, 6000.0 - 150)) + Vector2(0, world.DESLOCAMENTO_SUL)
+		var p := Vector2(rng.randf_range(150, world.LARGURA_ANTIGA - 150), rng.randf_range(150, 6000.0 - 150)) + Vector2(0, world.DESLOCAMENTO_SUL)
 		if world.is_agua(p) or p.distance_to(world.inicio) < 650.0 or _perto_de_arena(p, 650.0):
 			continue
 		var perto_fogueira := false
@@ -165,6 +196,42 @@ func _gerar_spawns() -> void:
 	for i in world.arenas_chefe.size():
 		spawns.append({"tipo": "guardiao", "pos": world.arenas_chefe[i], "no": null, "chefe": i})
 	_gerar_spawns_sombrios()
+	_gerar_spawns_leste()
+
+
+## Leste: Bosque Antigo (javalis, ursos, bandidos, ents) e Costa (homens-peixe).
+func _gerar_spawns_leste() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 4242
+	var criados := 0
+	var tentativas := 0
+	while criados < 150 and tentativas < 3000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(world.LARGURA_ANTIGA + 150, world.INICIO_MAR - 120), rng.randf_range(world.LIMITE_SOMBRIO + 200, world.TAMANHO.y - 150))
+		if world.is_agua(p) or world._perto_de_vila(p, 700.0) or world.is_estrada(p):
+			continue
+		var perto_fogueira := false
+		for f in world.pontos_fogueira:
+			if p.distance_to(f) < 380.0:
+				perto_fogueira = true
+		if perto_fogueira:
+			continue
+		var tabela: Array
+		if p.x > world.INICIO_COSTA - 150:
+			tabela = [["homem_peixe", 1]]
+		elif p.y < 5200:
+			tabela = [["urso", 3], ["ent", 2], ["bandido_arqueiro", 2], ["bandido", 2]]
+		elif p.y < 7200:
+			tabela = [["javali", 3], ["urso", 2], ["bandido", 3], ["bandido_arqueiro", 2]]
+		else:
+			tabela = [["javali", 5], ["bandido", 2], ["bandido_arqueiro", 1]]
+		var tipo := _sortear(tabela, rng.randf())
+		var quantidade := 1
+		if tipo == "javali" or tipo == "bandido":
+			quantidade = rng.randi_range(1, 3)
+		for i in quantidade:
+			spawns.append({"tipo": tipo, "pos": p + Vector2(i * 36, (i % 2) * 32), "no": null})
+			criados += 1
 
 
 func _sortear(tabela: Array, r: float) -> String:
@@ -187,7 +254,7 @@ func _gerar_spawns_sombrios() -> void:
 	var tentativas := 0
 	while criados < 120 and tentativas < 3000:
 		tentativas += 1
-		var p := Vector2(rng.randf_range(150, world.TAMANHO.x - 150), rng.randf_range(150, world.LIMITE_SOMBRIO - 250))
+		var p := Vector2(rng.randf_range(150, world.LARGURA_ANTIGA - 150), rng.randf_range(150, world.LIMITE_SOMBRIO - 250))
 		if world.is_agua(p) or _perto_de_arena(p, 700.0):
 			continue
 		var perto_fogueira := false
@@ -268,6 +335,7 @@ func _process(delta: float) -> void:
 	if t_checar_chefes <= 0.0:
 		t_checar_chefes = 5.0
 		_checar_volta_dos_chefes()
+		world.rebrotar(tempo_jogo)
 	_atualizar_camera(delta)
 	_atualizar_clima(delta)
 	t_explorar -= delta
@@ -475,18 +543,53 @@ func chefe_em_combate() -> Node2D:
 	return null
 
 
-## Objeto perto do jogador que pode ser usado: [tipo, nó] ou [].
+## Objeto perto do jogador que pode ser usado: [tipo, nó/dados] ou [].
+## Ordem: morador, fogueira, casa, arbusto, árvore (com machado), água (pescar ou beber).
 func objeto_proximo() -> Array:
 	var pos := player.global_position
+	for n in npcs:
+		if pos.distance_to(n.global_position) < RAIO_INTERACAO:
+			return ["npc", n]
 	for f in fogueiras:
 		if pos.distance_to(f.global_position) < RAIO_INTERACAO:
 			return ["fogueira", f]
+	for c in construcoes:
+		if c.tipo == "casa" and pos.distance_to(c.ponto_porta()) < RAIO_INTERACAO:
+			return ["casa", c]
 	for b in arbustos:
-		if b.com_frutas and pos.distance_to(b.global_position) < RAIO_INTERACAO:
+		if b.com_frutas and absf(pos.x - b.global_position.x) < RAIO_INTERACAO and pos.distance_to(b.global_position) < RAIO_INTERACAO:
 			return ["arbusto", b]
-	if world.is_agua(pos):
-		return ["agua", null]
+	if tem_machado():
+		var arvore: Dictionary = world.arvore_proxima(pos, 30.0)
+		if not arvore.is_empty():
+			return ["arvore", arvore]
+	var ponto_agua := agua_por_perto()
+	if ponto_agua != Vector2.INF:
+		if player.mochila.has("vara_pesca") and player.sede > player.sede_max() * 0.6:
+			return ["pescar", ponto_agua]
+		return ["agua", ponto_agua]
 	return []
+
+
+func tem_machado() -> bool:
+	if player.classe_arma() == "machado":
+		return true
+	for id in player.mochila.keys():
+		if String(Data.ITENS[id].get("classe", "")) == "machado":
+			return true
+	return false
+
+
+## Um ponto de água a até ~70 px do jogador (ou Vector2.INF).
+func agua_por_perto() -> Vector2:
+	var pos := player.global_position
+	if world.is_agua(pos):
+		return pos + player.direcao * 30.0
+	for k in 8:
+		var p := pos + Vector2.from_angle(player.direcao.angle() + k * TAU / 8.0) * 60.0
+		if world.is_agua(p):
+			return p
+	return Vector2.INF
 
 
 func interagir() -> void:
@@ -495,13 +598,33 @@ func interagir() -> void:
 		hud.mensagem("Nada para usar aqui.")
 		return
 	match String(obj[0]):
+		"npc":
+			hud.abrir_npc(obj[1])
 		"fogueira":
 			descansar(obj[1])
+		"casa":
+			_descansar_em(obj[1].ponto_porta(), "Você descansou na casa.")
 		"arbusto":
 			var qtd: int = obj[1].colher()
 			if qtd > 0:
 				player.adicionar_item("frutas", qtd)
 				hud.mensagem("Você colheu %d frutas." % qtd, Color(0.9, 0.5, 0.7))
+		"arvore":
+			if player.cd_ataque > 0.0:
+				return
+			player.cd_ataque = 0.45
+			player.estado = "ataque"
+			player.duracao_estado = 0.3
+			player.t_estado = 0.3
+			player.direcao = (obj[1]["pos"] - player.global_position).normalized()
+			var madeira: int = world.cortar(obj[1], tempo_jogo)
+			tremer_camera(2.0)
+			if madeira > 0:
+				player.adicionar_item("madeira", madeira)
+				hud.mensagem("A árvore caiu! +%d madeira." % madeira, Color(0.85, 0.65, 0.4))
+				texto_flutuante("+%d madeira" % madeira, player.global_position + Vector2(0, -36), Color(0.85, 0.65, 0.4))
+		"pescar":
+			player.comecar_pesca(obj[1])
 		"agua":
 			player.sede = player.sede_max()
 			hud.mensagem("Você bebeu água.", Color(0.5, 0.8, 1))
@@ -514,13 +637,159 @@ func descansar(fogueira: Node2D) -> void:
 	if not fogueira.acesa:
 		fogueira.acesa = true
 		hud.mensagem("Fogueira acesa.", Color(1, 0.7, 0.3))
+	_descansar_em(fogueira.global_position + Vector2(0, 40), "Você descansou. Os inimigos voltaram a andar pelo mundo.")
+
+
+func _descansar_em(ponto: Vector2, texto: String) -> void:
+	if player.t_combate > 0.0:
+		hud.mensagem("Não dá para descansar em combate.", Color(1, 0.5, 0.4))
+		return
 	player.vida = player.vida_max()
 	player.mana = player.mana_max()
 	player.stamina = player.stamina_max()
-	player.ponto_renascer = fogueira.global_position + Vector2(0, 40)
+	player.ponto_renascer = ponto
 	_criar_inimigos()
 	salvar()
-	hud.mensagem("Você descansou. Os inimigos voltaram a andar pelo mundo.", Color(1, 0.75, 0.4))
+	hud.mensagem(texto, Color(1, 0.75, 0.4))
+
+
+# ---------- pesca ----------
+
+## Chamado pelo jogador quando a pesca termina.
+func resultado_pesca(ponto: Vector2) -> void:
+	player.treinar("pesca")
+	var habilidade: int = player.skills["pesca"]
+	var chance := clampf(0.35 + (habilidade - 10) * 0.025, 0.35, 0.9)
+	if randf() > chance:
+		hud.mensagem("Nada mordeu a isca.", Color(0.7, 0.8, 0.9))
+		return
+	var tabela: Array
+	if world.is_mar(ponto):
+		tabela = [["peixe", 40], ["salmao", 30 + habilidade], ["peixe_dourado", 2 + habilidade * 0.2], ["perola", 1 + habilidade * 0.1]]
+	else:
+		tabela = [["peixe", 60], ["truta", 25 + habilidade], ["peixe_dourado", 1 + habilidade * 0.1]]
+	var id := _sortear(tabela, randf())
+	player.adicionar_item(id, 1)
+	var cor := Color(0.6, 0.85, 1.0) if Data.ITENS[id]["tipo"] == "comida" else Color(1, 0.85, 0.3)
+	hud.mensagem("Você pescou: %s!" % Data.nome_item(id), cor)
+	texto_flutuante(Data.nome_item(id), player.global_position + Vector2(0, -36), cor)
+
+
+# ---------- construção ----------
+
+func _criar_construcao(tipo: String, pos: Vector2, ang: float, do_jogador: bool) -> Node2D:
+	var c := Building.new()
+	c.configurar(tipo, pos, ang, do_jogador)
+	entidades.add_child(c)
+	construcoes.append(c)
+	return c
+
+
+## Tenta construir na frente do jogador. Retorna o motivo se não der.
+func construir(tipo: String) -> String:
+	var custo: int = Building.CUSTO[tipo]
+	if int(player.mochila.get("madeira", 0)) < custo:
+		return "Precisa de %d madeira." % custo
+	var distancia := 110.0 if tipo == "casa" else 50.0
+	var pos: Vector2 = player.global_position + player.direcao * distancia
+	var raio_livre := 95.0 if tipo == "casa" else 36.0
+	if world.is_agua(pos) or world.e_montanha(pos):
+		return "Não dá para construir aqui."
+	for a in world.arvores:
+		if float(a["toco_ate"]) <= 0.0 and pos.distance_to(a["pos"]) < raio_livre:
+			return "Tem árvore no caminho."
+	for r in world.rochas:
+		if pos.distance_to(r[0]) < raio_livre:
+			return "Tem pedra no caminho."
+	for c in construcoes:
+		if pos.distance_to(c.global_position) < raio_livre + (60.0 if c.tipo == "casa" else 20.0):
+			return "Muito perto de outra construção."
+	if pos.distance_to(player.global_position) < 20.0:
+		return "Afaste-se um pouco."
+	player.remover_item("madeira", custo)
+	if tipo == "fogueira":
+		var f := Bonfire.new()
+		f.position = pos
+		f.main = self
+		f.acesa = true
+		entidades.add_child(f)
+		fogueiras.append(f)
+	else:
+		var ang := 0.0
+		if tipo == "cerca":
+			ang = player.direcao.orthogonal().angle()
+		_criar_construcao(tipo, pos, ang, true)
+		construidas.append({"tipo": tipo, "x": pos.x, "y": pos.y, "ang": ang})
+	if tipo == "fogueira":
+		construidas.append({"tipo": "fogueira", "x": pos.x, "y": pos.y, "ang": 0.0})
+	salvar()
+	return ""
+
+
+# ---------- mercador ----------
+
+func vender(id: String, quantidade: int) -> int:
+	var qtd := mini(quantidade, int(player.mochila.get(id, 0)))
+	if qtd <= 0 or id == "moedas":
+		return 0
+	var ganho := Data.preco(id) * qtd
+	player.remover_item(id, qtd)
+	player.adicionar_item("moedas", ganho)
+	return ganho
+
+
+## Vende tudo que é loot: materiais, objetos de valor e equipamentos guardados.
+## Comida, poções, ferramentas e madeira ficam.
+func vender_loot() -> int:
+	var total := 0
+	for id in player.mochila.keys():
+		var tipo: String = Data.ITENS[id]["tipo"]
+		if id == "moedas" or id == "madeira" or tipo in ["comida", "pocao", "ferramenta"]:
+			continue
+		total += vender(id, int(player.mochila[id]))
+	return total
+
+
+func comprar(id: String) -> String:
+	var preco := Data.preco_compra(id)
+	if int(player.mochila.get("moedas", 0)) < preco:
+		return "Moedas insuficientes."
+	player.remover_item("moedas", preco)
+	player.adicionar_item(id, 1)
+	return ""
+
+
+# ---------- tarefas ----------
+
+func aceitar_tarefa(tipo: String, alvo: int) -> String:
+	if tarefas.size() >= Data.MAX_TAREFAS:
+		return "Você já tem %d tarefas." % Data.MAX_TAREFAS
+	for t in tarefas:
+		if t["tipo"] == tipo:
+			return "Você já está nessa tarefa."
+	tarefas.append({"tipo": tipo, "alvo": alvo, "feitos": 0})
+	return ""
+
+
+func cancelar_tarefa(tipo: String) -> void:
+	for t in tarefas:
+		if t["tipo"] == tipo:
+			tarefas.erase(t)
+			return
+
+
+func _contar_tarefa(tipo: String) -> void:
+	for t in tarefas.duplicate():
+		if t["tipo"] != tipo:
+			continue
+		t["feitos"] = int(t["feitos"]) + 1
+		if int(t["feitos"]) >= int(t["alvo"]):
+			var premio := Data.recompensa_tarefa(tipo, int(t["alvo"]))
+			tarefas.erase(t)
+			tarefas_concluidas += 1
+			player.adicionar_item("moedas", premio["moedas"])
+			hud.mensagem("Tarefa concluída: %s! +%d XP, +%d moedas." % [Data.INIMIGOS[tipo]["nome"], premio["xp"], premio["moedas"]], Color(0.5, 1, 0.6))
+			player.ganhar_xp(premio["xp"])
 
 
 # ---------- eventos ----------
@@ -552,6 +821,7 @@ func tremer_camera(forca: float) -> void:
 func inimigo_morreu(e: Node2D) -> void:
 	var def: Dictionary = e.def
 	player.ganhar_xp(int(def["xp"]))
+	_contar_tarefa(e.tipo)
 	texto_flutuante("+%d XP" % int(def["xp"]), e.global_position + Vector2(0, -40), Color(0.6, 1, 0.6))
 	var itens := {}
 	for linha in def["loot"]:
@@ -621,7 +891,7 @@ func renascer() -> void:
 
 func salvar() -> void:
 	var dados := {
-		"versao": 4,
+		"versao": 5,
 		"xp": player.xp,
 		"vida": player.vida,
 		"fome": player.fome,
@@ -634,6 +904,9 @@ func salvar() -> void:
 		"chefes_mortos": chefes_mortos,
 		"tempo_jogo": tempo_jogo,
 		"skills": player.skills,
+		"construidas": construidas,
+		"tarefas": tarefas,
+		"tarefas_concluidas": tarefas_concluidas,
 		"tentativas": player.tentativas,
 		"camera_inclinada": camera_inclinada,
 		"graficos_rapidos": graficos_rapidos,
@@ -686,6 +959,19 @@ func _carregar() -> void:
 		fogueiras[i].acesa = bool(acesas[i])
 	chefe_derrotado = bool(dados.get("chefe_derrotado", false))
 	tempo_jogo = float(dados.get("tempo_jogo", 0.0))
+	construidas = []
+	var lista_c = dados.get("construidas", [])
+	if typeof(lista_c) == TYPE_ARRAY:
+		for c in lista_c:
+			if typeof(c) == TYPE_DICTIONARY and String(c.get("tipo", "")) in ["casa", "cerca", "fogueira"]:
+				construidas.append(c)
+	tarefas = []
+	var lista_t = dados.get("tarefas", [])
+	if typeof(lista_t) == TYPE_ARRAY:
+		for t in lista_t:
+			if typeof(t) == TYPE_DICTIONARY and Data.INIMIGOS.has(String(t.get("tipo", ""))):
+				tarefas.append({"tipo": String(t["tipo"]), "alvo": int(t.get("alvo", 10)), "feitos": int(t.get("feitos", 0))})
+	tarefas_concluidas = int(dados.get("tarefas_concluidas", 0))
 	chefes_mortos = {}
 	var mortos = dados.get("chefes_mortos", {})
 	if typeof(mortos) == TYPE_DICTIONARY:

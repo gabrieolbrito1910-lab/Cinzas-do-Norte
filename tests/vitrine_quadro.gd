@@ -28,34 +28,38 @@ func _itens() -> void:
 	for id in Data.ITENS.keys():
 		if id != "punhos":
 			ids.append(id)
-	var colunas := 12
+	var colunas := 14
 	for i in ids.size():
-		var c := Vector2(56 + (i % colunas) * 106, 92 + (i / colunas) * 112)
-		draw_rect(Rect2(c - Vector2(36, 36), Vector2(72, 72)), Color(0.18, 0.17, 0.19))
-		draw_rect(Rect2(c - Vector2(36, 36), Vector2(72, 72)), Color(0.4, 0.35, 0.3), false, 2.0)
-		Visual.icone(self, ids[i], c, 60.0, tempo)
-		_texto(c + Vector2(0, 52), Data.nome_item(ids[i]), 11, 106)
+		var c := Vector2(46 + (i % colunas) * 91, 82 + (i / colunas) * 92)
+		draw_rect(Rect2(c - Vector2(30, 30), Vector2(60, 60)), Color(0.18, 0.17, 0.19))
+		draw_rect(Rect2(c - Vector2(30, 30), Vector2(60, 60)), Color(0.4, 0.35, 0.3), false, 2.0)
+		Visual.icone(self, ids[i], c, 50.0, tempo)
+		_texto(c + Vector2(0, 44), Data.nome_item(ids[i]), 10, 92)
 
 
 func _sets() -> void:
-	_texto(Vector2(640, 34), "SETS (vistos de cima, ampliados 3x)", 26, 800, Color(1, 0.8, 0.5))
+	_texto(Vector2(640, 30), "SETS (vistos de cima)", 24, 800, Color(1, 0.8, 0.5))
 	var sets := [
 		["Sem equipamento", {"arma": "punhos"}],
 		["Couro", {"arma": "espada_curta", "escudo": "escudo_madeira", "elmo": "capuz_couro", "armadura": "armadura_couro", "calca": "calca_couro", "botas": "botas_couro", "capa": "capa_viajante"}],
-		["Ferro", {"arma": "espada_ferro", "escudo": "escudo_ferro", "elmo": "elmo_ferro", "armadura": "armadura_ferro", "calca": "calca_ferro", "botas": "botas_ferro"}],
+		["Ferro", {"arma": "maca_ferro", "escudo": "escudo_ferro", "elmo": "elmo_ferro", "armadura": "armadura_ferro", "calca": "calca_ferro", "botas": "botas_ferro"}],
 		["Mago", {"arma": "cajado_runico", "elmo": "chapeu_mago", "armadura": "manto_mago", "calca": "calca_mago", "botas": "botas_mago", "capa": "capa_mago"}],
 		["Caçador", {"arma": "arco_longo", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_cacador", "capa": "capa_cacador"}],
+		["Bárbaro", {"arma": "machado_barbaro", "escudo": "escudo_madeira", "elmo": "elmo_barbaro", "armadura": "armadura_barbaro", "calca": "calca_barbaro", "botas": "botas_barbaro", "capa": "capa_barbaro"}],
+		["Druida", {"arma": "cajado_druida", "elmo": "capuz_druida", "armadura": "manto_druida", "calca": "calca_druida", "botas": "botas_druida", "capa": "capa_druida"}],
+		["Escamas", {"arma": "arco_elfico", "elmo": "elmo_escamas", "armadura": "armadura_escamas", "calca": "calca_escamas", "botas": "botas_escamas", "capa": "capa_escamas"}],
 		["Cinzas", {"arma": "lamina_cinzas", "escudo": "escudo_cinzas", "elmo": "elmo_cinzas", "armadura": "armadura_cinzas", "calca": "calca_cinzas", "botas": "botas_cinzas", "capa": "capa_cinzas"}],
-		["Machado", {"arma": "machado_troll", "escudo": "escudo_madeira", "elmo": "elmo_ferro", "armadura": "armadura_couro"}],
-		["Cinzas (cajado)", {"arma": "cajado_cinzas", "elmo": "elmo_cinzas", "armadura": "armadura_cinzas", "capa": "capa_cinzas"}],
+		["Sombrio", {"arma": "martelo_sombrio", "escudo": "escudo_sombrio", "elmo": "capuz_sombrio", "armadura": "armadura_sombria", "calca": "calca_sombria", "botas": "botas_sombrias", "capa": "capa_sombria"}],
+		["Bruxa", {"arma": "cajado_bruxa", "elmo": "chapeu_bruxa", "armadura": "manto_bruxa", "botas": "botas_mago", "capa": "capa_mago"}],
+		["Pescador", {"arma": "vara_pesca", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_couro"}],
 	]
 	for i in sets.size():
-		var c := Vector2(170 + (i % 4) * 315, 200 + (i / 4) * 300)
-		var puxada := 0.8 if i == 4 else 0.0
-		draw_set_transform(c, -PI / 2.0, Vector2(3, 3))
+		var c := Vector2(110 + (i % 6) * 212, 170 + (i / 6) * 300)
+		var puxada := 0.8 if sets[i][1]["arma"] in ["arco_longo", "arco_elfico"] else 0.0
+		draw_set_transform(c, -PI / 2.0, Vector2(2.7, 2.7))
 		Visual.personagem(self, sets[i][1], {"t": tempo, "passo": 0.6, "puxada": puxada})
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		_texto(c + Vector2(0, 118), sets[i][0], 18, 300)
+		_texto(c + Vector2(0, 112), sets[i][0], 17, 210)
 
 
 func _monstro(tipo: String, c: Vector2, escala: float, atacando: bool) -> void:
@@ -73,16 +77,17 @@ func _monstro(tipo: String, c: Vector2, escala: float, atacando: bool) -> void:
 
 
 func _monstros() -> void:
-	_texto(Vector2(640, 28), "MONSTROS", 24, 800, Color(1, 0.8, 0.5))
+	_texto(Vector2(640, 26), "MONSTROS", 22, 800, Color(1, 0.8, 0.5))
 	var lista := [
-		["lobo", 2.2], ["esqueleto", 2.2], ["espectro", 2.0], ["troll", 1.4], ["lobo_sombrio", 2.0],
-		["cavaleiro_negro", 1.5], ["necromante", 1.9], ["golem", 1.2], ["aranha", 1.5], ["minotauro", 1.3],
-		["bruxa", 1.9], ["ceifador", 1.6], ["gargula", 1.4], ["guardiao", 0.95],
+		["lobo", 2.0], ["esqueleto", 2.0], ["espectro", 1.8], ["troll", 1.3], ["javali", 1.8],
+		["urso", 1.3], ["bandido", 2.0], ["bandido_arqueiro", 2.0], ["homem_peixe", 1.7], ["ent", 1.0],
+		["lobo_sombrio", 1.8], ["cavaleiro_negro", 1.4], ["necromante", 1.8], ["golem", 1.0], ["aranha", 1.3],
+		["minotauro", 1.2], ["bruxa", 1.8], ["ceifador", 1.4], ["gargula", 1.3], ["guardiao", 0.8],
 	]
-	draw_rect(Rect2(0, 262, 1280, 458), Color(0.13, 0.11, 0.16))
-	_texto(Vector2(640, 282), "TERRAS SOMBRIAS", 16, 400, Color(0.75, 0.55, 1.0))
+	draw_rect(Rect2(0, 368, 1280, 352), Color(0.13, 0.11, 0.16))
+	_texto(Vector2(640, 386), "TERRAS SOMBRIAS", 14, 400, Color(0.75, 0.55, 1.0))
 	for i in lista.size():
-		var c := Vector2(128 + (i % 5) * 256, 150 + (i / 5) * 225)
+		var c := Vector2(128 + (i % 5) * 256, 100 + (i / 5) * 168)
 		var xp: int = Data.INIMIGOS[lista[i][0]]["xp"]
 		_monstro(lista[i][0], c, lista[i][1], i % 2 == 1)
-		_texto(c + Vector2(0, 92), "%s  ·  %d XP" % [Data.INIMIGOS[lista[i][0]]["nome"], xp], 15, 256)
+		_texto(c + Vector2(0, 70), "%s  ·  %d XP" % [Data.INIMIGOS[lista[i][0]]["nome"], xp], 14, 256)

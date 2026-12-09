@@ -44,7 +44,8 @@ var ponto_renascer := Vector2.ZERO
 
 var entrada := Vector2.ZERO  # vem do joystick
 var direcao := Vector2.DOWN
-var estado := "normal"       # normal, ataque, esquiva, morto
+var estado := "normal"       # normal, ataque, esquiva, pescando, morto
+var alvo_pesca := Vector2.ZERO
 var t_estado := 0.0
 var duracao_estado := 0.2
 var cd_ataque := 0.0
@@ -242,6 +243,15 @@ func _physics_process(delta: float) -> void:
 			t_estado -= delta
 			if t_estado <= 0.0:
 				estado = "normal"
+		"pescando":
+			velocity = Vector2.ZERO
+			t_estado -= delta
+			if dir.length() > 0.35:
+				estado = "normal"
+				main.hud.mensagem("Você parou de pescar.")
+			elif t_estado <= 0.0:
+				estado = "normal"
+				main.resultado_pesca(alvo_pesca)
 		"esquiva":
 			velocity = direcao * VEL_ESQUIVA * (0.7 if em_agua else 1.0)
 			t_estado -= delta
@@ -391,6 +401,20 @@ func valor_cura() -> float:
 	return (30.0 + nivel * 4.0 + poder_magico() * 0.8) * bonus_da_skill("magia")
 
 
+func comecar_pesca(ponto: Vector2) -> void:
+	if estado != "normal":
+		return
+	if not mochila.has("vara_pesca"):
+		main.hud.mensagem("Você precisa de uma vara de pesca.")
+		return
+	estado = "pescando"
+	alvo_pesca = ponto
+	direcao = (ponto - global_position).normalized()
+	t_estado = randf_range(2.2, 4.0) * (1.0 - minf(0.4, (int(skills["pesca"]) - 10) * 0.015))
+	duracao_estado = t_estado
+	main.hud.mensagem("Pescando...", Color(0.6, 0.85, 1.0))
+
+
 ## Magia de luz: qualquer classe pode usar; clareia as Terras Sombrias por um tempo.
 func lancar_luz() -> void:
 	if estado == "morto":
@@ -459,6 +483,8 @@ func receber_dano(quantidade: float, origem: Vector2) -> bool:
 		treinar("escudo")
 	vida -= final
 	flash = 0.15
+	if estado == "pescando":
+		estado = "normal"
 	invulneravel = 0.2
 	t_combate = 5.0
 	main.texto_flutuante(str(final), global_position + Vector2(0, -26), Color(1, 0.35, 0.3))
@@ -606,6 +632,20 @@ func _draw() -> void:
 		for k in 5:
 			var p := Vector2.from_angle(k * TAU / 5.0 + f * 2.0) * 16.0 + Vector2(0, -20.0 * (1.0 - f))
 			draw_circle(p, 2.2, Color(0.8, 1.0, 0.7, f))
-	draw_set_transform_matrix(main.matriz_em_pe(direcao))
-	Visual.personagem(self, equip, dados_animacao())
+	var matriz: Transform2D = main.matriz_em_pe(direcao)
+	var anim := dados_animacao()
+	var roupa := equip
+	if estado == "pescando":
+		# boia na água balançando; a vara aparece na mão no lugar da arma
+		var boia := alvo_pesca - global_position + Vector2(0, sin(tempo * 5.0) * 2.0)
+		var mordendo := t_estado < 0.6
+		draw_arc(boia, 8.0 + fmod(tempo * 8.0, 6.0), 0, TAU, 16, Color(1, 1, 1, 0.35), 1.5)
+		draw_circle(boia, 4.5, Color(0.95, 0.3, 0.25) if not mordendo else Color(1, 0.9, 0.3))
+		draw_circle(boia + Vector2(0, -2), 2.0, Color.WHITE)
+		roupa = equip.duplicate()
+		roupa["arma"] = "vara_pesca"
+		roupa["escudo"] = ""
+		anim["boia"] = matriz.affine_inverse() * boia
+	draw_set_transform_matrix(matriz)
+	Visual.personagem(self, roupa, anim)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

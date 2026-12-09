@@ -101,4 +101,64 @@ func _rodar() -> void:
 	for i in 120:
 		await process_frame
 	await _foto("5_morte")
+	main.hud.morte_ativa = false
+	main.renascer()
+	# vila inicial
+	p.global_position = Vector2(3000, 8530)
+	p.direcao = Vector2.DOWN
+	main.camera_reset()
+	for i in 40:
+		await physics_frame
+	await _foto("8_vila")
+	# loja
+	p.mochila = {"osso": 6, "armadura_ferro": 1, "moedas": 120, "carne": 2, "pele_urso": 2}
+	for n in main.npcs:
+		if n.tipo == "mercador":
+			main.hud.abrir_npc(n)
+			break
+	await _foto("9_loja")
+	main.hud.fechar_painel_npc()
+	main.hud._abrir_painel("tarefas")
+	await _foto("9b_tarefas")
+	main.hud.fechar_painel_npc()
+	# bosque com estrada
+	p.global_position = Vector2(7350, 6500)
+	main.camera_reset()
+	for i in 60:
+		p.vida = p.vida_max()
+		await physics_frame
+	await _foto("10_bosque")
+	# costa pescando
+	var lago := Vector2.INF
+	for y in range(95, 100):
+		for x in range(110, 130):
+			var q := Vector2(x * 80 + 40, y * 80 + 40)
+			if main.world.is_mar(q):
+				lago = q
+				break
+		if lago != Vector2.INF:
+			break
+	p.global_position = lago - Vector2(60, 0)
+	p.mochila["vara_pesca"] = 1
+	p.comecar_pesca(lago)
+	main.camera_reset()
+	for i in 30:
+		p.vida = p.vida_max()
+		await physics_frame
+	await _foto("11_pesca")
+	p.estado = "normal"
+	# construção
+	p.global_position = Vector2(3650, 8250)
+	p.direcao = Vector2.UP
+	p.mochila["madeira"] = 60
+	main.construir("casa")
+	p.global_position = Vector2(3650, 8450)
+	p.direcao = Vector2.RIGHT
+	main.construir("cerca")
+	p.global_position = Vector2(3650, 8420)
+	main.camera_reset()
+	main.hud.abrir_construir()
+	await _foto("12_construir")
+	main.hud.fechar_painel_npc()
+	await _foto("12b_casa")
 	quit()

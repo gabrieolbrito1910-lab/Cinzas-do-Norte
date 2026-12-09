@@ -35,6 +35,12 @@ const C_CINZA := Color(0.2, 0.19, 0.21)
 const C_CINZA2 := Color(1.0, 0.5, 0.18)
 const C_SOMBRA := Color(0.13, 0.11, 0.17)
 const C_SOMBRA2 := Color(0.7, 0.35, 1.0)
+const C_BARB := Color(0.45, 0.33, 0.22)
+const C_BARB2 := Color(0.82, 0.78, 0.68)
+const C_DRUI := Color(0.2, 0.36, 0.2)
+const C_DRUI2 := Color(0.75, 0.6, 0.3)
+const C_ESCA := Color(0.2, 0.45, 0.48)
+const C_ESCA2 := Color(0.75, 0.9, 0.85)
 const C_NECRO := Color(0.12, 0.16, 0.13)
 const C_NECRO2 := Color(0.45, 1.0, 0.55)
 
@@ -115,6 +121,27 @@ const ITENS := {
 	"chapeu_bruxa": {"nome": "Chapéu da bruxa", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 7, "mana": 30, "regen_mana": 0.4, "cor": Color(0.25, 0.12, 0.3), "cor2": Color(0.5, 0.95, 0.4)},
 	"manto_bruxa": {"nome": "Manto da bruxa", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 0, "magia": 10, "mana": 55, "regen_mana": 0.6, "cor": Color(0.22, 0.1, 0.28), "cor2": Color(0.5, 0.95, 0.4)},
 	"cajado_bruxa": {"nome": "Galho da bruxa", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 5, "magia": 16, "regen_mana": 0.5, "cor": Color(0.6, 1.0, 0.4), "cor2": Color(0.3, 0.2, 0.15)},
+	# ----- set bárbaro (cavaleiro do leste: pele de urso) -----
+	"elmo_barbaro": {"nome": "Elmo bárbaro", "tipo": "elmo", "slot": "elmo", "estilo": "barbaro", "defesa": 3, "vida_max": 30, "regen": 0.3, "cor": C_BARB, "cor2": C_BARB2},
+	"armadura_barbaro": {"nome": "Peitoral de pele", "tipo": "armadura", "slot": "armadura", "estilo": "barbaro", "defesa": 6, "vida_max": 55, "regen": 0.5, "cor": C_BARB, "cor2": C_BARB2},
+	"calca_barbaro": {"nome": "Calça de pele", "tipo": "calca", "slot": "calca", "estilo": "barbaro", "defesa": 3, "vida_max": 25, "cor": Color(0.36, 0.26, 0.17), "cor2": C_BARB2},
+	"botas_barbaro": {"nome": "Botas de pele", "tipo": "botas", "slot": "botas", "estilo": "barbaro", "defesa": 2, "vida_max": 15, "vel": 0.02, "cor": Color(0.36, 0.26, 0.17), "cor2": C_BARB2},
+	"capa_barbaro": {"nome": "Manto de urso", "tipo": "capa", "slot": "capa", "estilo": "barbaro", "defesa": 2, "vida_max": 20, "regen": 0.3, "cor": Color(0.32, 0.22, 0.14), "cor2": C_BARB2},
+	"machado_barbaro": {"nome": "Machado bárbaro", "tipo": "arma", "slot": "arma", "classe": "machado", "dano": 18, "tam": 1.25, "vida_max": 15, "cor": Color(0.72, 0.72, 0.76), "cor2": Color(0.3, 0.2, 0.12)},
+	# ----- set druida (mago da natureza) -----
+	"capuz_druida": {"nome": "Galhada do druida", "tipo": "elmo", "slot": "elmo", "estilo": "druida", "defesa": 0, "magia": 6, "mana": 30, "regen_mana": 0.45, "cor": C_DRUI, "cor2": C_DRUI2},
+	"manto_druida": {"nome": "Manto de folhas", "tipo": "armadura", "slot": "armadura", "estilo": "druida", "defesa": 1, "magia": 9, "mana": 55, "regen_mana": 0.7, "cor": C_DRUI, "cor2": C_DRUI2},
+	"calca_druida": {"nome": "Calça de casca", "tipo": "calca", "slot": "calca", "estilo": "druida", "defesa": 0, "magia": 3, "mana": 15, "regen_mana": 0.2, "cor": Color(0.3, 0.24, 0.15), "cor2": C_DRUI},
+	"botas_druida": {"nome": "Sandálias de raiz", "tipo": "botas", "slot": "botas", "estilo": "druida", "defesa": 0, "mana": 15, "regen_mana": 0.25, "vel": 0.03, "cor": Color(0.38, 0.28, 0.17), "cor2": C_DRUI},
+	"capa_druida": {"nome": "Capa de musgo", "tipo": "capa", "slot": "capa", "estilo": "druida", "defesa": 0, "magia": 4, "mana": 15, "regen": 0.3, "cor": Color(0.16, 0.3, 0.16), "cor2": C_DRUI2},
+	"cajado_druida": {"nome": "Cajado do druida", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "druida", "dano": 5, "magia": 18, "regen_mana": 0.6, "regen": 0.4, "cor": Color(0.5, 0.9, 0.4), "cor2": Color(0.42, 0.3, 0.17)},
+	# ----- set de escamas (arqueiro do mar) -----
+	"elmo_escamas": {"nome": "Elmo de escamas", "tipo": "elmo", "slot": "elmo", "estilo": "escamas", "defesa": 3, "vida_max": 15, "mana": 10, "regen": 0.2, "regen_mana": 0.15, "cor": C_ESCA, "cor2": C_ESCA2},
+	"armadura_escamas": {"nome": "Cota de escamas", "tipo": "armadura", "slot": "armadura", "estilo": "escamas", "defesa": 7, "vida_max": 30, "mana": 20, "regen": 0.3, "regen_mana": 0.25, "vel": 0.03, "cor": C_ESCA, "cor2": C_ESCA2},
+	"calca_escamas": {"nome": "Calça de escamas", "tipo": "calca", "slot": "calca", "estilo": "escamas", "defesa": 3, "vida_max": 15, "mana": 8, "cor": Color(0.16, 0.36, 0.4), "cor2": C_ESCA2},
+	"botas_escamas": {"nome": "Botas de escamas", "tipo": "botas", "slot": "botas", "estilo": "escamas", "defesa": 2, "vida_max": 8, "vel": 0.07, "cor": Color(0.16, 0.36, 0.4), "cor2": C_ESCA2},
+	"capa_escamas": {"nome": "Capa de alga", "tipo": "capa", "slot": "capa", "estilo": "escamas", "defesa": 2, "vida_max": 10, "mana": 10, "vel": 0.03, "cor": Color(0.15, 0.35, 0.3), "cor2": C_ESCA2},
+	"arco_elfico": {"nome": "Arco élfico", "tipo": "arma", "slot": "arma", "classe": "arco", "dano": 16, "alcance": 580.0, "tam": 1.15, "vel": 0.03, "cor": Color(0.85, 0.78, 0.55), "cor2": Color(0.4, 0.7, 0.45), "brilho": true},
 	# ----- capa simples -----
 	"capa_viajante": {"nome": "Capa de viajante", "tipo": "capa", "slot": "capa", "estilo": "couro", "defesa": 1, "vida_max": 5, "cor": Color(0.45, 0.2, 0.15), "cor2": Color(0.75, 0.6, 0.3)},
 
@@ -123,9 +150,19 @@ const ITENS := {
 	"frutas": {"nome": "Frutas silvestres", "tipo": "comida", "fome": 12, "sede": 8, "cor": Color(0.7, 0.2, 0.5)},
 	"pocao_vida": {"nome": "Poção de vida", "tipo": "pocao", "vida": 70, "cor": Color(0.9, 0.2, 0.2)},
 	"pocao_mana": {"nome": "Poção de mana", "tipo": "pocao", "mana": 50, "cor": Color(0.3, 0.4, 0.95)},
-	"moedas": {"nome": "Moedas de prata", "tipo": "valor", "cor": Color(0.85, 0.85, 0.9)},
-	"osso": {"nome": "Osso", "tipo": "material", "cor": Color(0.9, 0.88, 0.8)},
-	"cinza_guardiao": {"nome": "Cinza do Guardião", "tipo": "material", "cor": Color(1.0, 0.6, 0.3)},
+	"moedas": {"nome": "Moedas de prata", "tipo": "valor", "preco": 1, "cor": Color(0.85, 0.85, 0.9)},
+	"osso": {"nome": "Osso", "tipo": "material", "preco": 3, "cor": Color(0.9, 0.88, 0.8)},
+	"cinza_guardiao": {"nome": "Cinza do Guardião", "tipo": "material", "preco": 250, "cor": Color(1.0, 0.6, 0.3)},
+	"madeira": {"nome": "Madeira", "tipo": "material", "preco": 2, "cor": Color(0.6, 0.42, 0.24)},
+	"pele_urso": {"nome": "Pele de urso", "tipo": "material", "preco": 30, "cor": Color(0.4, 0.28, 0.18)},
+	"escama": {"nome": "Escama", "tipo": "material", "preco": 18, "cor": Color(0.4, 0.75, 0.75)},
+	# ----- pesca -----
+	"vara_pesca": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 30, "cor": Color(0.6, 0.45, 0.25)},
+	"peixe": {"nome": "Peixe", "tipo": "comida", "fome": 18, "sede": 4, "preco": 4, "cor": Color(0.55, 0.65, 0.75)},
+	"truta": {"nome": "Truta", "tipo": "comida", "fome": 26, "sede": 4, "preco": 8, "cor": Color(0.7, 0.55, 0.5)},
+	"salmao": {"nome": "Salmão", "tipo": "comida", "fome": 36, "sede": 5, "preco": 14, "cor": Color(0.9, 0.5, 0.4)},
+	"peixe_dourado": {"nome": "Peixe dourado", "tipo": "valor", "preco": 150, "cor": Color(1.0, 0.8, 0.25)},
+	"perola": {"nome": "Pérola", "tipo": "valor", "preco": 300, "cor": Color(0.95, 0.93, 0.98)},
 }
 
 # loot: [id, chance, mínimo, máximo]
@@ -194,6 +231,51 @@ const INIMIGOS := {
 		"pancada": 0.5, "raio_pancada": 140.0, "cor": Color(0.3, 0.27, 0.27),
 		"loot": [["cinza_guardiao", 0.5, 1, 1], ["moedas", 1.0, 30, 80], ["pocao_vida", 0.6, 1, 3],
 			["armadura_sombria", 0.06, 1, 1], ["botas_sombrias", 0.06, 1, 1], ["escudo_sombrio", 0.05, 1, 1]],
+	},
+	# ----- Leste: Bosque Antigo e Costa -----
+	"javali": {
+		"nome": "Javali", "vida": 75, "dano": 14, "vel": 140.0, "raio": 15.0,
+		"xp": 45, "aggro": 220.0, "alcance": 90.0, "preparo": 0.5, "recarga": 1.6, "investida": 430.0,
+		"cor": Color(0.38, 0.28, 0.22),
+		"loot": [["carne", 0.9, 1, 3], ["osso", 0.3, 1, 1], ["botas_barbaro", 0.03, 1, 1]],
+	},
+	"urso": {
+		"nome": "Urso", "vida": 270, "dano": 32, "vel": 110.0, "raio": 22.0,
+		"xp": 170, "aggro": 220.0, "alcance": 34.0, "preparo": 0.6, "recarga": 1.4,
+		"cor": Color(0.32, 0.22, 0.15),
+		"loot": [["carne", 1.0, 2, 4], ["pele_urso", 0.5, 1, 1], ["capa_barbaro", 0.05, 1, 1], ["armadura_barbaro", 0.04, 1, 1],
+			["elmo_barbaro", 0.04, 1, 1], ["calca_barbaro", 0.05, 1, 1]],
+	},
+	"bandido": {
+		"nome": "Bandido", "vida": 160, "dano": 22, "vel": 105.0, "raio": 14.0,
+		"xp": 120, "aggro": 260.0, "alcance": 32.0, "preparo": 0.5, "recarga": 1.1, "humanoide": true,
+		"cor": Color(0.5, 0.35, 0.22),
+		"equip": {"arma": "machado_lenhador", "elmo": "capuz_couro", "armadura": "armadura_couro", "calca": "calca_couro", "botas": "botas_couro", "capa": "capa_viajante"},
+		"loot": [["moedas", 1.0, 10, 40], ["pocao_vida", 0.25, 1, 1], ["machado_lenhador", 0.06, 1, 1], ["armadura_couro", 0.06, 1, 1],
+			["machado_barbaro", 0.02, 1, 1], ["maca_ferro", 0.04, 1, 1], ["vara_pesca", 0.05, 1, 1]],
+	},
+	"bandido_arqueiro": {
+		"nome": "Bandido arqueiro", "vida": 120, "dano": 20, "vel": 100.0, "raio": 14.0,
+		"xp": 140, "aggro": 340.0, "alcance": 330.0, "preparo": 0.7, "recarga": 1.6, "humanoide": true,
+		"distancia": true, "projetil": "flecha", "cor": Color(0.27, 0.42, 0.27),
+		"equip": {"arma": "arco_curto", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_cacador"},
+		"loot": [["moedas", 1.0, 10, 40], ["arco_longo", 0.05, 1, 1], ["capuz_cacador", 0.05, 1, 1], ["gibao_cacador", 0.04, 1, 1],
+			["arco_elfico", 0.02, 1, 1]],
+	},
+	"homem_peixe": {
+		"nome": "Homem-peixe", "vida": 300, "dano": 30, "vel": 115.0, "raio": 16.0,
+		"xp": 260, "aggro": 260.0, "alcance": 44.0, "preparo": 0.5, "recarga": 1.2,
+		"cor": Color(0.25, 0.5, 0.5),
+		"loot": [["peixe", 0.8, 1, 3], ["escama", 0.6, 1, 2], ["perola", 0.02, 1, 1], ["elmo_escamas", 0.04, 1, 1],
+			["armadura_escamas", 0.03, 1, 1], ["calca_escamas", 0.04, 1, 1], ["botas_escamas", 0.04, 1, 1], ["capa_escamas", 0.04, 1, 1],
+			["arco_elfico", 0.02, 1, 1]],
+	},
+	"ent": {
+		"nome": "Ent ancião", "vida": 900, "dano": 48, "vel": 55.0, "raio": 30.0,
+		"xp": 650, "aggro": 230.0, "alcance": 46.0, "preparo": 0.9, "recarga": 2.0, "pancada": 0.45, "raio_pancada": 130.0,
+		"cor": Color(0.35, 0.26, 0.17),
+		"loot": [["madeira", 1.0, 6, 12], ["capuz_druida", 0.05, 1, 1], ["manto_druida", 0.04, 1, 1], ["calca_druida", 0.05, 1, 1],
+			["botas_druida", 0.05, 1, 1], ["capa_druida", 0.05, 1, 1], ["cajado_druida", 0.03, 1, 1]],
 	},
 	# ----- monstros de XP boa (700 a 900), Terras Sombrias -----
 	"aranha": {
@@ -308,3 +390,54 @@ func tentativas_skill(skill: String, nivel_skill: int) -> int:
 
 func bonus_skill(nivel_skill: int) -> float:
 	return 1.0 + (nivel_skill - SKILL_INICIAL) * 0.03
+
+
+## Preço de venda de um item (o mercador compra por isso e vende por PRECO_COMPRA x mais).
+const PRECO_COMPRA := 2.5
+
+
+func preco(id: String) -> int:
+	var item: Dictionary = ITENS[id]
+	if item.has("preco"):
+		return int(item["preco"])
+	match String(item["tipo"]):
+		"comida":
+			return 2 + int(item.get("fome", 0)) / 6
+		"pocao":
+			return 20
+	var valor := 10.0
+	valor += float(item.get("dano", 0)) * 9.0
+	valor += float(item.get("defesa", 0)) * 10.0
+	valor += float(item.get("magia", 0)) * 9.0
+	valor += float(item.get("vida_max", 0)) * 1.6
+	valor += float(item.get("mana", 0)) * 1.2
+	valor += float(item.get("regen", 0.0)) * 50.0
+	valor += float(item.get("regen_mana", 0.0)) * 60.0
+	valor += float(item.get("vel", 0.0)) * 500.0
+	return int(round(valor))
+
+
+## O que o mercador vende (id -> preço).
+const LOJA := {
+	"mercador": ["pocao_vida", "pocao_mana", "carne", "frutas", "machado_lenhador", "vara_pesca", "clava_madeira", "arco_curto", "cajado_aprendiz", "escudo_madeira"],
+	"pescador": ["vara_pesca", "peixe", "truta"],
+}
+
+
+func preco_compra(id: String) -> int:
+	return maxi(2, int(round(preco(id) * PRECO_COMPRA)))
+
+
+## Tarefas: mate N monstros de um tipo e ganhe XP e moedas na hora (até 3 ativas).
+const TAREFAS := [
+	["lobo", 30], ["esqueleto", 30], ["javali", 30], ["espectro", 25], ["troll", 25],
+	["bandido", 25], ["bandido_arqueiro", 20], ["urso", 20], ["homem_peixe", 20], ["ent", 10],
+	["lobo_sombrio", 30], ["cavaleiro_negro", 20], ["necromante", 20], ["aranha", 20],
+	["minotauro", 15], ["bruxa", 15], ["ceifador", 15], ["gargula", 15], ["golem", 10],
+]
+const MAX_TAREFAS := 3
+
+
+func recompensa_tarefa(tipo: String, quantidade: int) -> Dictionary:
+	var xp_monstro: int = INIMIGOS[tipo]["xp"]
+	return {"xp": int(round(quantidade * xp_monstro * 0.8)), "moedas": int(round(quantidade * xp_monstro * 0.06)) + 10}
