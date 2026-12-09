@@ -6,7 +6,8 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Auto poção de mana (abaixo de 50%).
 - [x] Dano single +25%.
 - [x] Bênção (protege mochila e equipamento, 200 × nível).
-- [x] Vender tudo por cor + "só repetidos".
+- [x] Vender tudo por cor + "só repetidos" (padrão em todas as cores).
+- [x] Bênção também em combate.
 
 ## A fazer
 - [ ] Pagamento real da conta premium (Play Store) — hoje é um interruptor de teste.

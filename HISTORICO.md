@@ -23,7 +23,11 @@ Respostas do dono: a bênção protege mochila **e** equipamento; preço 200 × 
   "Só repetidos" deixa 1 de cada item contando o que está vestido. Materiais sempre vendem; comida, poções, ferramentas e madeira nunca.
 - Testes: 16 checagens novas, todos passaram.
 
-**Decisões (minhas):** limite da auto mana em 50%; roxo começa em "só repetidos"; a bênção é comprada pela mochila em qualquer lugar (fora de combate).
+**Decisões (minhas):** limite da auto mana em 50%; a bênção é comprada pela mochila em qualquer lugar.
+
+**Ajuste do dono (commit 451b942):** bênção pode ser comprada em combate; "só repetidos" vale para todos os itens:
+agora é o padrão em todas as cores (saves antigos passam para o novo padrão) e há a linha "Todas as cores: só repetidos".
+Cada cor ainda pode ser trocada para "Vende todos" ou "Não vende". Teste antigo do mercador ajustado (fica 1 de cada item).
 
 ## 09/12 tarde (4) — 12 sets por cor, cada cor com sua força
 **Pedido:** a cor do item acompanhar a borda; cada cor um nível de força; 3 sets por cor (guerreiro, arqueiro, mago/curandeiro).
