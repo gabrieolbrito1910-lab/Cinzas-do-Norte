@@ -11,9 +11,9 @@ const LOW := ["esqueleto", "troll", "espectro", "lobo_sombrio"]
 const ILHA := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes"]
 const CASOS := [
 	# [nível, quantidade, monstros, set, nome, vocação]
-	[40, 15, LOW, "cinzas", "40 guerreiro · 15 low", "guerreiro"],
+	[40, 15, LOW, "barbaro", "40 guerreiro · 15 low", "guerreiro"],
 	[40, 15, LOW, "mago", "40 mago · 15 low (morre)", "mago"],
-	[40, 12, ILHA, "cinzas", "40 guerreiro · 12 ilha (morre)", "guerreiro"],
+	[40, 12, ILHA, "barbaro", "40 guerreiro · 12 ilha (morre)", "guerreiro"],
 	[60, 30, LOW, "sombrio", "60 guerreiro · 30 low", "guerreiro"],
 	[60, 12, ILHA, "sombrio", "60 guerreiro · 12 ilha (sofre)", "guerreiro"],
 	[80, 15, ILHA, "draconico", "80 guerreiro · 15 ilha", "guerreiro"],
@@ -21,11 +21,11 @@ const CASOS := [
 ]
 
 const SETS := {
-	"cinzas": ["espada_ferro", "elmo_cinzas", "armadura_cinzas", "calca_cinzas", "botas_cinzas", "capa_cinzas", "escudo_cinzas"],
+	"barbaro": ["machado_barbaro", "elmo_barbaro", "armadura_barbaro", "calca_barbaro", "botas_barbaro", "capa_barbaro", "escudo_barbaro"],
 	"sombrio": ["espada_sombria", "capuz_sombrio", "armadura_sombria", "calca_sombria", "botas_sombrias", "capa_sombria", "escudo_sombrio"],
 	"mago": ["cajado_runico", "chapeu_mago", "manto_mago", "calca_mago", "botas_mago", "capa_mago"],
 	"vento": ["arco_vento", "elmo_vento", "armadura_vento", "calca_vento", "botas_vento", "capa_vento"],
-	"draconico": ["espada_draconica", "elmo_draconico", "armadura_draconica", "calca_draconica", "botas_draconicas", "capa_sombria", "escudo_draconico"],
+	"draconico": ["espada_draconica", "elmo_draconico", "armadura_draconica", "calca_draconica", "botas_draconicas", "capa_draconica", "escudo_draconico"],
 }
 
 

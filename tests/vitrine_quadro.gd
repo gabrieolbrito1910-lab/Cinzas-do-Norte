@@ -39,23 +39,24 @@ func _itens() -> void:
 
 func _sets() -> void:
 	_texto(Vector2(640, 30), "SETS (vistos de cima)", 24, 800, Color(1, 0.8, 0.5))
+	# os 12 sets por cor: branco e verde em cima, azul e roxo embaixo (guerreiro, arqueiro, mago/curandeiro)
 	var sets := [
-		["Sem equipamento", {"arma": "punhos"}],
-		["Couro", {"arma": "espada_curta", "escudo": "escudo_madeira", "elmo": "capuz_couro", "armadura": "armadura_couro", "calca": "calca_couro", "botas": "botas_couro", "capa": "capa_viajante"}],
-		["Ferro", {"arma": "maca_ferro", "escudo": "escudo_ferro", "elmo": "elmo_ferro", "armadura": "armadura_ferro", "calca": "calca_ferro", "botas": "botas_ferro"}],
-		["Mago", {"arma": "cajado_runico", "elmo": "chapeu_mago", "armadura": "manto_mago", "calca": "calca_mago", "botas": "botas_mago", "capa": "capa_mago"}],
-		["Caçador", {"arma": "arco_longo", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_cacador", "capa": "capa_cacador"}],
-		["Bárbaro", {"arma": "machado_barbaro", "escudo": "escudo_madeira", "elmo": "elmo_barbaro", "armadura": "armadura_barbaro", "calca": "calca_barbaro", "botas": "botas_barbaro", "capa": "capa_barbaro"}],
-		["Druida", {"arma": "cajado_druida", "elmo": "capuz_druida", "armadura": "manto_druida", "calca": "calca_druida", "botas": "botas_druida", "capa": "capa_druida"}],
-		["Escamas", {"arma": "arco_elfico", "elmo": "elmo_escamas", "armadura": "armadura_escamas", "calca": "calca_escamas", "botas": "botas_escamas", "capa": "capa_escamas"}],
-		["Cinzas", {"arma": "lamina_cinzas", "escudo": "escudo_cinzas", "elmo": "elmo_cinzas", "armadura": "armadura_cinzas", "calca": "calca_cinzas", "botas": "botas_cinzas", "capa": "capa_cinzas"}],
-		["Sombrio", {"arma": "martelo_sombrio", "escudo": "escudo_sombrio", "elmo": "capuz_sombrio", "armadura": "armadura_sombria", "calca": "calca_sombria", "botas": "botas_sombrias", "capa": "capa_sombria"}],
-		["Bruxa", {"arma": "cajado_bruxa", "elmo": "chapeu_bruxa", "armadura": "manto_bruxa", "botas": "botas_mago", "capa": "capa_mago"}],
-		["Pescador", {"arma": "vara_pesca", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_couro"}],
+		["Ferro (branco)", {"arma": "maca_ferro", "escudo": "escudo_ferro", "elmo": "elmo_ferro", "armadura": "armadura_ferro", "calca": "calca_ferro", "botas": "botas_ferro", "capa": "capa_ferro"}],
+		["Couro (branco)", {"arma": "arco_curto", "elmo": "capuz_couro", "armadura": "armadura_couro", "calca": "calca_couro", "botas": "botas_couro", "capa": "capa_viajante"}],
+		["Aprendiz (branco)", {"arma": "cajado_aprendiz", "elmo": "chapeu_aprendiz", "armadura": "manto_aprendiz", "calca": "calca_aprendiz", "botas": "botas_aprendiz", "capa": "capa_aprendiz"}],
+		["Bárbaro (verde)", {"arma": "machado_barbaro", "escudo": "escudo_barbaro", "elmo": "elmo_barbaro", "armadura": "armadura_barbaro", "calca": "calca_barbaro", "botas": "botas_barbaro", "capa": "capa_barbaro"}],
+		["Caçador (verde)", {"arma": "arco_longo", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_cacador", "capa": "capa_cacador"}],
+		["Mago (verde)", {"arma": "cajado_runico", "elmo": "chapeu_mago", "armadura": "manto_mago", "calca": "calca_mago", "botas": "botas_mago", "capa": "capa_mago"}],
+		["Sombrio (azul)", {"arma": "espada_sombria", "escudo": "escudo_sombrio", "elmo": "capuz_sombrio", "armadura": "armadura_sombria", "calca": "calca_sombria", "botas": "botas_sombrias", "capa": "capa_sombria"}],
+		["Escamas (azul)", {"arma": "arco_elfico", "elmo": "elmo_escamas", "armadura": "armadura_escamas", "calca": "calca_escamas", "botas": "botas_escamas", "capa": "capa_escamas"}],
+		["Druida (azul)", {"arma": "cajado_druida", "elmo": "capuz_druida", "armadura": "manto_druida", "calca": "calca_druida", "botas": "botas_druida", "capa": "capa_druida"}],
+		["Dracônico (roxo)", {"arma": "espada_draconica", "escudo": "escudo_draconico", "elmo": "elmo_draconico", "armadura": "armadura_draconica", "calca": "calca_draconica", "botas": "botas_draconicas", "capa": "capa_draconica"}],
+		["Vento (roxo)", {"arma": "arco_vento", "elmo": "elmo_vento", "armadura": "armadura_vento", "calca": "calca_vento", "botas": "botas_vento", "capa": "capa_vento"}],
+		["Arcano (roxo)", {"arma": "cajado_arcano", "elmo": "chapeu_arcano", "armadura": "manto_arcano", "calca": "calca_arcana", "botas": "botas_arcanas", "capa": "capa_arcana"}],
 	]
 	for i in sets.size():
 		var c := Vector2(110 + (i % 6) * 212, 170 + (i / 6) * 300)
-		var puxada := 0.8 if sets[i][1]["arma"] in ["arco_longo", "arco_elfico"] else 0.0
+		var puxada := 0.8 if String(sets[i][1]["arma"]).begins_with("arco") else 0.0
 		draw_set_transform(c, -PI / 2.0, Vector2(2.7, 2.7))
 		Visual.personagem(self, sets[i][1], {"t": tempo, "passo": 0.6, "puxada": puxada})
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

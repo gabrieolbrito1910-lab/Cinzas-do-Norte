@@ -253,7 +253,7 @@ static func escudo(ci: CanvasItem, id: String, c: Vector2, dir: Vector2, e: floa
 		"cinzas", "sombrio":
 			ci.draw_circle(c + dir * 2 * e, 3 * e, Color(cor2, 0.6 + 0.4 * pulso(t, 3.0)))
 			for s: float in [-1.0, 1.0]:
-				poligono(ci, PackedVector2Array([c + perp * s * largura, c + perp * s * (largura + 5 * e) - dir * 2 * e, c + perp * s * (largura - 3 * e) - dir * 3 * e]), Color(0.3, 0.28, 0.3))
+				poligono(ci, PackedVector2Array([c + perp * s * largura, c + perp * s * (largura + 5 * e) - dir * 2 * e, c + perp * s * (largura - 3 * e) - dir * 3 * e]), cor.darkened(0.35))
 
 
 # =====================================================================
@@ -276,7 +276,7 @@ static func personagem(ci: CanvasItem, eq: Dictionary, anim: Dictionary) -> void
 	if estilo_armadura == "ferro":
 		maos = _cor(armadura, "cor2")
 	elif estilo_armadura == "cinzas" or estilo_armadura == "sombrio":
-		maos = Color(0.3, 0.28, 0.3) if estilo_armadura == "cinzas" else Color(0.16, 0.14, 0.2)
+		maos = _cor(armadura, "cor").darkened(0.35)
 	elif estilo_armadura == "couro" or estilo_armadura == "cacador":
 		maos = Color(0.45, 0.32, 0.2)
 
@@ -405,8 +405,8 @@ static func _tronco(ci: CanvasItem, armadura: Dictionary, t: float) -> void:
 			ci.draw_polyline(PackedVector2Array([Vector2(-6, -8), Vector2(-1, -4), Vector2(-3, 2), Vector2(3, 6), Vector2(1, 10)]), brasa, 1.5, true)
 			ci.draw_polyline(PackedVector2Array([Vector2(5, -9), Vector2(2, -3), Vector2(6, 1)]), brasa, 1.2, true)
 			for s: float in [-1.0, 1.0]:
-				circulo(ci, Vector2(0, 12.5 * s), 5.5, Color(0.3, 0.28, 0.31))
-				poligono(ci, PackedVector2Array([Vector2(-3, 15 * s), Vector2(3, 15 * s), Vector2(-1, 22 * s)]), Color(0.38, 0.35, 0.38))
+				circulo(ci, Vector2(0, 12.5 * s), 5.5, cor.darkened(0.3))
+				poligono(ci, PackedVector2Array([Vector2(-3, 15 * s), Vector2(3, 15 * s), Vector2(-1, 22 * s)]), cor2.lightened(0.1))
 		"druida":
 			# manto de folhas sobrepostas
 			oval(ci, Vector2(-1, 0), 11.5, 14.0, cor)
@@ -415,7 +415,7 @@ static func _tronco(ci: CanvasItem, armadura: Dictionary, t: float) -> void:
 				var f := Vector2(-1, 0) + Vector2.from_angle(a) * 9.5
 				ci.draw_colored_polygon(elipse(f, Vector2.from_angle(a) * 3.5, Vector2.from_angle(a).orthogonal() * 2.0, 8), cor.lightened(0.18))
 			ci.draw_line(Vector2(-11, 0), Vector2(5, 0), cor2, 2.0)
-			ci.draw_circle(Vector2(6, 0), 2.2, Color(0.5, 0.9, 0.4))
+			ci.draw_circle(Vector2(6, 0), 2.2, cor2.lightened(0.3))
 		"barbaro":
 			oval(ci, Vector2.ZERO, 9.0, 14.0, cor)
 			# gola de pelo grossa nos ombros
@@ -460,7 +460,7 @@ static func _cabeca(ci: CanvasItem, elmo: Dictionary, t: float) -> void:
 		"barbaro":
 			for s: float in [-1.0, 1.0]:
 				poligono(ci, PackedVector2Array([h + Vector2(-2, 6 * s), h + Vector2(4, 8.5 * s), h + Vector2(-4, 17 * s), h + Vector2(-8, 14 * s)]), cor2)
-			circulo(ci, h, 8.8, Color(0.5, 0.5, 0.52))
+			circulo(ci, h, 8.8, cor.darkened(0.2))
 			ci.draw_arc(h, 8.8, -1.2, 1.2, 10, cor, 3.0, true)
 			ci.draw_line(h + Vector2(-8, 0), h + Vector2(6, 0), cor, 2.0)
 			ci.draw_line(h + Vector2(7.4, -3), h + Vector2(7.4, 3), CONTORNO, 2.0)
@@ -475,7 +475,7 @@ static func _cabeca(ci: CanvasItem, elmo: Dictionary, t: float) -> void:
 			ci.draw_circle(h + Vector2(4.2, 0), 5.0, PELE)
 			ci.draw_circle(h + Vector2(7.0, -2.0), 1.1, CONTORNO)
 			ci.draw_circle(h + Vector2(7.0, 2.0), 1.1, CONTORNO)
-			ci.draw_circle(h + Vector2(-5, 0), 1.6, Color(0.5, 0.9, 0.4))
+			ci.draw_circle(h + Vector2(-5, 0), 1.6, cor2.lightened(0.3))
 		"escamas":
 			circulo(ci, h, 8.8, cor)
 			# crista de barbatana
@@ -518,9 +518,9 @@ static func _cabeca(ci: CanvasItem, elmo: Dictionary, t: float) -> void:
 				ci.draw_circle(h + Vector2(6.0, 2.2 * s), 1.2, olho_s)
 		"cinzas":
 			for s: float in [-1.0, 1.0]:
-				poligono(ci, PackedVector2Array([h + Vector2(-3, 5.5 * s), h + Vector2(4, 7.5 * s), h + Vector2(-13, 16 * s)]), Color(0.82, 0.78, 0.68))
+				poligono(ci, PackedVector2Array([h + Vector2(-3, 5.5 * s), h + Vector2(4, 7.5 * s), h + Vector2(-13, 16 * s)]), cor.lightened(0.35))
 			circulo(ci, h, 9.0, cor)
-			ci.draw_line(h + Vector2(-8, 0), h + Vector2(4, 0), Color(0.35, 0.32, 0.35), 2.4)
+			ci.draw_line(h + Vector2(-8, 0), h + Vector2(4, 0), cor.darkened(0.4), 2.4)
 			var olho := Color(cor2, 0.6 + 0.4 * pulso(t, 5.0))
 			ci.draw_line(h + Vector2(7.5, -4), h + Vector2(7.5, 4), olho, 2.0)
 		_:
@@ -599,13 +599,13 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 					ci.draw_line(c + Vector2(0, -16) * s, c + Vector2(0, -6) * s, cor2, 3 * s)
 				"cinzas":
 					for sx: float in [-1.0, 1.0]:
-						poligono(ci, PackedVector2Array([c + Vector2(9 * sx, -4) * s, c + Vector2(19 * sx, -15) * s, c + Vector2(12 * sx, 2) * s]), Color(0.82, 0.78, 0.68))
+						poligono(ci, PackedVector2Array([c + Vector2(9 * sx, -4) * s, c + Vector2(19 * sx, -15) * s, c + Vector2(12 * sx, 2) * s]), cor.lightened(0.35))
 					poligono(ci, PackedVector2Array([c + Vector2(-11, 14) * s, c + Vector2(-12, -4) * s, c + Vector2(0, -13) * s, c + Vector2(12, -4) * s, c + Vector2(11, 14) * s]), cor)
 					ci.draw_line(c + Vector2(-8, 1) * s, c + Vector2(8, 1) * s, Color(cor2, 0.7 + 0.3 * pulso(t, 5.0)), 3 * s)
 				"barbaro":
 					for sx: float in [-1.0, 1.0]:
 						poligono(ci, PackedVector2Array([c + Vector2(9 * sx, -3) * s, c + Vector2(19 * sx, -17) * s, c + Vector2(13 * sx, 3) * s]), cor2)
-					poligono(ci, PackedVector2Array([c + Vector2(-11, 14) * s, c + Vector2(-12, -3) * s, c + Vector2(0, -13) * s, c + Vector2(12, -3) * s, c + Vector2(11, 14) * s]), Color(0.5, 0.5, 0.53))
+					poligono(ci, PackedVector2Array([c + Vector2(-11, 14) * s, c + Vector2(-12, -3) * s, c + Vector2(0, -13) * s, c + Vector2(12, -3) * s, c + Vector2(11, 14) * s]), cor.darkened(0.2))
 					ci.draw_line(c + Vector2(-11, 8) * s, c + Vector2(11, 8) * s, cor, 4 * s)
 					ci.draw_line(c + Vector2(0, -2) * s, c + Vector2(0, 12) * s, CONTORNO, 2.5 * s)
 				"druida":
@@ -662,7 +662,7 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 						var brasa := Color(cor2, 0.6 + 0.4 * pulso(t, 3.0))
 						ci.draw_polyline(PackedVector2Array([c + Vector2(-5, -10) * s, c + Vector2(0, -3) * s, c + Vector2(-3, 4) * s, c + Vector2(3, 12) * s]), brasa, 2 * s, true)
 						for sx: float in [-1.0, 1.0]:
-							poligono(ci, PackedVector2Array([c + Vector2(12 * sx, -12) * s, c + Vector2(20 * sx, -17) * s, c + Vector2(16 * sx, -6) * s]), Color(0.38, 0.35, 0.38))
+							poligono(ci, PackedVector2Array([c + Vector2(12 * sx, -12) * s, c + Vector2(20 * sx, -17) * s, c + Vector2(16 * sx, -6) * s]), cor.darkened(0.3))
 					_:
 						ci.draw_line(c + Vector2(-9, -12) * s, c + Vector2(9, 12) * s, cor2, 3 * s)
 				ci.draw_line(cinto + Vector2(-10, 3) * s, cinto + Vector2(10, 3) * s, cor2.darkened(0.2), 2.5 * s)

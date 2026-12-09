@@ -160,7 +160,10 @@ func _rodar() -> void:
 	for peca in ["elmo_ferro", "armadura_ferro", "calca_ferro", "botas_ferro", "capa_viajante"]:
 		p.adicionar_item(peca, 1)
 		p.usar_item(peca)
-	checar(p.defesa() == 3 + 7 + 3 + 2 + 1, "defesa soma o set (%d)" % p.defesa())
+	var def_esperada := 0
+	for peca in ["elmo_ferro", "armadura_ferro", "calca_ferro", "botas_ferro", "capa_viajante"]:
+		def_esperada += int(root.get_node("Data").ITENS[peca].get("defesa", 0))
+	checar(p.defesa() == def_esperada and def_esperada > 0, "defesa soma o set (%d)" % p.defesa())
 	main.hud.alternar_mochila()
 
 	# ===== vocações e modos =====
@@ -687,7 +690,29 @@ func _rodar() -> void:
 	checar(max_continente == 2, "continente dropa no máximo azul (%d)" % max_continente)
 	checar(cores_ilha.has(1) and cores_ilha.has(2) and cores_ilha.has(3) and not cores_ilha.has(0), "ilha 2 dropa verde, azul e roxo (%s)" % str(cores_ilha.keys()))
 	checar(not laranja, "nenhum laranja por enquanto (fica para a ilha 3)")
-	checar(D.raridade("lamina_cinzas") == 2 and D.raridade("arco_espectral") == 2 and D.raridade("armadura_draconica") == 3, "cinzas e espectral viraram azul; dracônico é roxo")
+	checar(D.raridade("armadura_ferro") == 0 and D.raridade("gibao_cacador") == 1 and D.raridade("manto_druida") == 2 and D.raridade("armadura_draconica") == 3, "ferro branco, caçador verde, druida azul, dracônico roxo")
+	# 12 sets: 3 por cor (guerreiro, arqueiro, mago); a mesma cor tem a mesma força e cada cor é mais forte que a anterior
+	var sets12 := {0: [["elmo_ferro", "armadura_ferro", "calca_ferro", "botas_ferro", "capa_ferro"], ["capuz_couro", "armadura_couro", "calca_couro", "botas_couro", "capa_viajante"], ["chapeu_aprendiz", "manto_aprendiz", "calca_aprendiz", "botas_aprendiz", "capa_aprendiz"]],
+		1: [["elmo_barbaro", "armadura_barbaro", "calca_barbaro", "botas_barbaro", "capa_barbaro"], ["capuz_cacador", "gibao_cacador", "calca_cacador", "botas_cacador", "capa_cacador"], ["chapeu_mago", "manto_mago", "calca_mago", "botas_mago", "capa_mago"]],
+		2: [["capuz_sombrio", "armadura_sombria", "calca_sombria", "botas_sombrias", "capa_sombria"], ["elmo_escamas", "armadura_escamas", "calca_escamas", "botas_escamas", "capa_escamas"], ["capuz_druida", "manto_druida", "calca_druida", "botas_druida", "capa_druida"]],
+		3: [["elmo_draconico", "armadura_draconica", "calca_draconica", "botas_draconicas", "capa_draconica"], ["elmo_vento", "armadura_vento", "calca_vento", "botas_vento", "capa_vento"], ["chapeu_arcano", "manto_arcano", "calca_arcana", "botas_arcanas", "capa_arcana"]]}
+	var forca_ant := [0.0, 0.0, 0.0]
+	var sets_ok := true
+	for cor_s in 4:
+		for k in 3:
+			var soma := 0.0
+			for id_s in sets12[cor_s][k]:
+				sets_ok = sets_ok and D.ITENS.has(id_s) and D.raridade(id_s) == cor_s
+				soma += p.nota_item(id_s, ["guerreiro", "arqueiro", "mago"][k])
+			sets_ok = sets_ok and soma > forca_ant[k] * 1.25
+			forca_ant[k] = soma
+	checar(sets_ok, "12 sets completos, cada cor mais forte que a anterior")
+	var guardados_caem := false
+	for tipo in D.INIMIGOS.keys():
+		for l in D.INIMIGOS[tipo]["loot"]:
+			if D.ITENS.get(l[0], {}).get("guardado", false):
+				guardados_caem = true
+	checar(not guardados_caem, "Cinzas, necromante e bruxa não caem mais (guardados)")
 	# aviso de item melhor
 	reviver(p)
 	p.trocar_vocacao("guerreiro", "single")

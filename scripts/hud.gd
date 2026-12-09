@@ -628,9 +628,10 @@ func _painel_wiki() -> void:
 			for grupo in [["arma", "ARMAS"], ["elmo", "ELMOS"], ["armadura", "ARMADURAS"], ["calca", "CALÇAS"], ["botas", "BOTAS"],
 					["escudo", "ESCUDOS"], ["capa", "CAPAS"], ["comida", "COMIDA"], ["pocao", "POÇÕES"], ["material", "MATERIAIS"], ["valor", "OBJETOS DE VALOR"], ["ferramenta", "FERRAMENTAS"]]:
 				_secao(grupo[1])
-				for id in Data.ITENS.keys():
-					if String(Data.ITENS[id]["tipo"]) != grupo[0] or id == "punhos" or id == "moedas":
-						continue
+				var ids_g: Array = Data.ITENS.keys().filter(func(x): return String(Data.ITENS[x]["tipo"]) == grupo[0] \
+						and x != "punhos" and x != "moedas" and not Data.ITENS[x].get("guardado", false))
+				ids_g.sort_custom(func(x, y): return Data.raridade(x) < Data.raridade(y))
+				for id in ids_g:
 					var it: String = id
 					_linha(id, "%s\n%s" % [Data.nome_item(id), Data.resumo_item(id)], "%d $" % Data.preco(id), func():
 						wiki_detalhe = it)
@@ -654,7 +655,8 @@ func _painel_wiki() -> void:
 					["Fogueiras", "Acenda e descanse: recupera e salva o ponto de renascer."],
 					["Fome e sede", "Coma e beba (água ou poções). A sede cresce com o nível."],
 					["Pesca", "Com vara de pesca, perto da água. Peixes melhores com skill de pesca alta."],
-					["Raridade", "Cor da moldura do item: branco < verde < azul < roxo. No continente caem até azul; na Ilha Esquecida, verde, azul e roxo. Laranja virá na ilha 3."],
+					["Raridade", "A cor do item mostra a força: branco < verde < azul < roxo. No continente caem até azul; na Ilha Esquecida, verde, azul e roxo. Laranja virá na ilha 3."],
+					["Sets", "12 sets, 3 por cor (guerreiro, arqueiro, mago/curandeiro). Branco: ferro, couro, aprendiz. Verde: bárbaro, caçador, mago. Azul: sombrio, escamas, druida. Roxo: dracônico, vento, arcano."],
 					["Item melhor", "Quando você pega um item melhor que o equipado, aparece um aviso no alto da tela: toque nele para equipar."],
 					["Modo área", "Ao escolher Área, o personagem troca 1 ou 2 peças pelas que dão mais vida, para aguentar mais monstros."],
 					["Teleporte premium", "Botão ILHA 2 (só premium): leva de graça para a Ilha Esquecida; na ilha vira PORTO. Não funciona em combate."],
