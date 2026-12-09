@@ -2,17 +2,14 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (09/12, tarde)
-- [x] 4 vocações × modo single/área (4 botões e 2 sub-botões), com vida/mana/redução/cura por vocação.
-- [x] Progressão para lure testada na simulação (níveis 40, 60 e 80).
-- [x] Tasks automáticas e infinitas (25, 50, 100, 250...; 20% da XP por monstro), sem NPC.
-- [x] Vender tudo no NPC e na mochila (premium).
-- [x] Wiki interna.
+## Feito (09/12, tarde 2)
+- [x] Barra rápida no topo: 4 classes que vestem o melhor set da mochila + botões Single/Área.
 
 ## A fazer
 - [ ] Pagamento real da conta premium (Play Store) — hoje é um interruptor de teste.
 - [ ] Curandeiro curar colegas (quando houver grupo/multijogador).
 - [ ] Ajustar números das vocações depois de jogar no celular.
+- [ ] Conferir no celular se a nota do "melhor set" escolhe as peças que o dono espera.
 
 ## Notas do microfone
 As notas ditadas no jogo chegam como issues com a etiqueta `nota-dev` no GitHub

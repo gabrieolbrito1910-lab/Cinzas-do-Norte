@@ -6,6 +6,23 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 tarde (2) — barra rápida de vocação no topo
+**Pedido:** 4 botões na própria tela do jogo (no topo, como os de comer), sem abrir painel: tocar numa classe
+veste o melhor set dela que estiver na mochila e já vira essa classe; aí aparecem 2 botões, Single e Área.
+
+**Feito** (commit 06b3df2):
+- Barra no topo, ao lado do microfone: GUERREIRO, ARQUEIRO, MAGO, CURANDEIRO (a ativa fica acesa com anel).
+- Tocar numa classe troca na hora e veste o melhor de cada slot (mochila + corpo) com uma nota por vocação
+  (`player.nota_item`): guerreiro = dano, defesa, vida e regen; arqueiro = um pouco de tudo e velocidade;
+  mago = magia, mana e regen de mana; curandeiro = como o mago com um pouco de vida e defesa. Arma de outra vocação não entra.
+- Depois de tocar, SINGLE e ÁREA aparecem embaixo por 8 s; tocar num deles troca o modo e some. Mensagem resumida
+  ("Vestiu o melhor set de Mago (6 peças)") no lugar de uma linha por peça.
+- O antigo botão colorido saiu; o painel de vocação continua na mochila (e no primeiro jogo) e também veste o melhor set.
+- Testes: 5 checagens novas (botões, set de mago, modos, volta ao set de ferro); todos passaram.
+
+**Decisões (minhas):** ao trocar de classe o modo atual é mantido até ele tocar em Single/Área; os botões de modo
+somem sozinhos depois de 8 s.
+
 ## 09/12 tarde — vocações single/área, tasks automáticas, vender tudo e wiki
 **Pedido:** progressão para o guerreiro lurar (nível 40: 10–15 monstros low; 60: 25–30; 80: 10–15 da ilha);
 4 vocações (guerreiro, arqueiro, mago, curandeiro) com 2 modos cada (single e área), escolhidas com 4 botões e
