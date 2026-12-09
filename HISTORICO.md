@@ -14,7 +14,7 @@ moedas de forja de desmanchar armas, itens com estrelas); botões menos "bola co
 Respostas do dono: estrela = +10% de força (branco 1★, verde 2★, azul 3★, roxo 4★, laranja 5★); forja nunca falha;
 botões com ícone e nome pequeno embaixo.
 
-**Feito:**
+**Feito** (commit f45bd87):
 - Guerreiro sempre na arma da skill mais alta: a nota da arma conta o bônus da skill (`player.nota_para_mim`);
   troca sozinho quando sobe espada/machado/clava e ao ligar o AUTO (`usar_arma_da_melhor_skill`).
 - Bot: guerreiro não rola mais. Arqueiro/mago ficam mais perto (até ~62% do alcance, no máximo 300 px) e só atiram
