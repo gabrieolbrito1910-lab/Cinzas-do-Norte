@@ -61,6 +61,7 @@ var tarefas: Array = []          # ativas: {tipo, alvo, feitos}
 var tarefas_concluidas := 0
 var t_rebrotar := 0.0
 var bot: Node
+var t_autosave := 60.0
 
 
 func _ready() -> void:
@@ -140,7 +141,15 @@ func _ready() -> void:
 	camera_reset()
 	_explorar(true)
 	hud.mensagem("Bem-vindo ao Norte. Encontre fogueiras e sobreviva.", Color(1, 0.8, 0.5))
+	hud.mensagem("Na vila: Mercador compra seu loot; Mestre de tarefas dá missões.", Color(0.8, 0.9, 0.6))
 	hud.mensagem("O Guardião das Cinzas guarda a passagem para as Terras Sombrias.", Color(0.9, 0.6, 0.5))
+
+
+## No celular o app pode ser fechado a qualquer hora: salva ao ir para segundo plano.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if player != null and player.estado != "morto":
+			salvar()
 
 
 func _configurar_teclas() -> void:
@@ -356,6 +365,11 @@ func _process(delta: float) -> void:
 		world.rebrotar(tempo_jogo)
 	_atualizar_camera(delta)
 	_atualizar_clima(delta)
+	t_autosave -= delta
+	if t_autosave <= 0.0:
+		t_autosave = 60.0
+		if player.estado != "morto":
+			salvar()
 	t_explorar -= delta
 	if t_explorar <= 0.0:
 		t_explorar = 0.4
@@ -923,6 +937,8 @@ func salvar() -> void:
 		"mochila": player.mochila,
 		"equip": player.equip,
 		"renascer": [player.ponto_renascer.x, player.ponto_renascer.y],
+		"pos": [player.global_position.x, player.global_position.y],
+		"mana": player.mana,
 		"fogueiras": fogueiras.map(func(f): return f.acesa),
 		"chefe_derrotado": chefe_derrotado,
 		"chefes_mortos": chefes_mortos,
@@ -978,6 +994,10 @@ func _carregar() -> void:
 		# na versão 3 o mapa cresceu 3000 px para o norte: tudo que existia desceu
 		player.ponto_renascer.y += world.DESLOCAMENTO_SUL
 	player.position = player.ponto_renascer
+	var pos_salva = dados.get("pos", null)
+	if typeof(pos_salva) == TYPE_ARRAY and pos_salva.size() == 2 and int(dados.get("versao", 1)) >= 5:
+		player.position = Vector2(float(pos_salva[0]), float(pos_salva[1]))
+	player.mana = clampf(float(dados.get("mana", player.mana_max())), 0.0, player.mana_max())
 	var acesas = dados.get("fogueiras", [])
 	for i in mini(acesas.size(), fogueiras.size()):
 		fogueiras[i].acesa = bool(acesas[i])

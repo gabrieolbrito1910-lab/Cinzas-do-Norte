@@ -5,12 +5,16 @@
   (personagem com equipamento, ícones de itens, monstros). Personagem e monstros são desenhados virados para +X.
 - Itens, sets e loot ficam em `scripts/data.gd`. Equipamento tem 7 slots (`Data.SLOTS`); arco e cajado usam duas mãos.
 - Cenas montadas em código a partir de `scenes/main.tscn`.
-- Mapa 6000x9000: o mapa original fica em y 3000–9000 (DESLOCAMENTO_SUL); as Terras Sombrias em y 0–3000.
-  Save versão 4 (skills, tempo de jogo, chefes mortos); saves < 3 têm o renascer movido 3000 px para baixo.
+- Mapa 10800x9000: original em x 0–6000, y 3000–9000; Terras Sombrias x 0–6000, y 0–3000;
+  leste (bosque/costa/mar) x 6000–10800, y 3000–9000; montanhas bloqueadas no canto nordeste.
+  As sementes do mapa antigo usam LARGURA_ANTIGA (6000): não troque, senão árvores e monstros mudam de lugar.
+  Save versão 5 (posição, construções, tarefas, skills); saves < 3 têm o renascer movido 3000 px para baixo.
   Novas fogueiras vão sempre no FIM de `pontos_fogueira` (o save guarda as acesas pela posição na lista).
 - Câmera própria em main.gd (`canvas_transform`), sem Camera2D. Visão inclinada = escala Y menor no desenho;
   a física continua plana. Tudo que fica "em pé" (personagem, monstros) desenha com `main.matriz_em_pe()`.
 - Pedidos do dono ainda não feitos ficam em `PENDENCIAS.md`; atualize ao terminar cada um.
+- Vilas e estradas em `world.vilas` / `world.ROTAS`; NPCs em npc.gd; casas/cercas em building.gd; bot em bot.gd.
+- Loja, tarefas, construção e pesca ficam em main.gd (seções); painéis no hud.gd (`_abrir_painel`).
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
 - Monstros humanoides (cavaleiro, necromante, bruxa) usam `Visual.personagem` com o `equip` definido em data.gd.
 - Scripts se referenciam por `preload` (sem `class_name`). O autoload `Data` guarda itens, inimigos e a fórmula de XP.

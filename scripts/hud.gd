@@ -519,6 +519,28 @@ func _desenhar_mapa(ci: CanvasItem, destino: Rect2, area: Rect2, marcas_inimigos
 		ci.draw_texture_rect_region(main.textura_nevoa, dest, origem)
 	var para_tela := func(p: Vector2) -> Vector2:
 		return destino.position + (p - area.position) * escala
+	# estradas
+	# só os trechos dentro da área (o minimapa não pode vazar para fora do quadro)
+	var largura_estrada := maxf(1.5, 40.0 * escala)
+	for rota in w.estradas:
+		var pts := PackedVector2Array()
+		for k in range(0, rota.size(), 2):
+			if area.has_point(rota[k]):
+				pts.append(para_tela.call(rota[k]))
+			else:
+				if pts.size() > 1:
+					ci.draw_polyline(pts, Color(0.6, 0.48, 0.3, 0.85), largura_estrada)
+				pts = PackedVector2Array()
+		if pts.size() > 1:
+			ci.draw_polyline(pts, Color(0.6, 0.48, 0.3, 0.85), largura_estrada)
+	# vilas
+	for v in w.vilas:
+		if area.has_point(v["centro"]):
+			var pv: Vector2 = para_tela.call(v["centro"])
+			ci.draw_rect(Rect2(pv - Vector2(4, 4), Vector2(8, 8)), Color(0.85, 0.65, 0.4))
+			if not marcas_inimigos:
+				ci.draw_string_outline(fonte, pv + Vector2(-60, -8), v["nome"], HORIZONTAL_ALIGNMENT_CENTER, 120, 13, 4, Color(0, 0, 0, 0.9))
+				ci.draw_string(fonte, pv + Vector2(-60, -8), v["nome"], HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Color(1, 0.9, 0.6))
 	# fogueiras conhecidas
 	for f in main.fogueiras:
 		if area.has_point(f.global_position) and main.foi_explorado(f.global_position):
@@ -568,6 +590,14 @@ func _mapa_inteiro() -> void:
 	draw_string(fonte, Vector2(destino.end.x + 12, y_sombrio - 8), "Terras Sombrias", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.55, 1.0))
 	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 16), "Fogueira acesa", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.6, 0.2))
 	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 38), "Guardião", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.3, 0.25))
+	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 60), "Vila", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.65, 0.4))
+	# nomes das regiões
+	var esc_mapa: float = destino.size.x / w.TAMANHO.x
+	for regiao in [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3000, 4700)], ["Terras Sombrias", Vector2(3000, 1500)],
+			["Bosque Antigo", Vector2(7700, 5200)], ["Costa", Vector2(9700, 6000)], ["Montanhas", Vector2(8400, 1500)]]:
+		var pr: Vector2 = destino.position + regiao[1] * esc_mapa
+		draw_string_outline(fonte, pr - Vector2(70, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 15, 4, Color(0, 0, 0, 0.7))
+		draw_string(fonte, pr - Vector2(70, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 15, Color(1, 1, 1, 0.55))
 	_texto_centro(Vector2(size.x / 2.0, size.y - 18), "Toque para fechar", 16, Color(1, 1, 1, 0.6))
 
 

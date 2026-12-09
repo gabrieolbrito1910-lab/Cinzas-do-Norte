@@ -1,19 +1,34 @@
 # Pendências — Cinzas do Norte
 
-Lista do que o dono pediu. Itens feitos ficam marcados com [x] até a próxima rodada.
+Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (versão de 08/12)
-- [x] Mochila: rolar arrastando em qualquer parte da lista (toque curto continua usando o item).
-- [x] Guardião das Cinzas: no jogo novo ele aparece; agora são 3 (passagem + 2 nas Terras Sombrias),
-      marcados no minimapa/mapa, e voltam 30 minutos de jogo depois de mortos.
-- [x] 5 monstros de 700–900 XP: aranha das cinzas, minotauro negro (investida), bruxa do pântano
-      (rajada de 3 feitiços), ceifador, gárgula.
-- [x] Magia de luz para todas as classes (20 de mana, 90 s). Botão LUZ aparece no escuro.
-- [x] Skills estilo Albion/Tibia: espada, machado, clava, distância e magia sobem com o uso
-      (+3% de dano por nível acima de 10). Nova classe de arma: clava (clava, maça, martelos).
-- [x] Papéis dos sets: cavaleiro (ferro, cinzas, sombrio, escudos) dá vida máxima e regeneração;
-      caçador equilibra vida, mana e regenerações; mago dá mana, regen de mana e magia, quase sem defesa.
+## Feito (rodada da madrugada de 09/12)
+- [x] FPS nas Terras Sombrias: monstros e HUD redesenham menos, minimapa a ~7x/s,
+      opção "Gráficos: rápido" (desenha em 1280x720 e amplia) ligada por padrão.
+- [x] Skills caem ao morrer (metade do necessário para o nível atual, pode cair de nível).
+- [x] Skill de escudo (shielding): treina ao levar dano com escudo; aumenta a defesa do escudo.
+- [x] Sede aumenta com o nível (+4 por nível) e gasta mais devagar.
+- [x] Slots como no Tibia: elmo, armadura, calça e botas na coluna do meio.
+- [x] Mapa para o leste: Bosque Antigo, costa e mar; montanhas ao norte do leste.
+- [x] Estradas ligando vilas e fogueiras; árvores redesenhadas (carvalho, pinheiro, nevado).
+- [x] 3 vilas de madeira com Mercador, Mestre de tarefas e Pescador.
+- [x] Vender loot acumulado (tudo de uma vez ou item a item) e comprar no mercador.
+- [x] Tarefas: até 3 ativas, XP e moedas ao matar N monstros.
+- [x] Madeira: cortar árvores com machado; toco rebrota em 5 min.
+- [x] Construir casa (descansar e renascer), fogueira e cerca.
+- [x] Pesca com vara + skill de pesca; peixes, peixe dourado e pérola.
+- [x] 6 monstros do leste e 3 sets novos (bárbaro, druida, escamas) + arco élfico.
+- [x] Bot de caça automática (botão AUTO).
+- [x] Monstros comuns renascem sozinhos 3 min depois, fora da vista.
+- [x] Salva sozinho a cada minuto e ao fechar/minimizar o app (com a posição).
 
-## A decidir / ideias
-- Skills caem ao morrer? (no Tibia antigo caíam um pouco; hoje não caem.)
-- Mostrar a skill que subiu com um efeito na tela.
+## Sugestões para as próximas rodadas
+- **Baú na casa** para guardar itens (não perder tudo ao morrer).
+- **Bênçãos** no templo (como no Tibia): pagar moedas para perder menos na morte.
+- **Profissões com madeira**: carpintaria (arcos, cajados, escudos de madeira) e fogão para cozinhar peixe e carne (comida melhor).
+- **Barco** no Porto para ilhas no mar com monstros e pesca rara.
+- **Chefe do leste** (ex.: Rei Bandido no acampamento, Leviatã na costa).
+- **Lista de mortes/estatísticas** e conquistas.
+- **Som**: passos, golpes, ambiente do bosque e das Terras Sombrias.
+- **Bot**: escolher o que vender, voltar para a vila quando a mochila encher, limite de poções.
+- **Publicação na Play Store**: chave de assinatura própria, ícone adaptativo, nome do pacote definitivo.
