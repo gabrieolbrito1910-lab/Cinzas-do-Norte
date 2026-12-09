@@ -29,6 +29,9 @@
   o item é pintado na cor da raridade. Itens com `guardado: true` não caem nem aparecem na wiki. Continente até azul, Ilha Esquecida verde/azul/roxo; laranja = ilha 3.
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium()`. `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
+- Single: `Data.MULT_SINGLE` (+25%). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
+  Bênção: `player.bencao`, `main.comprar_bencao()`, preço `Data.preco_bencao()`; `jogador_morreu()` não tira nada se abençoado.
+  Vender tudo: `main.itens_para_vender()` segue `main.venda_regras` (por raridade: tudo/repetidos/guardar). Botões no alto da mochila.
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
 - Monstros humanoides (cavaleiro, necromante, bruxa) usam `Visual.personagem` com o `equip` definido em data.gd.
 - Scripts se referenciam por `preload` (sem `class_name`). O autoload `Data` guarda itens, inimigos e a fórmula de XP.

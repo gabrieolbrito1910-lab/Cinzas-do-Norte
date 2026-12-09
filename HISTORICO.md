@@ -6,6 +6,25 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 tarde (5) — notas do microfone: auto mana, single mais forte, bênção, vender por cor
+**Pedido (3 notas ditadas na Ilha Esquecida, issue #1):** auto usar poção de mana; aumentar um pouco o dano single;
+bênção que protege os itens da mochila na morte, com preço alto; no "vender tudo", escolher por cor o que vende
+(ex.: vende branco/verde/azul e guarda roxo) e opção de vender só os repetidos (tem 2 espadas roxas, vende 1).
+Respostas do dono: a bênção protege mochila **e** equipamento; preço 200 × nível.
+
+**Feito** (commit a97c29b):
+- Auto poção de mana: bebe sozinho quando a mana fica abaixo de 50%, no máximo 1 por segundo ("+mana" na tela).
+  Botão "Auto mana: SIM/não" no alto da mochila (ligado por padrão, fica no save).
+- Single +25% (`Data.MULT_SINGLE`): ataque básico (espada, flecha, orbe) e magias de um alvo (golpe, sagrado, fogo, gelo).
+- Bênção: botão "Bênção" no alto da mochila; custa 200 moedas × nível (nível 36 = 7.200); não compra em combate.
+  Na próxima morte não cai nada da mochila nem do equipamento; a XP e as skills caem normalmente; a bênção some. Fica no save.
+- Vender tudo com regras por cor: botão "O que vender" (mochila) e as mesmas linhas no mercador. Cada cor alterna
+  Vende todos → Só repetidos → Não vende. Padrão: branco/verde/azul vendem todos, roxo só repetidos.
+  "Só repetidos" deixa 1 de cada item contando o que está vestido. Materiais sempre vendem; comida, poções, ferramentas e madeira nunca.
+- Testes: 16 checagens novas, todos passaram.
+
+**Decisões (minhas):** limite da auto mana em 50%; roxo começa em "só repetidos"; a bênção é comprada pela mochila em qualquer lugar (fora de combate).
+
 ## 09/12 tarde (4) — 12 sets por cor, cada cor com sua força
 **Pedido:** a cor do item acompanhar a borda; cada cor um nível de força; 3 sets por cor (guerreiro, arqueiro, mago/curandeiro).
 Respostas do dono: aceitou a divisão proposta, pintar o item inteiro, e tirar Cinzas/necromante/bruxa do jogo guardando para a próxima ilha.
