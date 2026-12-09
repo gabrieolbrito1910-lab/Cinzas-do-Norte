@@ -6,6 +6,41 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 noite — notas do microfone, forja, bênção grátis, ícones e hordas mais leves
+**Pedido:** 4 notas ditadas (guerreiro usar a arma da melhor skill; guerreiro no auto não rolar; monstros não desviam
+das árvores; bot mago atacando de longe e errando; ilha 2 travando em (12802, 5492); autoloot deixando item para trás);
+bênção grátis até o nível 80; não ficar preso em árvores e pedras; forja simples (minério de ferro de todos os monstros +
+moedas de forja de desmanchar armas, itens com estrelas); botões menos "bola com texto"; sugestões para o mapa.
+Respostas do dono: estrela = +10% de força (branco 1★, verde 2★, azul 3★, roxo 4★, laranja 5★); forja nunca falha;
+botões com ícone e nome pequeno embaixo.
+
+**Feito:**
+- Guerreiro sempre na arma da skill mais alta: a nota da arma conta o bônus da skill (`player.nota_para_mim`);
+  troca sozinho quando sobe espada/machado/clava e ao ligar o AUTO (`usar_arma_da_melhor_skill`).
+- Bot: guerreiro não rola mais. Arqueiro/mago ficam mais perto (até ~62% do alcance, no máximo 300 px) e só atiram
+  dentro de 85% do alcance; a mira segue o alvo do bot e mira à frente de quem anda (flecha, orbe, fogo, gelo, sagrado).
+- Autoloot: com o AUTO ligado o saco é pego a 90 px (antes 28); o bot vai pegar loot a até 260 px mesmo com alvo,
+  se nenhum monstro estiver encostado, e a até 700 px sem alvo. Saco dura 300 s (antes 150).
+- Monstros contornam árvores, pedras e paredes: ao bater, andam de lado por 0,45 s (`enemy._escolher_contorno`).
+  Monstro parado fora da tela não roda física.
+- Jogador: bate na árvore/pedra e para; se continuar empurrando de frente por 0,12 s, escorrega para o lado e contorna (`player._destravar`).
+- Travamento na ilha 2: o ponto tinha 71 monstros num raio de 700 px (hordas do norte). Novo `scripts/cache_monstros.gd`:
+  no modo econômico cada tipo de monstro é desenhado uma vez numa textura (6 passos × calmo/perseguindo) e vira 1 desenho.
+  Medido no ponto: 61 → 35 ms por quadro, 1658 → 1116 draw calls (xvfb, PC).
+- Bênção grátis até o nível 80 (`Data.BENCAO_GRATIS_ATE`): começa abençoado e volta sozinha a cada renascer; acima de 80 custa 200 × nível.
+- Forja: ferreiro na Vila Inicial, Vila do Bosque e acampamento da ilha. Monstros deixam minério de ferro (45%, 1 + XP/1200).
+  Desmanchar dá moedas de forja: branco 1, verde 3, azul 8, roxo 20 (× 1 + estrelas). Forjar a estrela n custa
+  10·n·(cor+1) minério e 4·n·(cor+1) moedas (ex.: roxo ★3 = 120 minério + 48 moedas). Cada estrela +10% (mínimo +1 por atributo).
+  Item forjado = id "base#n", criado em `Data._init` (ITENS virou var; a lista fixa é ITENS_BASE). Estrelas aparecem no ícone e no nome.
+  Minério e moedas de forja não entram no "vender tudo". Wiki ganhou "Forja" e "Bênção".
+- Botões da tela com ícone desenhado e nome miúdo: arma equipada no ATACAR, orbe, chama, floco de gelo, cruz de cura,
+  mochila, poção, carne, setas do AUTO, barco do teleporte, mira (single), ondas (área), armas das vocações e ícone do USAR
+  conforme a ação (fogueira, mão, balão de fala, machado, vara...).
+- Testes: 26 checagens novas (forja, bênção, arma por skill, minério, contorno de árvore); todos passaram.
+
+**Decisões (minhas):** bênção até 80 renova sozinha (não precisa apertar); forja só no ferreiro; desmanchar só da mochila
+(o vestido não); cache de monstros só no modo econômico (mais de 14 monstros na tela), o resto continua desenhado em código.
+
 ## 09/12 tarde (5) — notas do microfone: auto mana, single mais forte, bênção, vender por cor
 **Pedido (3 notas ditadas na Ilha Esquecida, issue #1):** auto usar poção de mana; aumentar um pouco o dano single;
 bênção que protege os itens da mochila na morte, com preço alto; no "vender tudo", escolher por cor o que vende

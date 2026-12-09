@@ -35,6 +35,8 @@ var id_desenho := randi() % 3
 var a_distancia := false
 var investindo := false
 var acertou_investida := false
+var contorno := Vector2.ZERO   # lado para onde contorna uma árvore/pedra
+var t_contorno := 0.0
 
 
 func configurar(tipo_: String, posicao: Vector2) -> void:
@@ -145,9 +147,21 @@ func _physics_process(delta: float) -> void:
 				velocity = ate_casa.normalized() * vel * 1.3
 				olhar = ate_casa.normalized()
 
+	# contornar árvores e pedras: depois de bater, anda de lado por um tempinho
+	var desejo := velocity
+	if t_contorno > 0.0:
+		t_contorno -= delta
+		if desejo != Vector2.ZERO:
+			velocity = (desejo.normalized() * 0.35 + contorno).normalized() * desejo.length()
 	velocity += empurrao
 	empurrao = empurrao.move_toward(Vector2.ZERO, 1100.0 * delta)
+	if velocity == Vector2.ZERO and not na_tela:
+		# parado e fora da tela: nem roda a física
+		quadro += 1
+		return
 	move_and_slide()
+	if desejo.length() > 20.0 and get_real_velocity().length() < desejo.length() * 0.5:
+		_escolher_contorno(desejo)
 	tempo += delta
 	passo += get_real_velocity().length() * delta * 0.12
 	# andar não precisa redesenhar (o nó só muda de lugar); a pose é atualizada ~20x por segundo,
@@ -155,6 +169,28 @@ func _physics_process(delta: float) -> void:
 	quadro += 1
 	if na_tela and (estado == "preparar" or flash > -0.05 or (quadro + id_desenho) % 3 == 0):
 		queue_redraw()
+
+
+## Bateu numa árvore/pedra/parede: escolhe o lado (o que menos volta para trás) e contorna.
+func _escolher_contorno(desejo: Vector2) -> void:
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		if not col.get_collider() is StaticBody2D:
+			continue
+		var n := col.get_normal()
+		var lado := n.orthogonal()
+		var d := lado.dot(desejo.normalized())
+		if absf(d) < 0.1:
+			# de frente: passa pelo lado em que o centro do obstáculo não está
+			var rel: Vector2 = (col.get_collider() as Node2D).global_position - global_position
+			if lado.dot(rel) > 0.0:
+				lado = -lado
+		elif d < 0.0:
+			lado = -lado
+		if t_contorno <= 0.0 or contorno.dot(lado) < 0.0 and t_contorno < 0.2:
+			contorno = lado
+		t_contorno = 0.45
+		return
 
 
 func raio_pancada() -> float:
@@ -266,6 +302,18 @@ func _draw() -> void:
 		"progresso": clampf(1.0 - t / t_total, 0.0, 1.0) if estado == "preparar" else 0.0,
 		"ataque": ataque_atual, "furioso": furioso, "flash": flash > 0.0,
 	}
+	# muitos monstros na tela: usa o desenho pronto (1 textura em vez de dezenas de formas)
+	if Visual.economico and not eh_chefe and not furioso and flash <= 0.0 and estado in ["parado", "perseguir", "voltar"] and main.cache_monstros != null:
+		var pronto: Dictionary = main.cache_monstros.textura(tipo)
+		if not pronto.is_empty():
+			var cel: float = pronto["celula"]
+			var k: int = main.cache_monstros.quadro(passo, tempo, velocity.length_squared() > 25.0)
+			var linha := 0 if estado == "parado" else 1
+			draw_set_transform_matrix(main.matriz_em_pe(olhar, 1.0 / main.cache_monstros.ESCALA))
+			draw_texture_rect_region(pronto["tex"], Rect2(-cel / 2.0, -cel / 2.0, cel, cel), Rect2(cel * k, cel * linha, cel, cel))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_barra_vida()
+			return
 	if humanoide:
 		draw_set_transform_matrix(main.matriz_em_pe(olhar, raio / 13.0))
 		Visual.personagem(self, def["equip"], _anim_humanoide())
@@ -273,6 +321,10 @@ func _draw() -> void:
 		draw_set_transform_matrix(main.matriz_em_pe(olhar, 1.0))
 		Visual.monstro(self, tipo, anim)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_barra_vida()
+
+
+func _barra_vida() -> void:
 	# barra de vida (o chefe usa a barra do topo da tela)
 	if not eh_chefe and vida < vida_max:
 		var largura := raio * 2.4

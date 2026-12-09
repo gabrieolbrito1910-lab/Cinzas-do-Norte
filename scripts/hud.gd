@@ -2,6 +2,7 @@ extends Control
 ## Interface de toque: joystick flutuante (esquerda), botões de ação (direita),
 ## barras, mensagens, mochila e tela de morte. Aceita vários dedos ao mesmo tempo.
 
+const Visual = preload("res://scripts/visual.gd")
 const IconItem = preload("res://scripts/icon_item.gd")
 const NotasDev = preload("res://scripts/notas_dev.gd")
 
@@ -444,6 +445,217 @@ func abrir_microfone() -> void:
 	notas_dev.abrir()
 
 
+# ---------- ícones dos botões ----------
+const BRANCO_ICONE := Color(1, 1, 1, 0.95)
+const SOMBRA_ICONE := Color(0, 0, 0, 0.55)
+
+
+## Desenha o ícone do botão (acima do nome). Retorna false se o botão não tem ícone.
+func _icone_botao(b: Dictionary) -> bool:
+	var raio: float = b["raio"]
+	var c: Vector2 = b["centro"] + Vector2(0, -raio * 0.14)
+	var tam := raio * 1.05
+	var id: String = b["id"]
+	var p: Node = main.player
+	match id:
+		"atacar":
+			match String(p.classe_ataque()):
+				"cajado":
+					_ic_orbe(c, tam * 0.36)
+				_:
+					var arma: String = p.arma_id()
+					Visual.icone(self, arma if arma != "" and arma != "punhos" else "espada_ferro", c, tam, 0.0)
+			if p.modo == "area":
+				draw_arc(c, tam * 0.5, 0.3, TAU - 0.3, 24, Color(1, 1, 1, 0.8), 2.5, true)
+		"esquivar":
+			_ic_rolar(c, tam * 0.42)
+		"magia", "magia2":
+			_ic_magia(_id_magia(0 if id == "magia" else 1), c, tam * 0.42)
+		"usar":
+			_ic_usar(String(b["texto"]), c, tam * 0.42)
+		"comer":
+			Visual.icone(self, "carne", c, tam * 1.3, 0.0)
+		"pocao":
+			Visual.icone(self, "pocao_vida", c, tam * 1.3, 0.0)
+		"luz":
+			if String(b["texto"]) == "":
+				return false
+			_ic_sol(c, tam * 0.3, Color(1, 0.92, 0.55))
+		"auto":
+			_ic_auto(c, tam * 0.42)
+		"mochila":
+			_ic_mochila(c, tam * 0.42)
+		"teleporte":
+			if String(b["texto"]) == "":
+				return false
+			_ic_barco(c, tam * 0.42)
+		"m_single":
+			_ic_mira(c, tam * 0.36)
+		"m_area":
+			_ic_area(c, tam * 0.38)
+		_:
+			if id.begins_with("v_"):
+				var arma_v: String = {"guerreiro": "espada_ferro", "arqueiro": "arco_longo", "mago": "cajado_runico", "curandeiro": "cajado_druida"}[id.substr(2)]
+				Visual.icone(self, arma_v, c, tam * 0.95, 0.0)
+				return true
+			return false
+	return true
+
+
+func _linha_icone(a: Vector2, b: Vector2, largura: float, cor: Color = BRANCO_ICONE) -> void:
+	draw_line(a, b, SOMBRA_ICONE, largura + 3.0, true)
+	draw_line(a, b, cor, largura, true)
+
+
+func _ic_orbe(c: Vector2, r: float) -> void:
+	draw_circle(c, r * 1.35, Color(0.55, 0.75, 1.0, 0.3))
+	draw_circle(c, r, Color(0.55, 0.78, 1.0))
+	draw_circle(c + Vector2(-r, -r) * 0.3, r * 0.35, Color(1, 1, 1, 0.85))
+
+
+func _ic_rolar(c: Vector2, r: float) -> void:
+	# setas curvas de quem rola para o lado
+	draw_arc(c, r, PI * 0.15, PI * 1.45, 18, SOMBRA_ICONE, 6.0, true)
+	draw_arc(c, r, PI * 0.15, PI * 1.45, 18, BRANCO_ICONE, 3.5, true)
+	var ponta := c + Vector2.from_angle(PI * 1.45) * r
+	draw_colored_polygon(PackedVector2Array([ponta + Vector2(r * 0.45, -r * 0.1), ponta + Vector2(-r * 0.15, -r * 0.45), ponta + Vector2(-r * 0.1, r * 0.3)]), BRANCO_ICONE)
+	for k in 3:
+		_linha_icone(c + Vector2(r * 0.3 + k * r * 0.28, r * 0.75), c + Vector2(r * 0.95 + k * r * 0.28, r * 0.75), 2.0, Color(1, 1, 1, 0.6 - k * 0.15))
+
+
+func _ic_magia(id_m: String, c: Vector2, r: float) -> void:
+	match id_m:
+		"golpe":
+			Visual.icone(self, "espada_ferro", c + Vector2(-r * 0.2, r * 0.1), r * 2.0, 0.0)
+			for k in 5:
+				var a := -PI * 0.75 + k * 0.35
+				_linha_icone(c + Vector2(r * 0.5, -r * 0.5) + Vector2.from_angle(a) * r * 0.35, c + Vector2(r * 0.5, -r * 0.5) + Vector2.from_angle(a) * r * 0.8, 2.0, Color(1, 0.9, 0.5))
+		"giro":
+			for k in 3:
+				draw_arc(c, r * (0.45 + k * 0.28), k * 2.0, k * 2.0 + PI * 1.2, 14, Color(0.85, 0.92, 1.0, 0.95 - k * 0.2), 3.0, true)
+		"fogo", "explosao":
+			_ic_chama(c, r, Color(1, 0.55, 0.15), Color(1, 0.9, 0.4))
+			if id_m == "explosao":
+				for k in 8:
+					var a := k * TAU / 8.0
+					_linha_icone(c + Vector2.from_angle(a) * r * 1.05, c + Vector2.from_angle(a) * r * 1.3, 2.0, Color(1, 0.7, 0.3))
+		"gelo", "tempestade":
+			for k in 3:
+				var a := k * PI / 3.0
+				_linha_icone(c - Vector2.from_angle(a) * r, c + Vector2.from_angle(a) * r, 2.8, Color(0.75, 0.92, 1.0))
+				for s: float in [-1.0, 1.0]:
+					var ponta := c + Vector2.from_angle(a) * r * 0.62 * s
+					_linha_icone(ponta, ponta + Vector2.from_angle(a + 0.7 * s) * r * 0.3 * s, 2.0, Color(0.75, 0.92, 1.0))
+		"sagrado":
+			_ic_sol(c, r * 0.55, Color(1, 0.95, 0.6))
+		"chuva":
+			for k in 3:
+				var x := (k - 1) * r * 0.6
+				var topo := c + Vector2(x, -r * 0.9 + (k % 2) * r * 0.3)
+				_linha_icone(topo, topo + Vector2(0, r * 1.2), 2.2, Color(1, 0.92, 0.65))
+				draw_colored_polygon(PackedVector2Array([topo + Vector2(-r * 0.2, r * 1.1), topo + Vector2(r * 0.2, r * 1.1), topo + Vector2(0, r * 1.5)]), Color(1, 0.92, 0.65))
+		_:
+			if id_m.begins_with("cura"):
+				var verde := Color(0.45, 1.0, 0.55)
+				draw_rect(Rect2(c + Vector2(-r * 0.3, -r), Vector2(r * 0.6, r * 2.0)), SOMBRA_ICONE)
+				draw_rect(Rect2(c + Vector2(-r, -r * 0.3), Vector2(r * 2.0, r * 0.6)), SOMBRA_ICONE)
+				draw_rect(Rect2(c + Vector2(-r * 0.22, -r * 0.92), Vector2(r * 0.44, r * 1.84)), verde)
+				draw_rect(Rect2(c + Vector2(-r * 0.92, -r * 0.22), Vector2(r * 1.84, r * 0.44)), verde)
+
+
+func _ic_chama(c: Vector2, r: float, cor: Color, miolo: Color) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -r * 1.1), c + Vector2(r * 0.55, -r * 0.3), c + Vector2(r * 0.7, r * 0.35),
+		c + Vector2(0, r * 0.85), c + Vector2(-r * 0.7, r * 0.35), c + Vector2(-r * 0.45, -r * 0.2), c + Vector2(-r * 0.15, r * 0.05)])
+	draw_colored_polygon(pts, cor)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.3), c + Vector2(r * 0.35, r * 0.3), c + Vector2(0, r * 0.65), c + Vector2(-r * 0.35, r * 0.3)]), miolo)
+
+
+func _ic_sol(c: Vector2, r: float, cor: Color) -> void:
+	for k in 8:
+		var a := k * TAU / 8.0
+		_linha_icone(c + Vector2.from_angle(a) * r * 1.35, c + Vector2.from_angle(a) * r * 1.9, 2.5, cor)
+	draw_circle(c, r * 1.05, SOMBRA_ICONE)
+	draw_circle(c, r, cor)
+
+
+func _ic_usar(texto: String, c: Vector2, r: float) -> void:
+	match texto:
+		"DESCANSAR":
+			for k in 3:
+				var a := -0.5 + k * 0.5
+				_linha_icone(c + Vector2(0, r * 0.7) + Vector2.from_angle(a) * r * 0.9, c + Vector2(0, r * 0.7) - Vector2.from_angle(a) * r * 0.9, 3.0, Color(0.6, 0.42, 0.25))
+			_ic_chama(c + Vector2(0, -r * 0.1), r * 0.7, Color(1, 0.55, 0.15), Color(1, 0.9, 0.4))
+		"COLHER":
+			Visual.icone(self, "frutas", c, r * 2.2, 0.0)
+		"BEBER":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.6, r * 0.1), c + Vector2(0, r * 0.75), c + Vector2(-r * 0.6, r * 0.1)]), Color(0.45, 0.75, 1.0))
+			draw_circle(c + Vector2(0, r * 0.15), r * 0.6, Color(0.45, 0.75, 1.0))
+		"FALAR":
+			draw_circle(c + Vector2(0, -r * 0.1), r * 0.85, SOMBRA_ICONE)
+			draw_circle(c + Vector2(0, -r * 0.1), r * 0.78, BRANCO_ICONE)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, r * 0.4), c + Vector2(-r * 0.7, r * 0.95), c + Vector2(0, r * 0.55)]), BRANCO_ICONE)
+			for k in 3:
+				draw_circle(c + Vector2((k - 1) * r * 0.38, -r * 0.1), r * 0.11, Color(0.2, 0.2, 0.25))
+		"CORTAR":
+			Visual.icone(self, "machado_lenhador", c, r * 2.2, 0.0)
+		"PESCAR":
+			Visual.icone(self, "vara_pesca", c, r * 2.2, 0.0)
+		"SUBIR", "DESCER":
+			var s := -1.0 if texto == "SUBIR" else 1.0
+			for k in 3:
+				draw_rect(Rect2(c + Vector2(-r + k * r * 0.6, r * 0.6 - k * r * 0.5 * (1.0 if s < 0 else 1.0)), Vector2(r * 0.6, r * 0.16)), BRANCO_ICONE)
+			_linha_icone(c + Vector2(r * 0.6, -s * r * 0.9), c + Vector2(r * 0.6, s * r * 0.2), 2.5)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.6, -s * r * 1.1), c + Vector2(r * 0.3, -s * r * 0.7), c + Vector2(r * 0.9, -s * r * 0.7)]) if s < 0 else PackedVector2Array([c + Vector2(r * 0.6, r * 0.45), c + Vector2(r * 0.3, r * 0.05), c + Vector2(r * 0.9, r * 0.05)]), BRANCO_ICONE)
+		_:
+			# mão aberta
+			draw_circle(c + Vector2(0, r * 0.2), r * 0.6, SOMBRA_ICONE)
+			draw_circle(c + Vector2(0, r * 0.2), r * 0.52, BRANCO_ICONE)
+			for k in 4:
+				var x := (k - 1.5) * r * 0.28
+				_linha_icone(c + Vector2(x, r * 0.05), c + Vector2(x, -r * (0.65 + (0.15 if k in [1, 2] else 0.0))), r * 0.2)
+			_linha_icone(c + Vector2(-r * 0.4, r * 0.3), c + Vector2(-r * 0.85, -r * 0.05), r * 0.2)
+
+
+func _ic_auto(c: Vector2, r: float) -> void:
+	# duas setas (avançar sozinho)
+	for k in 2:
+		var o := c + Vector2((k - 0.5) * r * 0.75 - r * 0.15, 0)
+		var pts := PackedVector2Array([o + Vector2(-r * 0.35, -r * 0.6), o + Vector2(r * 0.45, 0), o + Vector2(-r * 0.35, r * 0.6)])
+		draw_colored_polygon(pts, BRANCO_ICONE)
+
+
+func _ic_mochila(c: Vector2, r: float) -> void:
+	var cor := Color(0.78, 0.6, 0.38)
+	draw_arc(c + Vector2(0, -r * 0.55), r * 0.38, PI, TAU, 10, SOMBRA_ICONE, 5.0, true)
+	draw_arc(c + Vector2(0, -r * 0.55), r * 0.38, PI, TAU, 10, cor.darkened(0.3), 3.0, true)
+	var corpo := Rect2(c + Vector2(-r * 0.8, -r * 0.6), Vector2(r * 1.6, r * 1.5))
+	draw_rect(corpo.grow(2.0), SOMBRA_ICONE)
+	draw_rect(corpo, cor)
+	draw_rect(Rect2(c + Vector2(-r * 0.8, -r * 0.6), Vector2(r * 1.6, r * 0.55)), cor.darkened(0.2))
+	draw_rect(Rect2(c + Vector2(-r * 0.15, -r * 0.15), Vector2(r * 0.3, r * 0.25)), Color(0.9, 0.8, 0.4))
+
+
+func _ic_barco(c: Vector2, r: float) -> void:
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.25), c + Vector2(r, r * 0.25), c + Vector2(r * 0.6, r * 0.75), c + Vector2(-r * 0.6, r * 0.75)]), Color(0.65, 0.45, 0.25))
+	_linha_icone(c + Vector2(0, r * 0.25), c + Vector2(0, -r), 2.0)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.08, -r * 0.95), c + Vector2(r * 0.75, r * 0.05), c + Vector2(r * 0.08, r * 0.05)]), BRANCO_ICONE)
+
+
+func _ic_mira(c: Vector2, r: float) -> void:
+	draw_arc(c, r, 0, TAU, 24, SOMBRA_ICONE, 5.0, true)
+	draw_arc(c, r, 0, TAU, 24, BRANCO_ICONE, 2.5, true)
+	draw_circle(c, r * 0.25, Color(1, 0.35, 0.3))
+	for k in 4:
+		var d := Vector2.from_angle(k * PI / 2.0)
+		_linha_icone(c + d * r * 0.55, c + d * r * 1.3, 2.0)
+
+
+func _ic_area(c: Vector2, r: float) -> void:
+	draw_circle(c, r * 0.3, Color(1, 0.6, 0.3))
+	for k in 2:
+		draw_arc(c, r * (0.65 + k * 0.4), 0, TAU, 24, Color(1, 0.75, 0.45, 0.95 - k * 0.3), 2.5, true)
+
+
 func _icone_microfone(c: Vector2) -> void:
 	var branco := Color(1, 1, 1, 0.95)
 	draw_rect(Rect2(c + Vector2(-5, -13), Vector2(10, 15)), branco)
@@ -510,6 +722,48 @@ func _abrir_painel(modo: String) -> void:
 	painel_npc.size = Vector2(largura, size.y - 40.0)
 	painel_npc.position = (size - painel_npc.size) / 2.0
 	_atualizar_painel_npc()
+
+
+# ---------- forja ----------
+
+func _painel_forja() -> void:
+	var p: Node = main.player
+	var minerio := int(p.mochila.get("minerio_ferro", 0))
+	var moedas_f := int(p.mochila.get("moeda_forja", 0))
+	titulo_npc.text = "Ferreiro  ·  %d minério  ·  %d moedas de forja" % [minerio, moedas_f]
+	info_npc.text = "Forjar põe uma estrela no item: +10% em tudo por estrela. Branco vai até 1 estrela, verde 2, azul 3, roxo 4. Nunca falha. Minério de ferro cai de todos os monstros; moedas de forja vêm de desmanchar equipamento aqui."
+	_secao("FORJAR (vestido)")
+	for slot in Data.SLOTS:
+		var id: String = p.equip.get(slot, "")
+		if id != "" and id != "punhos":
+			_linha_forja(id, true, minerio, moedas_f)
+	var ids: Array = p.mochila.keys().filter(func(x): return Data.equipavel(x) and x != "punhos")
+	ids.sort_custom(func(a, b): return Data.raridade(a) > Data.raridade(b) or (Data.raridade(a) == Data.raridade(b) and a < b))
+	if not ids.is_empty():
+		_secao("FORJAR (mochila)")
+		for id in ids:
+			_linha_forja(id, false, minerio, moedas_f)
+		_secao("DESMANCHAR (vira moedas de forja)")
+		for id in ids:
+			var item_id: String = id
+			_linha(id, "%dx %s" % [p.mochila[id], Data.nome_item(id)], "+%d moedas de forja" % Data.valor_desmanche(id), func():
+				var ganho: int = main.desmanchar(item_id)
+				if ganho > 0:
+					mensagem("Desmanchou %s: +%d moedas de forja." % [Data.nome_item(item_id), ganho], Color(1, 0.7, 0.4)))
+
+
+func _linha_forja(id: String, vestido: bool, minerio: int, moedas_f: int) -> void:
+	var novo := Data.proxima_forja(id)
+	if novo == "":
+		_linha(id, "%s\nNo máximo de estrelas." % Data.nome_item(id), "✓", func(): pass, false)
+		return
+	var custo := Data.custo_forja(id)
+	var item_id := id
+	var pode := minerio >= int(custo[0]) and moedas_f >= int(custo[1])
+	_linha(id, "%s → %d estrela%s\n%s" % [Data.nome_item(id), Data.estrelas(novo), "" if Data.estrelas(novo) == 1 else "s", Data.resumo_item(novo)],
+		"%d minério\n%d moedas" % [custo[0], custo[1]], func():
+			var erro: String = main.forjar(item_id, vestido)
+			mensagem(erro if erro != "" else "Forjou: %s!" % Data.nome_item(novo), Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.9, 0.4)), pode)
 
 
 # ---------- vocação, tasks e wiki ----------
@@ -631,7 +885,7 @@ func _painel_wiki() -> void:
 					["escudo", "ESCUDOS"], ["capa", "CAPAS"], ["comida", "COMIDA"], ["pocao", "POÇÕES"], ["material", "MATERIAIS"], ["valor", "OBJETOS DE VALOR"], ["ferramenta", "FERRAMENTAS"]]:
 				_secao(grupo[1])
 				var ids_g: Array = Data.ITENS.keys().filter(func(x): return String(Data.ITENS[x]["tipo"]) == grupo[0] \
-						and x != "punhos" and x != "moedas" and not Data.ITENS[x].get("guardado", false))
+						and x != "punhos" and x != "moedas" and not Data.ITENS[x].get("guardado", false) and not Data.ITENS[x].get("forjado", false))
 				ids_g.sort_custom(func(x, y): return Data.raridade(x) < Data.raridade(y))
 				for id in ids_g:
 					var it: String = id
@@ -662,8 +916,10 @@ func _painel_wiki() -> void:
 					["Item melhor", "Quando você pega um item melhor que o equipado, aparece um aviso no alto da tela: toque nele para equipar."],
 					["Modo área", "Ao escolher Área, o personagem troca 1 ou 2 peças pelas que dão mais vida, para aguentar mais monstros."],
 					["Teleporte premium", "Botão ILHA 2 (só premium): leva de graça para a Ilha Esquecida; na ilha vira PORTO. Não funciona em combate."],
+					["Forja", "Todo monstro pode deixar minério de ferro. No ferreiro (Vila Inicial, Vila do Bosque e acampamento da ilha), desmanche equipamento para ganhar moedas de forja e forje estrelas: +10% por estrela. Branco até 1, verde 2, azul 3, roxo 4. Nunca falha."],
+					["Bênção", "Protege a mochila e o equipamento na próxima morte. Até o nível %d é grátis e volta sozinha." % Data.BENCAO_GRATIS_ATE],
 					["Construção", "Corte árvores com machado, junte madeira e construa casas, cercas e fogueiras."],
-					["Bot (AUTO)", "Caça sozinho por perto, se cura e bebe poção."],
+					["Bot (AUTO)", "Caça sozinho por perto, se cura e bebe poção. Pega o loot de perto. O guerreiro usa a arma da skill mais alta e não rola."],
 					["Premium", "Libera vender tudo direto da mochila."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"controles":
@@ -710,6 +966,8 @@ func abrir_npc(npc: Node) -> void:
 	var modo := "loja"
 	if npc.tipo == "barqueiro":
 		modo = "barco"
+	elif npc.tipo == "ferreiro":
+		modo = "forja"
 	_abrir_painel(modo)
 
 
@@ -850,13 +1108,15 @@ func _atualizar_painel_npc() -> void:
 		"bencao":
 			var preco_b := Data.preco_bencao(p.nivel)
 			titulo_npc.text = "Bênção  ·  %d moedas" % _moedas()
-			info_npc.text = "Com a bênção, na próxima morte você NÃO perde a mochila nem o equipamento. A XP e as skills caem normalmente. A bênção some depois dessa morte. Preço: %d moedas por nível." % Data.PRECO_BENCAO_NIVEL
+			info_npc.text = "Com a bênção, na próxima morte você NÃO perde a mochila nem o equipamento. A XP e as skills caem normalmente. A bênção some depois dessa morte. Preço: %d moedas por nível. Até o nível %d é de graça e volta sozinha depois de cada morte." % [Data.PRECO_BENCAO_NIVEL, Data.BENCAO_GRATIS_ATE]
 			if p.bencao:
 				_linha("", "Você está abençoado.\nSua mochila e seu equipamento estão protegidos.", "✓", func(): pass, false)
 			else:
-				_linha("moedas", "Receber a bênção (nível %d)" % p.nivel, "%d moedas" % preco_b, func():
+				_linha("moedas", "Receber a bênção (nível %d)" % p.nivel, ("grátis" if preco_b == 0 else "%d moedas" % preco_b), func():
 					var erro: String = main.comprar_bencao()
 					mensagem(erro if erro != "" else "Você foi abençoado. Sua mochila e seu equipamento estão protegidos.", Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.95, 0.6)), _moedas() >= preco_b)
+		"forja":
+			_painel_forja()
 		"tasks":
 			_painel_tasks()
 		"vocacao":
@@ -1451,6 +1711,12 @@ func _draw() -> void:
 			tam_fonte = 12
 		if b["id"] == "mic":
 			_icone_microfone(b["centro"])
+		elif _icone_botao(b):
+			# ícone em cima, nome miúdo embaixo
+			var tam_nome := 13 if raio >= 40 else 11
+			if String(b["texto"]).length() > 8:
+				tam_nome -= 1
+			_texto_centro(b["centro"] + Vector2(0, raio * 0.56), String(b["texto"]).replace("\n", " "), tam_nome, Color(1, 1, 1, 0.95), raio * 2.6)
 		elif "\n" in String(b["texto"]):
 			var partes := String(b["texto"]).split("\n")
 			for i in partes.size():

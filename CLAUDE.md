@@ -32,6 +32,15 @@
 - Single: `Data.MULT_SINGLE` (+25%). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
   Bênção: `player.bencao`, `main.comprar_bencao()`, preço `Data.preco_bencao()`; `jogador_morreu()` não tira nada se abençoado.
   Vender tudo: `main.itens_para_vender()` segue `main.venda_regras` (por raridade: tudo/repetidos/guardar). Botões no alto da mochila.
+- Forja: `Data.ITENS` é var = `ITENS_BASE` + versões forjadas "id#n" (criadas em `Data._init`; `base_item`, `estrelas`,
+  `proxima_forja`, `custo_forja`, `valor_desmanche`). Visual usa `ITENS_BASE` (o forjado desenha como o base). NPC ferreiro,
+  `main.forjar()`/`main.desmanchar()`, painel "forja" no hud. Itens de tipo "forja" (minério, moeda de forja) não entram no vender tudo.
+- Bênção grátis até `Data.BENCAO_GRATIS_ATE` (80): `renascer()` e `_carregar()` religam.
+- Hordas: `scripts/cache_monstros.gd` desenha cada tipo numa textura (SubViewport) e o inimigo usa no modo econômico; em headless fica desligado.
+  Monstros contornam obstáculos (`enemy._escolher_contorno`); jogador escorrega ao bater de frente (`player._destravar`).
+- Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola; arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
+- Botões do HUD têm ícone em `hud._icone_botao()`.
+- Medir um ponto parado: `xvfb-run godot --rendering-driver opengl3 -s res://tests/desempenho.gd -- ponto X Y`.
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
 - Monstros humanoides (cavaleiro, necromante, bruxa) usam `Visual.personagem` com o `equip` definido em data.gd.
 - Scripts se referenciam por `preload` (sem `class_name`). O autoload `Data` guarda itens, inimigos e a fórmula de XP.

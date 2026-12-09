@@ -45,7 +45,12 @@ const MULT_SINGLE := 1.25
 const PRECO_BENCAO_NIVEL := 200
 
 func preco_bencao(nivel: int) -> int:
+	if nivel <= BENCAO_GRATIS_ATE:
+		return 0
 	return PRECO_BENCAO_NIVEL * maxi(1, nivel)
+
+## Até este nível a bênção é de graça e se renova sozinha a cada morte.
+const BENCAO_GRATIS_ATE := 80
 
 ## Auto poção de mana: bebe quando a mana fica abaixo desta fração (no máximo 1 por segundo).
 const AUTO_MANA_LIMITE := 0.5
@@ -132,7 +137,8 @@ const C_NECRO2 := Color(0.45, 1.0, 0.55)
 ## Campos dos itens equipáveis:
 ## slot, classe (armas), estilo (desenho), cor, cor2,
 ## dano, defesa, magia (força das magias), mana (mana máxima), vel (velocidade extra)
-const ITENS := {
+## Itens do jogo. ITENS (abaixo) é uma cópia desta lista mais as versões forjadas (id#1 ... id#5).
+const ITENS_BASE := {
 	# ----- armas: espadas (uma mão) -----
 	"punhos": {"nome": "Punhos", "tipo": "arma", "slot": "arma", "classe": "punho", "dano": 0, "cor": Color(0.9, 0.76, 0.6)},
 	"espada_curta": {"nome": "Espada curta", "tipo": "arma", "slot": "arma", "classe": "espada", "lamina": 16.0, "dano": 3, "cor": Color(0.86, 0.87, 0.90), "cor2": Color(0.55, 0.56, 0.62)},
@@ -274,6 +280,9 @@ const ITENS := {
 	"madeira": {"nome": "Madeira", "tipo": "material", "preco": 2, "cor": Color(0.6, 0.42, 0.24)},
 	"pele_urso": {"nome": "Pele de urso", "tipo": "material", "preco": 30, "cor": Color(0.4, 0.28, 0.18)},
 	"escama": {"nome": "Escama", "tipo": "material", "preco": 18, "cor": Color(0.4, 0.75, 0.75)},
+	# ----- forja (não entram no "vender tudo") -----
+	"minerio_ferro": {"nome": "Minério de ferro", "tipo": "forja", "preco": 2, "cor": Color(0.55, 0.5, 0.48)},
+	"moeda_forja": {"nome": "Moeda de forja", "tipo": "forja", "preco": 5, "cor": Color(0.85, 0.5, 0.25)},
 	# ----- pesca -----
 	"vara_pesca": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 30, "cor": Color(0.6, 0.45, 0.25)},
 	"peixe": {"nome": "Peixe", "tipo": "comida", "fome": 18, "sede": 4, "preco": 4, "cor": Color(0.55, 0.65, 0.75)},
@@ -556,7 +565,80 @@ const RARIDADE_ITEM := {
 
 ## 0 = branco (comum) ... 4 = laranja (lendário). Itens sem slot são sempre brancos.
 func raridade(id: String) -> int:
-	return int(RARIDADE_ITEM.get(id, 0))
+	return int(RARIDADE_ITEM.get(base_item(id), 0))
+
+
+# ---------------------------------------------------------------- forja
+## Todo monstro pode deixar minério de ferro; desmanchar equipamento no ferreiro dá moedas de forja.
+## Forjar põe uma estrela no item: cada estrela +10% em todos os atributos.
+## Máximo de estrelas pela cor: branco 1, verde 2, azul 3, roxo 4, laranja 5. Nunca falha.
+## A versão forjada é outro item: "espada_ferro#1", "espada_draconica#3"...
+const BONUS_ESTRELA := 0.10
+const MAX_ESTRELAS := [1, 2, 3, 4, 5]
+const DESMANCHE := [1, 3, 8, 20, 40]      # moedas de forja por cor (x (1 + estrelas))
+const ATRIBUTOS_FORJA := ["dano", "defesa", "vida_max", "regen", "magia", "mana", "regen_mana", "vel"]
+const CHANCE_MINERIO := 0.45
+
+var ITENS: Dictionary = {}
+
+
+func _init() -> void:
+	ITENS = ITENS_BASE.duplicate(true)
+	for id in ITENS_BASE:
+		if ITENS_BASE[id].has("slot") and id != "punhos":
+			for n in range(1, max_estrelas(id) + 1):
+				ITENS["%s#%d" % [id, n]] = _versao_forjada(id, n)
+
+
+func _versao_forjada(id: String, n: int) -> Dictionary:
+	var it: Dictionary = ITENS_BASE[id].duplicate(true)
+	var mult := 1.0 + BONUS_ESTRELA * n
+	for k in ATRIBUTOS_FORJA:
+		if not it.has(k):
+			continue
+		if typeof(it[k]) == TYPE_INT:
+			if int(it[k]) > 0:
+				it[k] = maxi(int(it[k]) + n, int(round(int(it[k]) * mult)))
+		else:
+			it[k] = float(it[k]) * mult
+	it["nome"] = "%s %s" % [ITENS_BASE[id]["nome"], "★".repeat(n)]
+	it["forjado"] = true
+	it["base"] = id
+	it["estrelas"] = n
+	return it
+
+
+## "espada_ferro#2" -> "espada_ferro"
+func base_item(id: String) -> String:
+	return id.get_slice("#", 0)
+
+
+func estrelas(id: String) -> int:
+	return int(id.get_slice("#", 1)) if "#" in id else 0
+
+
+func max_estrelas(id: String) -> int:
+	return MAX_ESTRELAS[clampi(raridade(id), 0, MAX_ESTRELAS.size() - 1)]
+
+
+## Id do item com uma estrela a mais, ou "" se já está no máximo.
+func proxima_forja(id: String) -> String:
+	var n := estrelas(id) + 1
+	if not equipavel(id) or base_item(id) == "punhos" or n > max_estrelas(id):
+		return ""
+	return "%s#%d" % [base_item(id), n]
+
+
+## Custo da próxima estrela: [minério de ferro, moedas de forja].
+func custo_forja(id: String) -> Array:
+	var n := estrelas(id) + 1
+	var r := raridade(id) + 1
+	return [10 * n * r, 4 * n * r]
+
+
+## Moedas de forja ao desmanchar um equipamento.
+func valor_desmanche(id: String) -> int:
+	return DESMANCHE[clampi(raridade(id), 0, DESMANCHE.size() - 1)] * (1 + estrelas(id))
 
 
 func cor_raridade(id: String) -> Color:

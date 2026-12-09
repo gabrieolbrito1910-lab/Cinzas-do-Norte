@@ -1,4 +1,6 @@
 extends SceneTree
+
+const Enemy = preload("res://scripts/enemy.gd")
 ## Teste automático: roda o jogo sem tela e simula uma partida.
 ## Uso: godot --headless -s res://tests/teste_jogo.gd
 
@@ -135,6 +137,8 @@ func _rodar() -> void:
 	p.xp = 1000
 	p.nivel = root.get_node("Data").nivel_para_xp(1000)
 	p.invulneravel = 0
+	checar(p.bencao, "começa com a bênção grátis (nível baixo)")
+	p.bencao = false
 	p.receber_dano(99999, p.global_position)
 	checar(p.estado == "morto", "jogador morre")
 	checar(p.xp == 900, "perdeu 10%% da XP (%d)" % p.xp)
@@ -143,6 +147,7 @@ func _rodar() -> void:
 	main.hud.morte_ativa = false
 	main.renascer()
 	checar(p.estado == "normal" and p.global_position.distance_to(p.ponto_renascer) < 5, "renasce na fogueira")
+	checar(p.bencao, "bênção grátis volta depois de renascer (até o nível 80)")
 
 	# mochila pausa o jogo
 	p.adicionar_item("espada_ferro", 1)
@@ -805,7 +810,9 @@ func _rodar() -> void:
 	checar(not main.itens_para_vender().has("espada_draconica"), "roxo 'não vende' guarda tudo")
 	main.regra_venda_todas("repetidos")
 	checar(main.venda_regras == D.VENDA_PADRAO, "botão 'todas: só repetidos'")
-	# bênção
+	# bênção (paga: acima do nível 80)
+	var nivel_antes: int = p.nivel
+	p.nivel = 90
 	p.t_combate = 0.0
 	p.bencao = false
 	var preco_b: int = D.preco_bencao(p.nivel)
@@ -824,7 +831,82 @@ func _rodar() -> void:
 	checar(not p.bencao and p.xp <= xp_bencao, "bênção some na morte e a XP cai")
 	main.jogador_morreu()
 	checar(p.mochila.is_empty(), "sem bênção a mochila cai")
+	p.nivel = 90
 	main.renascer()
+	checar(not p.bencao, "acima do nível 80 a bênção não volta sozinha")
+	p.nivel = nivel_antes
+
+	# ----- 09/12 noite: bênção grátis, forja, arma por skill, bot, contorno -----
+	checar(D.preco_bencao(80) == 0 and D.preco_bencao(81) > 0, "bênção grátis até o nível 80")
+	# forja
+	checar(D.ITENS.has("espada_ferro#1") and not D.ITENS.has("espada_ferro#2"), "branco forja até 1 estrela")
+	checar(D.ITENS.has("espada_draconica#4") and not D.ITENS.has("espada_draconica#5"), "roxo forja até 4 estrelas")
+	checar(int(D.ITENS["espada_draconica#2"]["dano"]) > int(D.ITENS["espada_draconica#1"]["dano"]) and int(D.ITENS["espada_draconica#1"]["dano"]) > int(D.ITENS["espada_draconica"]["dano"]), "cada estrela dá mais dano")
+	checar(D.raridade("espada_draconica#3") == 3 and D.estrelas("espada_draconica#3") == 3, "item forjado mantém a cor")
+	p.mochila = {"elmo_escamas": 2}
+	var ganho_f: int = main.desmanchar("elmo_escamas")
+	checar(ganho_f == D.DESMANCHE[2] and int(p.mochila.get("moeda_forja", 0)) == ganho_f and int(p.mochila["elmo_escamas"]) == 1, "desmanchar azul dá %d moedas de forja" % ganho_f)
+	checar(main.forjar("elmo_escamas", false) != "", "sem minério não forja")
+	var custo_f: Array = D.custo_forja("elmo_escamas")
+	p.mochila["minerio_ferro"] = int(custo_f[0])
+	p.mochila["moeda_forja"] = int(custo_f[1])
+	checar(main.forjar("elmo_escamas", false) == "" and p.mochila.has("elmo_escamas#1") and not p.mochila.has("elmo_escamas") and not p.mochila.has("minerio_ferro"), "forja 1 estrela na mochila")
+	p.equip["arma"] = "espada_draconica#3"
+	p.mochila = {"minerio_ferro": 999, "moeda_forja": 999}
+	checar(main.forjar("espada_draconica#3", true) == "" and p.equip["arma"] == "espada_draconica#4", "forja a arma vestida")
+	checar(main.forjar("espada_draconica#4", true) != "", "não passa do máximo")
+	checar(not main.itens_para_vender().has("minerio_ferro"), "vender tudo não vende minério nem moedas de forja")
+	main.salvar()
+	main._carregar()
+	checar(p.equip["arma"] == "espada_draconica#4", "item forjado fica no save")
+	# minério cai dos monstros
+	var achou_minerio := false
+	for k in 40:
+		var lobo_m = Enemy.new()
+		lobo_m.main = main
+		lobo_m.configurar("lobo", p.global_position + Vector2(600, 0))
+		main.entidades.add_child(lobo_m)
+		main.inimigo_morreu(lobo_m)
+		lobo_m.queue_free()
+	await process_frame
+	for filho in main.entidades.get_children():
+		if "itens" in filho and filho.itens.has("minerio_ferro"):
+			achou_minerio = true
+			filho.queue_free()
+	checar(achou_minerio, "monstros deixam minério de ferro")
+	# guerreiro usa a arma da skill mais alta
+	p.trocar_vocacao("guerreiro", "single")
+	p.equip["arma"] = "espada_ferro"
+	p.mochila = {"machado_lenhador": 1}
+	p.skills["espada"] = 10
+	p.skills["machado"] = 10
+	var machado_dano := int(D.ITENS["machado_lenhador"]["dano"])
+	var espada_dano := int(D.ITENS["espada_ferro"]["dano"])
+	p.skills["machado"] = 10 + int(ceil((float(espada_dano) / maxf(1.0, machado_dano) - 1.0) / 0.03)) + 15
+	p.usar_arma_da_melhor_skill(false)
+	checar(p.equip["arma"] == "machado_lenhador", "guerreiro troca para o machado (skill %d) em vez da espada" % p.skills["machado"])
+	# bot: guerreiro não rola; mago não ataca de longe demais
+	main.bot.ligar()
+	checar(p.alvo_preferido == null, "bot liga sem alvo preso")
+	main.bot.desligar()
+	# monstro contorna árvore para chegar no jogador
+	var arv: Dictionary = main.world.arvores[5]
+	var lobo_c = Enemy.new()
+	lobo_c.main = main
+	lobo_c.configurar("lobo", arv["pos"] + Vector2(-90, 0))
+	main.entidades.add_child(lobo_c)
+	p.global_position = arv["pos"] + Vector2(90, 0)
+	p.vida = 99999
+	lobo_c.estado = "perseguir"
+	var chegou := false
+	for k in 150:
+		await physics_frame
+		if lobo_c.global_position.distance_to(p.global_position) < 50.0:
+			chegou = true
+			break
+	checar(chegou, "monstro contorna a árvore e chega no jogador")
+	lobo_c.queue_free()
+	p.vida = p.vida_max()
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

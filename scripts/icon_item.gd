@@ -45,3 +45,11 @@ func _draw() -> void:
 			draw_string(fonte, Vector2(caixa.position.x, centro.y + 5), rotulo_vazio, HORIZONTAL_ALIGNMENT_CENTER, lado, 13, Color(1, 1, 1, 0.3))
 		return
 	Visual.icone(self, id, centro, lado * 0.8, tempo)
+	# estrelas da forja no canto de baixo
+	var n := Data.estrelas(id)
+	if n > 0:
+		var r := lado * 0.085
+		var y := caixa.end.y - r * 1.6
+		var x0 := centro.x - (n - 1) * r * 1.1
+		for k in n:
+			Visual.estrela(self, Vector2(x0 + k * r * 2.2, y), r, Color(1, 0.85, 0.25))

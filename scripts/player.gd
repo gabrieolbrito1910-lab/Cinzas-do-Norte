@@ -30,6 +30,7 @@ const ATAQUES := {
 }
 
 var main: Node
+const Projectile_VEL := {"fogo": 470.0, "sagrado": 640.0, "gelo": 500.0}
 
 var xp := 0
 var nivel := 1
@@ -65,9 +66,11 @@ var luz_restante := 0.0
 var skills := {}        # skill -> nível
 var tentativas := {}    # skill -> progresso para o próximo nível
 var tempo := 0.0
-var bencao := false       # protege mochila e equipamento na próxima morte
+var bencao := true        # protege mochila e equipamento na próxima morte (grátis até o nível 80)
 var auto_mana := true     # bebe poção de mana sozinho quando a mana cai
 var t_auto_mana := 0.0
+var alvo_preferido: Node2D = null  # o bot diz em quem mirar
+var t_preso := 0.0                 # tempo empurrando de frente contra uma árvore/pedra
 
 
 func _init() -> void:
@@ -125,6 +128,36 @@ static func nota_item(id: String, voc_id: String) -> float:
 	return 0.0
 
 
+## Nota do item para este personagem: igual a nota_item, mas a arma do guerreiro também conta
+## a skill dele (espada, machado ou clava). Assim ele sempre usa a arma da skill mais alta.
+func nota_para_mim(id: String) -> float:
+	var n := nota_item(id, vocacao)
+	if n <= 0.0 or vocacao != "guerreiro" or not Data.ITENS.has(id) or Data.ITENS[id].get("slot", "") != "arma":
+		return n
+	var classe := String(Data.ITENS[id].get("classe", ""))
+	if not classe in ["espada", "machado", "clava"]:
+		return n
+	return n + float(Data.ITENS[id].get("dano", 0)) * 3.0 * (bonus_da_skill(classe) - 1.0)
+
+
+## Guerreiro: troca para a arma (da mochila) que dá mais dano com as skills atuais.
+func usar_arma_da_melhor_skill(avisar: bool = true) -> void:
+	if vocacao != "guerreiro":
+		return
+	var atual: String = equip.get("arma", "")
+	var melhor := atual
+	var melhor_nota := nota_para_mim(atual) if atual not in ["", "punhos"] else 0.0
+	for id in mochila.keys():
+		if Data.ITENS[id].get("slot", "") != "arma":
+			continue
+		var n := nota_para_mim(id)
+		if n > melhor_nota + 0.01:
+			melhor = id
+			melhor_nota = n
+	if melhor != atual:
+		equipar(melhor, avisar)
+
+
 ## Veste o melhor que houver (mochila + corpo) para a vocação atual, slot por slot. Devolve quantas peças trocou.
 func vestir_melhor_set() -> int:
 	var trocas := 0
@@ -132,12 +165,12 @@ func vestir_melhor_set() -> int:
 	for slot in Data.SLOTS:
 		var atual: String = equip.get(slot, "")
 		var melhor := atual
-		var melhor_nota := nota_item(atual, vocacao) if atual not in ["", "punhos"] else -0.5
+		var melhor_nota := nota_para_mim(atual) if atual not in ["", "punhos"] else -0.5
 		for id in mochila.keys():
 			var it: Dictionary = Data.ITENS[id]
 			if it.get("slot", "") != slot:
 				continue
-			var n := nota_item(id, vocacao)
+			var n := nota_para_mim(id)
 			if n > melhor_nota:
 				melhor = id
 				melhor_nota = n
@@ -188,11 +221,11 @@ func checar_melhor_item(id: String) -> void:
 	var slot: String = Data.ITENS[id]["slot"]
 	if slot == "escudo" and classe_arma() in Data.DUAS_MAOS:
 		return
-	var nova := nota_item(id, vocacao)
+	var nova := nota_para_mim(id)
 	if nova <= 0.0:
 		return
 	var atual: String = equip.get(slot, "")
-	var nota_atual := nota_item(atual, vocacao) if atual not in ["", "punhos"] else 0.0
+	var nota_atual := nota_para_mim(atual) if atual not in ["", "punhos"] else 0.0
 	if nova > nota_atual + 0.5:
 		main.hud.avisar_melhor_item(id)
 
@@ -256,6 +289,8 @@ func treinar(sk: String, quantidade: float = 1.0) -> void:
 		tentativas[sk] = float(tentativas[sk]) - precisa
 		skills[sk] = int(skills[sk]) + 1
 		main.hud.mensagem("Skill de %s subiu para %d!" % [Data.NOME_SKILL[sk], skills[sk]], Color(0.6, 0.9, 1.0))
+		if sk in ["espada", "machado", "clava"]:
+			usar_arma_da_melhor_skill()
 
 
 func _ready() -> void:
@@ -385,6 +420,10 @@ func classe_ataque() -> String:
 	return classe if classe in ["espada", "machado", "clava", "punho"] else "punho"
 
 
+func alcance_arco() -> float:
+	return float(Data.ITENS[arma_id()].get("alcance", 450.0)) if arma_valida() and Data.ITENS.has(arma_id()) else 400.0
+
+
 func custo_ataque() -> float:
 	return float(ATAQUES[classe_ataque()]["stamina"])
 
@@ -445,10 +484,40 @@ func _physics_process(delta: float) -> void:
 				estado = "normal"
 				collision_mask = 1 | 4
 	move_and_slide()
+	_destravar(dir, delta)
 	passo += get_real_velocity().length() * delta * 0.11
 	_sobrevivencia(delta)
 	_regenerar(delta)
 	queue_redraw()
+
+
+## Bateu de frente numa árvore ou pedra: para na hora, mas se continuar empurrando
+## escorrega para o lado mais perto e contorna (não fica preso).
+func _destravar(dir: Vector2, delta: float) -> void:
+	if estado != "normal" or dir.length() < 0.5 or get_real_velocity().length() > 40.0:
+		t_preso = 0.0
+		return
+	var normal := Vector2.ZERO
+	var centro := Vector2.ZERO
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var forma = col.get_collider_shape()
+		if col.get_collider() is StaticBody2D and forma is CollisionShape2D and forma.shape is CircleShape2D:
+			normal = col.get_normal()
+			centro = (col.get_collider() as Node2D).global_position
+			break
+	if normal == Vector2.ZERO:
+		t_preso = 0.0
+		return
+	t_preso += delta
+	if t_preso < 0.12:
+		return
+	var lado := normal.orthogonal()
+	# vai para o lado em que o obstáculo já está menos na frente
+	var rel := centro - global_position
+	if lado.dot(dir) < -0.05 or (absf(lado.dot(dir)) <= 0.05 and lado.dot(rel) > 0.0):
+		lado = -lado
+	move_and_collide(lado * VELOCIDADE * 0.8 * delta)
 
 
 func _sobrevivencia(delta: float) -> void:
@@ -493,7 +562,7 @@ func atacar() -> void:
 	match vocacao:
 		"arqueiro":
 			var alcance: float = float(Data.ITENS[arma_id()].get("alcance", 450.0)) if arma_valida() else 400.0
-			_mirar(alcance)
+			_mirar(alcance, 680.0)
 			var dano := rolar_dano()
 			if area:
 				main.criar_projetil(global_position + direcao * 26.0, direcao, int(dano * Data.MULT_AREA), "flecha", alcance, false, RAIO_RESPINGO)
@@ -501,7 +570,7 @@ func atacar() -> void:
 				main.criar_projetil(global_position + direcao * 26.0, direcao, int(round(dano * Data.MULT_SINGLE)), "flecha", alcance)
 		"mago", "curandeiro":
 			if mana >= CUSTO_ORBE:
-				_mirar(380.0)
+				_mirar(380.0, 520.0)
 				mana -= CUSTO_ORBE
 				var dano := int(round((7.0 + nivel * 1.2 + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * float(voc()["dano"]) * randf_range(0.9, 1.1)))
 				if area:
@@ -543,10 +612,24 @@ func _golpe_unico(dano: int) -> bool:
 	return true
 
 
-func _mirar(distancia: float) -> void:
-	var alvo: Node2D = main.inimigo_mais_proximo(global_position, distancia)
-	if alvo:
-		direcao = (alvo.global_position - global_position).normalized()
+## Vira para o monstro mais perto (ou o alvo escolhido pelo bot). Com velocidade de projétil,
+## mira um pouco à frente de quem está andando, para a flecha/orbe não passar atrás dele.
+func _mirar(distancia: float, vel_projetil: float = 0.0) -> void:
+	var alvo: Node2D = null
+	if alvo_preferido != null and is_instance_valid(alvo_preferido) and not alvo_preferido.is_queued_for_deletion() \
+			and global_position.distance_to(alvo_preferido.global_position) - float(alvo_preferido.raio) < distancia:
+		alvo = alvo_preferido
+	else:
+		alvo = main.inimigo_mais_proximo(global_position, distancia)
+	if alvo == null:
+		return
+	var destino: Vector2 = alvo.global_position
+	if vel_projetil > 0.0:
+		var vel_alvo: Vector2 = alvo.get_real_velocity() if alvo is CharacterBody2D else Vector2.ZERO
+		for _k in 2:
+			var tempo_voo := global_position.distance_to(destino) / vel_projetil
+			destino = alvo.global_position + vel_alvo * tempo_voo
+	direcao = (destino - global_position).normalized()
 
 
 func esquivar() -> void:
@@ -651,10 +734,10 @@ func lancar_magia(indice: int) -> void:
 			if acertos > 0:
 				treinar(skill_da_arma(), acertos)
 		"sagrado", "fogo", "gelo":
-			_mirar(float(cfg["alcance"]))
+			_mirar(float(cfg["alcance"]), float(Projectile_VEL.get(id, 500.0)))
 			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * Data.MULT_SINGLE * randf_range(0.9, 1.1))), id, float(cfg["alcance"]))
 		"explosao", "tempestade":
-			_mirar(float(cfg["alcance"]))
+			_mirar(float(cfg["alcance"]), 480.0)
 			var tipo := "fogo" if id == "explosao" else "gelo"
 			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * Data.MULT_AREA)), tipo, float(cfg["alcance"]), false, float(cfg["area"]))
 		"chuva":

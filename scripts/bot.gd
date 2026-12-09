@@ -25,6 +25,7 @@ func ligar() -> void:
 	ativo = true
 	centro = main.player.global_position
 	alvo = null
+	main.player.usar_arma_da_melhor_skill()
 	main.hud.mensagem("Caça automática ligada. A área de caça é aqui.", Color(0.6, 1, 0.6))
 
 
@@ -33,6 +34,7 @@ func desligar(motivo: String = "") -> void:
 		return
 	ativo = false
 	alvo = null
+	main.player.alvo_preferido = null
 	main.player.entrada = Vector2.ZERO
 	main.hud.mensagem("Caça automática desligada%s." % ("" if motivo == "" else " (%s)" % motivo), Color(1, 0.8, 0.5))
 
@@ -70,8 +72,9 @@ func _physics_process(delta: float) -> void:
 	if main.nivel_escuro > 0.3 and p.luz_restante <= 0.0 and p.mana >= p.custo_magia("luz") + 10.0:
 		p.lancar_luz()
 
-	# 3. desviar de golpes que vão acertar
-	if t_desvio <= 0.0 and p.estado == "normal":
+	# 3. desviar de golpes que vão acertar (o guerreiro aguenta o golpe e não rola: fica batendo)
+	var corpo_a_corpo: bool = not p.classe_ataque() in ["arco", "cajado"]
+	if t_desvio <= 0.0 and p.estado == "normal" and not corpo_a_corpo:
 		for e in get_tree().get_nodes_in_group("inimigos"):
 			if not e.visible or e.estado != "preparar":
 				continue
@@ -94,37 +97,44 @@ func _physics_process(delta: float) -> void:
 		alvo = _escolher_alvo()
 	var classe: String = p.classe_ataque()
 	var mover := Vector2.ZERO
-	if alvo:
+	p.alvo_preferido = alvo
+	# loot perto e nenhum monstro encostado: pega antes de seguir (não deixa item para trás)
+	var saco := _loot_proximo(260.0 if alvo else 700.0)
+	if saco and alvo and _monstro_encostado(p, 150.0):
+		saco = null
+	if saco:
+		mover = (saco.global_position - p.global_position).normalized()
+	elif alvo:
 		var ate: Vector2 = alvo.global_position - p.global_position
-		var dist := ate.length()
-		var distante := classe == "arco" or classe == "cajado"
-		if distante:
-			if dist > 330.0:
+		var dist := ate.length() - float(alvo.raio)
+		if classe == "arco" or classe == "cajado":
+			# fica perto o bastante para o tiro chegar antes de o monstro sair do caminho
+			var alcance: float = 380.0 if classe == "cajado" else p.alcance_arco()
+			var longe := minf(alcance * 0.62, 300.0)
+			var perto := longe * 0.55
+			if dist > longe:
 				mover = ate.normalized()
-			elif dist < 170.0:
+			elif dist < perto:
 				mover = -ate.normalized()
-			p.atacar()
-			if p.mana > p.mana_max() * 0.5:
-				p.lancar_magia(0)
+			if dist < alcance * 0.85:
+				p.atacar()
+				if p.mana > p.mana_max() * 0.5:
+					p.lancar_magia(0)
 		else:
-			if dist > alvo.raio + 38.0:
+			if dist > 38.0:
 				mover = ate.normalized()
-			if dist < alvo.raio + 60.0:
+			if dist < 60.0:
 				p.atacar()
 				if p.mana > p.mana_max() * 0.6:
 					p.lancar_magia(0)
 	else:
-		# 5. loot e voltar ao centro
-		var saco := _loot_proximo()
-		if saco:
-			mover = (saco.global_position - p.global_position).normalized()
-		else:
-			# patrulha: vai até o monstro mais perto que mora dentro da área
-			var destino := _proximo_da_area()
-			if destino != Vector2.INF:
-				mover = (destino - p.global_position).normalized()
-			elif p.global_position.distance_to(centro) > 120.0:
-				mover = (centro - p.global_position).normalized()
+		# 5. voltar ao centro
+		# patrulha: vai até o monstro mais perto que mora dentro da área
+		var destino := _proximo_da_area()
+		if destino != Vector2.INF:
+			mover = (destino - p.global_position).normalized()
+		elif p.global_position.distance_to(centro) > 120.0:
+			mover = (centro - p.global_position).normalized()
 	if not dedo_no_joystick:
 		p.entrada = mover
 
@@ -164,9 +174,23 @@ func _proximo_da_area() -> Vector2:
 	return melhor
 
 
-func _loot_proximo() -> Node2D:
+## Saco de loot mais perto dentro do raio (e da área de caça).
+func _loot_proximo(raio: float) -> Node2D:
 	var p: Node = main.player
+	var melhor: Node2D = null
+	var melhor_d := raio
 	for filho in main.entidades.get_children():
-		if "itens" in filho and filho.global_position.distance_to(p.global_position) < 400.0 and filho.global_position.distance_to(centro) < RAIO_AREA:
-			return filho
-	return null
+		if not "itens" in filho or filho.is_queued_for_deletion():
+			continue
+		var d: float = filho.global_position.distance_to(p.global_position)
+		if d < melhor_d and filho.global_position.distance_to(centro) < RAIO_AREA + 300.0:
+			melhor_d = d
+			melhor = filho
+	return melhor
+
+
+func _monstro_encostado(p: Node, raio: float) -> bool:
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if e.visible and e.estado != "parado" and e.global_position.distance_to(p.global_position) < raio + float(e.raio):
+			return true
+	return false

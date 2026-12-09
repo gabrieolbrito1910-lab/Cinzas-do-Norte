@@ -8,7 +8,7 @@ extends RefCounted
 ## Convenção do personagem e dos monstros: desenhados virados para +X (direita),
 ## o lado direito do corpo é +Y. Quem chama gira o desenho com draw_set_transform.
 
-const ITENS: Dictionary = preload("res://scripts/data.gd").ITENS
+const ITENS: Dictionary = preload("res://scripts/data.gd").ITENS_BASE
 
 const PELE := Color(0.92, 0.76, 0.6)
 const CABELO := Color(0.3, 0.2, 0.12)
@@ -52,10 +52,24 @@ static func poligono(ci: CanvasItem, pts: PackedVector2Array, cor: Color, contor
 	ci.draw_colored_polygon(pts, cor)
 
 
+## Dados de desenho do item (a versão forjada usa o desenho do item base).
 static func item(id: String) -> Dictionary:
-	if ITENS.has(id):
-		return ITENS[id]
+	var base := id.get_slice("#", 0)
+	if ITENS.has(base):
+		return ITENS[base]
 	return {}
+
+
+## Estrela de 5 pontas (forja).
+static func estrela(ci: CanvasItem, c: Vector2, r: float, cor: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in 10:
+		var raio := r if k % 2 == 0 else r * 0.45
+		pts.append(c + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * raio)
+	var fechado := pts.duplicate()
+	fechado.append(pts[0])
+	ci.draw_polyline(fechado, Color(0.15, 0.1, 0.05, 0.9), maxf(1.5, r * 0.35), true)
+	ci.draw_colored_polygon(pts, cor)
 
 
 static func pulso(t: float, vel: float = 4.0) -> float:
@@ -723,6 +737,21 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 				var p := c + Vector2(-4 + k * 4, 10 - k * 7) * s
 				poligono(ci, elipse(p, Vector2(10, 0) * s, Vector2(0, 4) * s), cor)
 				ci.draw_arc(p, 6 * s, 0, TAU, 12, cor.darkened(0.25), 1 * s)
+		"forja":
+			if id == "minerio_ferro":
+				# pedra cinza com veios de ferro
+				poligono(ci, PackedVector2Array([c + Vector2(-14, 4) * s, c + Vector2(-9, -9) * s, c + Vector2(2, -13) * s, c + Vector2(13, -6) * s, c + Vector2(15, 6) * s, c + Vector2(5, 13) * s, c + Vector2(-8, 12) * s]), cor)
+				poligono(ci, PackedVector2Array([c + Vector2(-9, -9) * s, c + Vector2(2, -13) * s, c + Vector2(13, -6) * s, c + Vector2(2, -3) * s]), cor.lightened(0.2), false)
+				for p: Vector2 in [Vector2(-5, 2), Vector2(4, 5), Vector2(7, -3), Vector2(-2, -6)]:
+					ci.draw_circle(c + p * s, 2.2 * s, Color(0.78, 0.45, 0.3))
+					ci.draw_circle(c + (p + Vector2(-0.6, -0.6)) * s, 0.9 * s, Color(1, 0.8, 0.6))
+			else:
+				# moeda de cobre com uma bigorna
+				ci.draw_circle(c, 15 * s * (0.85 + 0.15 * pulso(t)), Color(cor, 0.2))
+				circulo(ci, c, 12 * s, cor)
+				ci.draw_arc(c, 9.5 * s, 0, TAU, 20, cor.darkened(0.3), 1.5 * s)
+				var b := cor.darkened(0.45)
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -3) * s, c + Vector2(6, -3) * s, c + Vector2(4, 0) * s, c + Vector2(2, 0) * s, c + Vector2(3, 5) * s, c + Vector2(-4, 5) * s, c + Vector2(-3, 0) * s, c + Vector2(-5, 0) * s]), b)
 		"material":
 			if id == "madeira":
 				for k in 3:

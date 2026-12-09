@@ -26,7 +26,7 @@ func _itens() -> void:
 	_texto(Vector2(640, 34), "ITENS", 26, 400, Color(1, 0.8, 0.5))
 	var ids: Array = []
 	for id in Data.ITENS.keys():
-		if id != "punhos":
+		if id != "punhos" and not Data.ITENS[id].get("forjado", false):
 			ids.append(id)
 	var colunas := 14
 	for i in ids.size():

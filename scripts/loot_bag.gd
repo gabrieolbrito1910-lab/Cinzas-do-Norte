@@ -5,7 +5,7 @@ const Visual = preload("res://scripts/visual.gd")
 
 var main: Node
 var itens := {}
-var vida_util := 150.0
+var vida_util := 300.0
 var tempo := 0.0
 
 
@@ -15,7 +15,9 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var jogador: Node2D = main.player
-	if jogador.estado != "morto" and global_position.distance_to(jogador.global_position) < 28.0:
+	# com a caça automática ligada o saco é puxado de mais longe (o bot não precisa pisar em cima)
+	var raio_pegar := 90.0 if main.bot != null and main.bot.ativo else 28.0
+	if jogador.estado != "morto" and global_position.distance_to(jogador.global_position) < raio_pegar:
 		var partes: Array = []
 		for id in itens.keys():
 			jogador.adicionar_item(id, itens[id])

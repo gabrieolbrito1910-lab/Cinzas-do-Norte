@@ -13,6 +13,7 @@ const Hud = preload("res://scripts/hud.gd")
 const Building = preload("res://scripts/building.gd")
 const Npc = preload("res://scripts/npc.gd")
 const Bot = preload("res://scripts/bot.gd")
+const CacheMonstros = preload("res://scripts/cache_monstros.gd")
 const Visual = preload("res://scripts/visual.gd")
 const Efeito = preload("res://scripts/efeito.gd")
 
@@ -73,6 +74,7 @@ var vocacao_escolhida := false   # false = abre a escolha de vocação ao começ
 var pedir_vocacao := true        # os testes desligam para não pausar o jogo
 var t_rebrotar := 0.0
 var bot: Node
+var cache_monstros: Node
 var t_autosave := 60.0
 var t_economia := 0.0
 
@@ -122,6 +124,9 @@ func _ready() -> void:
 			npcs.append(npc)
 	_criar_clima()
 	_criar_nevoa()
+	cache_monstros = CacheMonstros.new()
+	cache_monstros.name = "CacheMonstros"
+	add_child(cache_monstros)
 	bot = Bot.new()
 	bot.name = "Bot"
 	bot.main = self
@@ -882,7 +887,7 @@ func itens_para_vender() -> Dictionary:
 	for id in player.mochila.keys():
 		var item: Dictionary = Data.ITENS[id]
 		var tipo: String = item["tipo"]
-		if id == "moedas" or id == "madeira" or tipo in ["comida", "pocao", "ferramenta"]:
+		if id == "moedas" or id == "madeira" or tipo in ["comida", "pocao", "ferramenta", "forja"]:
 			continue
 		var qtd := int(player.mochila[id])
 		if item.has("slot"):
@@ -945,6 +950,43 @@ func comprar_bencao() -> String:
 	player.bencao = true
 	salvar()
 	return ""
+
+
+# ---------- forja (ferreiro) ----------
+
+## Põe uma estrela no item (da mochila ou vestido). Paga minério de ferro e moedas de forja. Nunca falha.
+func forjar(id: String, vestido: bool) -> String:
+	var novo := Data.proxima_forja(id)
+	if novo == "":
+		return "Este item já está no máximo de estrelas."
+	var custo := Data.custo_forja(id)
+	if int(player.mochila.get("minerio_ferro", 0)) < int(custo[0]) or int(player.mochila.get("moeda_forja", 0)) < int(custo[1]):
+		return "Precisa de %d minério de ferro e %d moedas de forja." % [custo[0], custo[1]]
+	if vestido:
+		var slot: String = Data.ITENS[id]["slot"]
+		if player.equip.get(slot, "") != id:
+			return "Você não está vestindo esse item."
+	elif not player.mochila.has(id):
+		return "Esse item não está na mochila."
+	player.remover_item("minerio_ferro", int(custo[0]))
+	player.remover_item("moeda_forja", int(custo[1]))
+	if vestido:
+		player.equip[Data.ITENS[id]["slot"]] = novo
+	else:
+		player.remover_item(id, 1)
+		player.adicionar_item(novo, 1)
+	salvar()
+	return ""
+
+
+## Desmancha 1 equipamento da mochila em moedas de forja.
+func desmanchar(id: String) -> int:
+	if not player.mochila.has(id) or not Data.equipavel(id) or Data.base_item(id) == "punhos":
+		return 0
+	var ganho := Data.valor_desmanche(id)
+	player.remover_item(id, 1)
+	player.adicionar_item("moeda_forja", ganho)
+	return ganho
 
 
 func comprar(id: String) -> String:
@@ -1096,6 +1138,9 @@ func inimigo_morreu(e: Node2D) -> void:
 	for linha in def["loot"]:
 		if randf() < float(linha[1]):
 			itens[linha[0]] = randi_range(int(linha[2]), int(linha[3]))
+	# forja: todo monstro pode deixar minério de ferro (os mais fortes deixam mais)
+	if randf() < Data.CHANCE_MINERIO:
+		itens["minerio_ferro"] = 1 + int(def["xp"]) / 1200
 	if not itens.is_empty():
 		var saco := LootBag.new()
 		saco.main = self
@@ -1152,6 +1197,8 @@ func jogador_morreu() -> void:
 
 func renascer() -> void:
 	player.global_position = player.ponto_renascer
+	if player.nivel <= Data.BENCAO_GRATIS_ATE:
+		player.bencao = true  # bênção grátis até o nível 80
 	player.vida = player.vida_max()
 	player.mana = player.mana_max()
 	player.stamina = player.stamina_max()
@@ -1273,7 +1320,7 @@ func _carregar() -> void:
 	tasks_concluidas = int(dados.get("tasks_concluidas", dados.get("tarefas_concluidas", 0)))
 	# premium infinito do dono: saves antigos (sem "premium_v6") voltam com premium ligado
 	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
-	player.bencao = bool(dados.get("bencao", false))
+	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
 	player.auto_mana = bool(dados.get("auto_mana", true))
 	venda_regras = Data.VENDA_PADRAO.duplicate()
 	var regras = dados.get("venda_regras", []) if dados.has("venda_v2") else []
