@@ -22,6 +22,11 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Monstros comuns renascem sozinhos 3 min depois, fora da vista.
 - [x] Salva sozinho a cada minuto e ao fechar/minimizar o app (com a posição).
 
+## Notas do microfone
+As notas ditadas no jogo chegam como issues com a etiqueta `nota-dev` no GitHub
+(`gh issue list --label nota-dev --state open`). A cada rodada: ler, copiar os pedidos para cá,
+aplicar e fechar a issue com um comentário dizendo o que foi feito.
+
 ## Feito (09/12, manhã)
 - [x] Ilha Esquecida (alto nível) com barqueiro: 1000 moedas a ida, 100 a volta.
 - [x] Andar 0: corpo a corpo 1800–3200 XP; infestações no norte (hordas de 5 a 7).
@@ -29,6 +34,7 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Sets dracônico, arcano e do vento + armas de alto nível.
 - [x] Bot com área de caça de 2000 px (antes 900) e busca de 800 px.
 - [x] Arqueiro +35% de dano por flecha; mago +25% (fogo e orbe).
+- [x] Microfone do desenvolvedor (notas ditadas → issues `nota-dev`) e HISTORICO.md.
 
 ## Sugestões para as próximas rodadas
 - **Baú na casa** para guardar itens (não perder tudo ao morrer).

@@ -6,6 +6,23 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 manhã (2) — histórico e microfone do desenvolvedor
+**Pedido:** uma skill para anotar tudo que fizemos; depois, um "microfone do desenvolvedor" dentro do jogo para
+comentar modificações e ideias enquanto joga, salvando nos resumos para aplicar depois.
+
+**Feito** (commits d62a093 → 829c049):
+- HISTORICO.md com todas as sessões desde o protótipo; regra no CLAUDE.md de registrar cada sessão; skill `cinzas-diario`.
+- Botão de microfone no HUD (ao lado das barras, tecla M no PC) com contador de notas não enviadas.
+- Caixa de notas na metade de cima da tela: o dono dita pelo microfone do teclado do celular (ex.: Gboard).
+- Cada nota guarda contexto: região, posição, nível, arma, vida, data/hora e versão (0.9.0).
+- Notas salvas no aparelho (`user://notas_dev.json`). Botões: Salvar, Enviar ao GitHub, Copiar tudo, Apagar.
+- "Enviar ao GitHub" abre uma issue já preenchida com a etiqueta `nota-dev`; o dono confirma no navegador.
+
+**Decisões (minhas, explicadas ao dono):** não gravar áudio. O arquivo ficaria preso no celular, e enviar sozinho
+exigiria uma senha do GitHub dentro do APK, que é público. O ditado do teclado já vira texto que eu consigo ler.
+
+---
+
 ## 09/12 manhã — Ilha Esquecida (alto nível)
 **Pedido:** segunda ilha para alto nível (a primeira vira "low level"), NPC que leva cobrando caro;
 andar 0 com monstros corpo a corpo e infestações no norte (1800–3200 XP) para o cavaleiro lurar;
