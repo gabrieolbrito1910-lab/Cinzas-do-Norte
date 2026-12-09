@@ -6,6 +6,33 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 tarde — vocações single/área, tasks automáticas, vender tudo e wiki
+**Pedido:** progressão para o guerreiro lurar (nível 40: 10–15 monstros low; 60: 25–30; 80: 10–15 da ilha);
+4 vocações (guerreiro, arqueiro, mago, curandeiro) com 2 modos cada (single e área), escolhidas com 4 botões e
+depois 2; tasks sem NPC, automáticas e infinitas (25, 50, 100, 250, 500, 1.000... com 20% da XP por monstro);
+"vender tudo" no NPC e na mochila (só premium); wiki dentro do jogo.
+
+**Feito** (commit e3d1e05):
+- Vocações em `Data.VOCACOES`: vida/mana por nível (guerreiro 18/4, arqueiro 12/12, curandeiro 8/24, mago 6/28),
+  redução de dano por nível (guerreiro até 50%, arqueiro 25%, curandeiro 15%, mago 8%), regen por nível,
+  dano (mago 1,45, arqueiro 1,15, guerreiro e curandeiro 0,85) e cura (curandeiro 1,7, guerreiro 1,0, arqueiro 0,75, mago 0,4).
+- Modo área = 55% do dano. Guerreiro: golpe/giro; arqueiro: sagrado/chuva de flechas; mago: fogo/explosão;
+  curandeiro: gelo/tempestade; cada um com sua cura. Ataque básico em área: giro de 72 px, flecha e orbe que explodem.
+- Arma de outra vocação causa só 30%; ao escolher a vocação ganha a arma inicial uma vez.
+- Painel de vocação (abre no primeiro jogo; botão colorido ao lado do microfone e na mochila).
+- Sem invencibilidade de 0,2 s depois de apanhar; defesa agora corta metade com 50 pontos (antes 25).
+- Simulação `tests/lure.gd -- tanque` (monstros imortais em volta, 30–60 s): guerreiro 40 segura low com ~23 poções/min;
+  40 na ilha morre; 60 segura 30 low quase sem poção; 60 na ilha sofre (52 poções/min); 80 segura 15 da ilha
+  (~28 poções/min); mago 40 morre com 15 low em 16 s. Obs.: só uns 8–10 monstros cabem encostados.
+- Tasks automáticas por monstro (`main.tasks`), metas 25 → 50 → 100 → 250 → 500 → 1.000 → 2.000 → 5.000 → 10.000 → 20.000...;
+  prêmio = meta × XP × 20%. Mestres de tarefas removidos das vilas. HUD mostra as 3 últimas caçadas; painel "Tasks" na mochila.
+- "Vender tudo" no mercador; "Vender tudo ★" na mochila só com premium (sem pagamento ainda: liga no painel premium para testar).
+- Wiki: classes, monstros (XP, vida, dano, onde nasce, loot %), itens (atributos, preço, quem dropa), regiões, sistemas e controles.
+- Save continua versão 5 com campos novos (vocacao, modo, kits, tasks, premium).
+
+**Decisões (minhas, o dono não respondeu):** trocar de vocação é livre a qualquer hora; premium é só um interruptor de teste;
+monstros do arqueiro/curandeiro/mago e números de cura podem ser ajustados depois de jogar.
+
 ## 09/12 manhã (2) — histórico e microfone do desenvolvedor
 **Pedido:** uma skill para anotar tudo que fizemos; depois, um "microfone do desenvolvedor" dentro do jogo para
 comentar modificações e ideias enquanto joga, salvando nos resumos para aplicar depois.

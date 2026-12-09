@@ -18,9 +18,13 @@
 - Pedidos do dono ainda não feitos ficam em `PENDENCIAS.md`; atualize ao terminar cada um.
 - Ao fim de cada sessão, registre em `HISTORICO.md` (mais recente no topo): pedido, o que foi feito, commits e decisões.
 - Microfone do desenvolvedor: `scripts/notas_dev.gd`. As notas do dono viram issues com a etiqueta `nota-dev`;
-  no começo de cada sessão, rode `gh issue list --label nota-dev --state open` e trate as abertas.
+  no começo de cada sessão, rode `gh api "repos/gabrieolbrito1910-lab/Cinzas-do-Norte/issues?labels=nota-dev&state=open"` (o `gh issue list` dá 403) e trate as abertas.
 - Vilas e estradas em `world.vilas` / `world.ROTAS`; NPCs em npc.gd; casas/cercas em building.gd; bot em bot.gd.
-- Loja, tarefas, construção e pesca ficam em main.gd (seções); painéis no hud.gd (`_abrir_painel`).
+- Loja, tasks, construção e pesca ficam em main.gd (seções); painéis no hud.gd (`_abrir_painel`).
+- Vocações: `Data.VOCACOES`/`MAGIAS_VOCACAO`/`MAGIAS`; `player.vocacao` e `player.modo` ("single"/"area");
+  dano em área por `main.dano_area()` e efeito `main.efeito()` (efeito.gd). Testes desligam o painel inicial com `main.pedir_vocacao = false`.
+  Balanço de lure: `godot --headless -s res://tests/lure.gd -- tanque` (demora ~5 min).
+- Tasks automáticas: `main.tasks` (tipo -> {etapa, feitos}), `Data.etapa_task()`/`premio_task()`. Não há mais NPC de tarefas.
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
 - Monstros humanoides (cavaleiro, necromante, bruxa) usam `Visual.personagem` com o `equip` definido em data.gd.
 - Scripts se referenciam por `preload` (sem `class_name`). O autoload `Data` guarda itens, inimigos e a fórmula de XP.
