@@ -485,5 +485,32 @@ func _rodar() -> void:
 	var dados2 = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 	checar(dados2["construidas"].size() >= 1 and dados2["tarefas"].size() == 1, "save guarda construções e tarefas")
 
+	# ===== bot de caça =====
+	reviver(p)
+	p.mochila = {"pocao_vida": 5, "carne": 3}
+	p.limpar_equipamento()
+	p.equip["arma"] = "espada_ferro"
+	p.xp = 5000
+	p.nivel = Data_nivel(5000)
+	p.vida = p.vida_max()
+	var lobo_bot: Node2D = null
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "lobo" and is_instance_valid(e) and not e.is_queued_for_deletion():
+			lobo_bot = e
+			break
+	p.global_position = lobo_bot.global_position + Vector2(0, 220)
+	main.camera_reset()
+	await esperar(5)
+	main.bot.ligar()
+	var xp_bot: int = p.xp
+	for i in 60 * 25:
+		await physics_frame
+		if p.xp > xp_bot + 30:
+			break
+	checar(p.xp > xp_bot, "bot caça sozinho e ganha XP (+%d)" % (p.xp - xp_bot))
+	checar(p.estado != "morto", "bot sobrevive")
+	main.bot.desligar()
+	checar(not main.bot.ativo, "bot desliga")
+
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

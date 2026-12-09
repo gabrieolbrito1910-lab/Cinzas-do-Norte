@@ -12,6 +12,7 @@ const FloatText = preload("res://scripts/float_text.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Building = preload("res://scripts/building.gd")
 const Npc = preload("res://scripts/npc.gd")
+const Bot = preload("res://scripts/bot.gd")
 
 const SEMENTE_MUNDO := 1910
 const ARQUIVO_SAVE := "user://save.json"
@@ -26,6 +27,7 @@ var arbustos: Array = []
 var spawns: Array = []          # {tipo, pos, no}
 var chefe_derrotado := false     # algum Guardião já caiu (estatística)
 const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
+const TEMPO_RENASCER_MONSTRO := 180.0  # monstros comuns voltam em 3 minutos (longe da sua vista)
 var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
 var tempo_jogo := 0.0
 var t_checar_chefes := 0.0
@@ -58,6 +60,7 @@ var construidas: Array = []      # o que o jogador construiu: {tipo, x, y, ang}
 var tarefas: Array = []          # ativas: {tipo, alvo, feitos}
 var tarefas_concluidas := 0
 var t_rebrotar := 0.0
+var bot: Node
 
 
 func _ready() -> void:
@@ -105,6 +108,10 @@ func _ready() -> void:
 			npcs.append(npc)
 	_criar_clima()
 	_criar_nevoa()
+	bot = Bot.new()
+	bot.name = "Bot"
+	bot.main = self
+	add_child(bot)
 
 	var camada := CanvasLayer.new()
 	camada.layer = 10
@@ -141,7 +148,7 @@ func _configurar_teclas() -> void:
 	var teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U], "luz": [KEY_O],
+		"atacar": [KEY_J], "esquivar": [KEY_SPACE, KEY_K], "magia": [KEY_L], "magia2": [KEY_U], "luz": [KEY_O], "auto": [KEY_B],
 		"usar": [KEY_E], "comer": [KEY_F], "pocao": [KEY_Q], "mochila": [KEY_I, KEY_TAB],
 	}
 	for acao in teclas.keys():
@@ -317,6 +324,17 @@ func chefe_disponivel(indice: int) -> bool:
 func _checar_volta_dos_chefes() -> void:
 	for s in spawns:
 		if not s.has("chefe"):
+			# monstro comum: renasce depois de um tempo, se o jogador não estiver vendo o lugar
+			if s.has("morto_em") and tempo_jogo - float(s["morto_em"]) >= TEMPO_RENASCER_MONSTRO \
+					and player.global_position.distance_to(s["pos"]) > 750.0:
+				var no_c = s["no"]
+				if no_c == null or not is_instance_valid(no_c):
+					var novo := Enemy.new()
+					novo.main = self
+					novo.configurar(s["tipo"], s["pos"])
+					entidades.add_child(novo)
+					s["no"] = novo
+				s.erase("morto_em")
 			continue
 		var no = s["no"]
 		var vivo: bool = no != null and is_instance_valid(no)
@@ -510,6 +528,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		player.lancar_magia(1)
 	elif event.is_action_pressed("luz"):
 		player.lancar_luz()
+	elif event.is_action_pressed("auto"):
+		bot.alternar()
 	elif event.is_action_pressed("usar"):
 		interagir()
 	elif event.is_action_pressed("comer"):
@@ -833,6 +853,10 @@ func inimigo_morreu(e: Node2D) -> void:
 		saco.itens = itens
 		saco.position = e.global_position
 		entidades.add_child.call_deferred(saco)
+	for s in spawns:
+		if s["no"] == e and not s.has("chefe"):
+			s["morto_em"] = tempo_jogo
+			break
 	if e.eh_chefe:
 		chefe_derrotado = true
 		for s in spawns:

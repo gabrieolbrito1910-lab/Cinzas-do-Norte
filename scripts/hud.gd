@@ -71,6 +71,7 @@ func _layout() -> void:
 		{"id": "pocao", "texto": "POÇÃO", "centro": Vector2(t.x - 400, t.y - 165), "raio": 34.0, "cor": Color(0.85, 0.25, 0.3)},
 		{"id": "magia2", "texto": _texto_magia(1), "centro": Vector2(t.x - 215, t.y - 345), "raio": 38.0, "cor": _cor_magia(1)},
 		{"id": "luz", "texto": _texto_luz(), "centro": Vector2(t.x - 330, t.y - 300), "raio": 32.0, "cor": Color(1.0, 0.85, 0.45)},
+		{"id": "auto", "texto": "AUTO", "centro": Vector2(t.x - 108, 340), "raio": 30.0, "cor": Color(0.35, 0.85, 0.45) if (main and main.bot and main.bot.ativo) else Color(0.45, 0.45, 0.5)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 	]
 
@@ -262,6 +263,8 @@ func _acionar(id: String) -> void:
 			p.lancar_magia(1)
 		"luz":
 			p.lancar_luz()
+		"auto":
+			main.bot.alternar()
 		"usar":
 			main.interagir()
 		"comer":
@@ -882,7 +885,7 @@ func _draw() -> void:
 	for b in botoes:
 		var cor: Color = b["cor"]
 		var raio: float = b["raio"]
-		var apertado: bool = apertados.has(b["id"])
+		var apertado: bool = apertados.has(b["id"]) or (b["id"] == "auto" and main.bot.ativo)
 		var desativado := false
 		if b["id"] == "magia" or b["id"] == "magia2":
 			var id_m := _id_magia(0 if b["id"] == "magia" else 1)
