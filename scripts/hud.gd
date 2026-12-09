@@ -23,6 +23,9 @@ var rotulo_equip: Label
 var grade_slots: GridContainer
 var texto_usar := "USAR"
 var rect_minimapa := Rect2()
+var no_minimapa: Control
+var t_minimapa := 0.0
+var t_redesenho := 0.0
 var rolagem_itens: ScrollContainer
 var rotulo_skills: Label
 var arrastando_lista := false
@@ -30,6 +33,7 @@ var arrastou := false       # true = o dedo rolou a lista, então o toque não u
 var arrasto_total := 0.0
 var mapa_aberto := false
 var botao_camera: Button
+var botao_graficos: Button
 const RAIO_MINIMAPA := 1400.0
 
 
@@ -37,6 +41,13 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fonte = ThemeDB.fallback_font
+	no_minimapa = Control.new()
+	no_minimapa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	no_minimapa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	no_minimapa.draw.connect(func():
+		if main != null and main.player != null and not morte_ativa:
+			_minimapa(no_minimapa))
+	add_child(no_minimapa)
 	_criar_mochila()
 
 
@@ -139,7 +150,16 @@ func _process(delta: float) -> void:
 			main.player.atacar()
 	texto_usar = _texto_usar()
 	_layout()
-	queue_redraw()
+	# HUD a ~30 quadros por segundo e minimapa a ~7: o jogo continua a 60
+	t_redesenho -= delta
+	if t_redesenho <= 0.0 or not toques.is_empty():
+		t_redesenho = 1.0 / 30.0
+		queue_redraw()
+	t_minimapa -= delta
+	if t_minimapa <= 0.0:
+		t_minimapa = 0.15
+		no_minimapa.size = size
+		no_minimapa.queue_redraw()
 
 
 # ---------- toque ----------
@@ -261,52 +281,52 @@ func alternar_mapa() -> void:
 
 
 ## Desenha um pedaço do mapa (área do mundo) dentro de um retângulo da tela, com névoa e marcas.
-func _desenhar_mapa(destino: Rect2, area: Rect2, marcas_inimigos: bool) -> void:
+func _desenhar_mapa(ci: CanvasItem, destino: Rect2, area: Rect2, marcas_inimigos: bool) -> void:
 	var w: Node = main.world
 	var escala: float = destino.size.x / area.size.x
 	var visivel: Rect2 = area.intersection(Rect2(Vector2.ZERO, w.TAMANHO))
-	draw_rect(destino, Color(0.03, 0.03, 0.04, 0.92))
+	ci.draw_rect(destino, Color(0.03, 0.03, 0.04, 0.92))
 	if visivel.size.x > 0.0 and visivel.size.y > 0.0:
 		var dest := Rect2(destino.position + (visivel.position - area.position) * escala, visivel.size * escala)
 		var origem := Rect2(visivel.position / w.CELULA, visivel.size / w.CELULA)
-		draw_texture_rect_region(w.textura_chao, dest, origem)
-		draw_texture_rect_region(main.textura_nevoa, dest, origem)
+		ci.draw_texture_rect_region(w.textura_chao, dest, origem)
+		ci.draw_texture_rect_region(main.textura_nevoa, dest, origem)
 	var para_tela := func(p: Vector2) -> Vector2:
 		return destino.position + (p - area.position) * escala
 	# fogueiras conhecidas
 	for f in main.fogueiras:
 		if area.has_point(f.global_position) and main.foi_explorado(f.global_position):
 			var p: Vector2 = para_tela.call(f.global_position)
-			draw_circle(p, 5, Color(0, 0, 0, 0.7))
-			draw_circle(p, 3.5, Color(1, 0.6, 0.2) if f.acesa else Color(0.6, 0.6, 0.6))
+			ci.draw_circle(p, 5, Color(0, 0, 0, 0.7))
+			ci.draw_circle(p, 3.5, Color(1, 0.6, 0.2) if f.acesa else Color(0.6, 0.6, 0.6))
 	# Guardiões: sempre marcados (vermelho = vivo, cinza = esperando voltar)
 	for i in w.arenas_chefe.size():
 		var a: Vector2 = w.arenas_chefe[i]
 		if area.has_point(a):
 			var p: Vector2 = para_tela.call(a)
 			var vivo: bool = main.chefe_disponivel(i)
-			draw_circle(p, 7, Color(0, 0, 0, 0.7))
-			draw_circle(p, 5, Color(0.95, 0.25, 0.15) if vivo else Color(0.45, 0.4, 0.4))
-			draw_line(p + Vector2(-3, -3), p + Vector2(3, 3), Color(0, 0, 0, 0.8), 1.5)
-			draw_line(p + Vector2(3, -3), p + Vector2(-3, 3), Color(0, 0, 0, 0.8), 1.5)
+			ci.draw_circle(p, 7, Color(0, 0, 0, 0.7))
+			ci.draw_circle(p, 5, Color(0.95, 0.25, 0.15) if vivo else Color(0.45, 0.4, 0.4))
+			ci.draw_line(p + Vector2(-3, -3), p + Vector2(3, 3), Color(0, 0, 0, 0.8), 1.5)
+			ci.draw_line(p + Vector2(3, -3), p + Vector2(-3, 3), Color(0, 0, 0, 0.8), 1.5)
 	# monstros acordados por perto
 	if marcas_inimigos:
 		for e in get_tree().get_nodes_in_group("inimigos"):
 			if e.visible and area.has_point(e.global_position):
-				draw_circle(para_tela.call(e.global_position), 2.6 if not e.eh_chefe else 4.0, Color(1, 0.25, 0.2))
+				ci.draw_circle(para_tela.call(e.global_position), 2.6 if not e.eh_chefe else 4.0, Color(1, 0.25, 0.2))
 	# jogador: seta na direção em que olha
 	var pj: Vector2 = para_tela.call(main.player.global_position)
 	var d: Vector2 = main.player.direcao
 	var seta := PackedVector2Array([pj + d * 8.0, pj + d.rotated(2.5) * 6.0, pj + d.rotated(-2.5) * 6.0])
-	draw_colored_polygon(seta, Color(0, 0, 0, 0.8))
-	draw_colored_polygon(PackedVector2Array([pj + d * 6.5, pj + d.rotated(2.5) * 4.5, pj + d.rotated(-2.5) * 4.5]), Color.WHITE)
-	draw_rect(destino, Color(0.6, 0.45, 0.3, 0.9), false, 2.0)
+	ci.draw_colored_polygon(seta, Color(0, 0, 0, 0.8))
+	ci.draw_colored_polygon(PackedVector2Array([pj + d * 6.5, pj + d.rotated(2.5) * 4.5, pj + d.rotated(-2.5) * 4.5]), Color.WHITE)
+	ci.draw_rect(destino, Color(0.6, 0.45, 0.3, 0.9), false, 2.0)
 
 
-func _minimapa() -> void:
+func _minimapa(ci: CanvasItem) -> void:
 	var centro: Vector2 = main.player.global_position
 	var area := Rect2(centro - Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA), Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA) * 2.0)
-	_desenhar_mapa(rect_minimapa, area, true)
+	_desenhar_mapa(ci, rect_minimapa, area, true)
 
 
 func _mapa_inteiro() -> void:
@@ -315,7 +335,7 @@ func _mapa_inteiro() -> void:
 	var altura := size.y - 90.0
 	var largura: float = altura * w.TAMANHO.x / w.TAMANHO.y
 	var destino := Rect2(Vector2((size.x - largura) / 2.0, 55), Vector2(largura, altura))
-	_desenhar_mapa(destino, Rect2(Vector2.ZERO, w.TAMANHO), false)
+	_desenhar_mapa(self, destino, Rect2(Vector2.ZERO, w.TAMANHO), false)
 	_texto_centro(Vector2(size.x / 2.0, 28), "MAPA", 26, Color(1, 0.8, 0.5))
 	var y_sombrio: float = destino.position.y + w.LIMITE_SOMBRIO * destino.size.y / w.TAMANHO.y
 	draw_dashed_line(Vector2(destino.position.x, y_sombrio), Vector2(destino.end.x, y_sombrio), Color(0.7, 0.45, 1.0, 0.6), 2.0, 8.0)
@@ -383,6 +403,13 @@ func _criar_mochila() -> void:
 		main.alternar_camera()
 		_texto_botao_camera())
 	esquerda.add_child(botao_camera)
+	botao_graficos = Button.new()
+	botao_graficos.custom_minimum_size = Vector2(0, 52)
+	botao_graficos.add_theme_font_size_override("font_size", 18)
+	botao_graficos.pressed.connect(func():
+		main.alternar_graficos()
+		_texto_botao_camera())
+	esquerda.add_child(botao_graficos)
 	var dica := Label.new()
 	dica.text = "Toque num slot para guardar."
 	dica.add_theme_font_size_override("font_size", 14)
@@ -432,6 +459,7 @@ func alternar_mochila() -> void:
 
 func _texto_botao_camera() -> void:
 	botao_camera.text = "Câmera: %s" % ("inclinada" if main.camera_inclinada else "de cima")
+	botao_graficos.text = "Gráficos: %s" % ("rápido" if main.graficos_rapidos else "nítido")
 
 
 func _atualizar_mochila() -> void:
@@ -567,8 +595,6 @@ func _draw() -> void:
 	draw_rect(Rect2(px, 64, 250, 8), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(px, 64, 250 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 8), Color(1, 0.8, 0.3))
 	draw_string(fonte, Vector2(px, 92), "XP %d / %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.85, 0.8))
-	if not morte_ativa:
-		_minimapa()
 	# contador de FPS (para medir no celular)
 	draw_string(fonte, Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
 	# chefe

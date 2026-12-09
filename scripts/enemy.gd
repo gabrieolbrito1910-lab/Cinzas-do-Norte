@@ -4,8 +4,8 @@ extends CharacterBody2D
 const Visual = preload("res://scripts/visual.gd")
 
 const DISTANCIA_MAX_CASA := 950.0
-const DISTANCIA_ACORDAR := 1100.0
-const DISTANCIA_DESENHO := 800.0
+const DISTANCIA_ACORDAR := 900.0
+const DISTANCIA_DESENHO := 680.0
 
 var main: Node
 var tipo := "lobo"
@@ -30,6 +30,8 @@ var furioso := false
 var passo := 0.0
 var tempo := 0.0
 var humanoide := false
+var quadro := 0
+var id_desenho := randi() % 3
 var a_distancia := false
 var investindo := false
 var acertou_investida := false
@@ -148,7 +150,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	tempo += delta
 	passo += get_real_velocity().length() * delta * 0.12
-	if na_tela:
+	# andar não precisa redesenhar (o nó só muda de lugar); a pose é atualizada ~20x por segundo,
+	# mas o aviso de ataque e o clarão de dano são redesenhados todo quadro
+	quadro += 1
+	if na_tela and (estado == "preparar" or flash > -0.05 or (quadro + id_desenho) % 3 == 0):
 		queue_redraw()
 
 

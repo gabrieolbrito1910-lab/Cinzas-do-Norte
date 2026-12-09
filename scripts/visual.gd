@@ -45,7 +45,7 @@ static func poligono(ci: CanvasItem, pts: PackedVector2Array, cor: Color, contor
 	if contorno:
 		var fechado := pts.duplicate()
 		fechado.append(pts[0])
-		ci.draw_polyline(fechado, Color(CONTORNO, cor.a * 0.8), 2.2, true)
+		ci.draw_polyline(fechado, Color(CONTORNO, cor.a * 0.8), 2.2, false)
 	ci.draw_colored_polygon(pts, cor)
 
 

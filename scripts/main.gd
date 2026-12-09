@@ -33,6 +33,7 @@ var tremor := 0.0
 const ZOOM := 1.6
 const INCLINACAO := 0.72        # 1.0 = vista de cima
 var camera_inclinada := true
+var graficos_rapidos := true    # true = desenha em 1280x720 e amplia (bem mais leve no celular)
 var pos_camera := Vector2.ZERO
 var achatamento := INCLINACAO   # valor atual (anima ao trocar)
 
@@ -97,6 +98,7 @@ func _ready() -> void:
 	_carregar()
 	_criar_inimigos()
 	achatamento = INCLINACAO if camera_inclinada else 1.0
+	aplicar_graficos()
 	camera_reset()
 	_explorar(true)
 	hud.mensagem("Bem-vindo ao Norte. Encontre fogueiras e sobreviva.", Color(1, 0.8, 0.5))
@@ -297,6 +299,20 @@ func _atualizar_camera(delta: float) -> void:
 func camera_reset() -> void:
 	pos_camera = player.global_position
 	_atualizar_camera(0.0)
+
+
+func aplicar_graficos() -> void:
+	var janela := get_tree().root
+	if graficos_rapidos:
+		janela.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	else:
+		janela.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+
+
+func alternar_graficos() -> void:
+	graficos_rapidos = not graficos_rapidos
+	aplicar_graficos()
+	salvar()
 
 
 func alternar_camera() -> void:
@@ -618,6 +634,7 @@ func salvar() -> void:
 		"skills": player.skills,
 		"tentativas": player.tentativas,
 		"camera_inclinada": camera_inclinada,
+		"graficos_rapidos": graficos_rapidos,
 		"explorado": Marshalls.raw_to_base64(explorado.compress(FileAccess.COMPRESSION_DEFLATE)),
 	}
 	var arq := FileAccess.open(ARQUIVO_SAVE, FileAccess.WRITE)
@@ -684,6 +701,7 @@ func _carregar() -> void:
 			if player.tentativas.has(k):
 				player.tentativas[k] = float(tent[k])
 	camera_inclinada = bool(dados.get("camera_inclinada", true))
+	graficos_rapidos = bool(dados.get("graficos_rapidos", true))
 	var texto_explorado := String(dados.get("explorado", ""))
 	if texto_explorado != "":
 		var bruto := Marshalls.base64_to_raw(texto_explorado)
