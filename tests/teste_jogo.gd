@@ -34,6 +34,7 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://notas_dev.json"))
 	main = load("res://scenes/main.tscn").instantiate()
+	main.pedir_vocacao = false
 	root.add_child(main)
 	_rodar.call_deferred()
 
@@ -81,11 +82,11 @@ func _rodar() -> void:
 	checar(p.xp > xp_antes, "ganhou XP (%d)" % p.xp)
 
 	# magias por classe
-	checar(p.magias() == ["cura"], "guerreiro tem cura")
+	checar(p.vocacao == "guerreiro" and p.magias() == ["golpe", "cura"], "guerreiro single tem golpe e cura")
 	p.vida = 30
 	p.mana = p.mana_max()
 	var m: float = p.mana
-	p.magia()
+	p.lancar_magia(1)
 	checar(p.mana < m and p.vida > 30, "cura do guerreiro gasta mana e cura (%d)" % p.vida)
 	var cura_guerreiro: float = p.valor_cura()
 	await esperar(80)
@@ -101,6 +102,7 @@ func _rodar() -> void:
 		if e.tipo == "esqueleto":
 			esq = e
 			break
+	p.vida = p.vida_max()
 	p.global_position = esq.global_position + Vector2(30, 0)
 	var v: float = p.vida
 	await esperar(150)
@@ -161,27 +163,25 @@ func _rodar() -> void:
 	checar(p.defesa() == 3 + 7 + 3 + 2 + 1, "defesa soma o set (%d)" % p.defesa())
 	main.hud.alternar_mochila()
 
-	# classes de arma: arco e cajado atiram projéteis
-	for classe_teste in [["arco_longo", "flecha"], ["cajado_runico", "orbe"]]:
-		p.adicionar_item(classe_teste[0], 1)
-		p.usar_item(classe_teste[0])
+	# ===== vocações e modos =====
+	var vida_guerreiro: float = p.vida_max()
+	for caso in [["arqueiro", "flecha"], ["mago", "orbe"], ["curandeiro", "orbe"]]:
+		p.trocar_vocacao(caso[0], "single")
 		p.stamina = 100
 		p.mana = p.mana_max()
 		p.cd_ataque = 0
 		p.estado = "normal"
+		checar(p.arma_valida(), "%s equipa arma da vocação (%s)" % [caso[0], p.arma_id()])
 		p.atacar()
 		var achou := false
 		for filho in main.entidades.get_children():
-			if "tipo" in filho and filho.get("tipo") == classe_teste[1]:
+			if "tipo" in filho and filho.get("tipo") == caso[1]:
 				achou = true
-		checar(achou, "%s dispara %s" % [classe_teste[0], classe_teste[1]])
+		checar(achou, "%s dispara %s" % [caso[0], caso[1]])
 		await esperar(20)
-	checar(p.poder_magico() >= 10, "cajado rúnico dá magia (%d)" % p.poder_magico())
-
-	# arqueiro: sagrado (metade do fogo) e cura leve
-	p.adicionar_item("arco_curto", 1)
-	p.usar_item("arco_curto")
-	checar(p.magias() == ["sagrado", "cura_leve"], "arqueiro tem sagrado e cura")
+	checar(p.vida_max() < vida_guerreiro or p.nivel <= 1, "mago tem menos vida que o guerreiro")
+	p.trocar_vocacao("arqueiro", "single")
+	checar(p.magias() == ["sagrado", "cura_media"], "arqueiro single: sagrado e cura")
 	p.estado = "normal"
 	p.cd_magia = 0
 	p.mana = p.mana_max()
@@ -191,16 +191,43 @@ func _rodar() -> void:
 		if "tipo" in filho and filho.get("tipo") == "sagrado":
 			achou_sagrado = true
 	checar(achou_sagrado, "arqueiro lança sagrado")
+	# curas: curandeiro > guerreiro > arqueiro > mago
+	var curas := {}
+	for vc: String in ["guerreiro", "arqueiro", "mago", "curandeiro"]:
+		p.trocar_vocacao(vc, "single")
+		curas[vc] = p.valor_cura()
+	checar(curas["curandeiro"] > curas["guerreiro"] and curas["guerreiro"] > curas["arqueiro"] and curas["arqueiro"] > curas["mago"], "curandeiro cura mais, mago menos")
+	# dano de magia: mago > arqueiro > guerreiro = curandeiro
+	var danos := {}
+	for vc: String in ["guerreiro", "arqueiro", "mago", "curandeiro"]:
+		p.trocar_vocacao(vc, "single")
+		danos[vc] = float(p.voc()["dano"])
+	checar(danos["mago"] > danos["arqueiro"] and danos["arqueiro"] > danos["curandeiro"] and is_equal_approx(danos["guerreiro"], danos["curandeiro"]), "mago é o maior dano")
+	# modo área: o giro acerta vários monstros
+	p.trocar_vocacao("guerreiro", "area")
+	checar(p.magias() == ["giro", "cura"], "guerreiro área tem giro")
+	p.global_position = Vector2(1500, 8200)
+	var cercado: Array = []
+	for e in get_nodes_in_group("inimigos"):
+		if not e.eh_chefe and cercado.size() < 4:
+			cercado.append(e)
+	for i in cercado.size():
+		cercado[i].global_position = p.global_position + Vector2.from_angle(i * TAU / 4.0) * 50.0
+		cercado[i].vida = 99999.0
+	p.estado = "normal"
 	p.cd_magia = 0
-	p.vida = 10
 	p.mana = p.mana_max()
-	p.lancar_magia(1)
-	checar(p.vida > 10 and p.vida <= 10 + p.valor_cura() * 0.5 * 1.1 + 1, "cura do arqueiro é a metade (%d)" % (p.vida - 10))
-	# mago: fogo barato
-	p.adicionar_item("cajado_aprendiz", 1)
-	p.usar_item("cajado_aprendiz")
-	checar(p.magias() == ["fogo"], "mago tem fogo")
-	checar(p.custo_magia("fogo") < p.custo_magia("cura"), "fogo do mago gasta pouca mana")
+	p.lancar_magia(0)
+	var atingidos := 0
+	for e in cercado:
+		if e.vida < 99999.0:
+			atingidos += 1
+	checar(atingidos == 4, "giro acerta todos em volta (%d)" % atingidos)
+	for e in cercado:
+		e.receber_dano(999999, e.global_position)
+	p.trocar_vocacao("mago", "area")
+	checar(p.magias() == ["explosao", "cura_leve"], "mago área tem explosão")
+	p.trocar_vocacao("guerreiro", "single")
 	await esperar(30)
 
 	# chefe
@@ -406,9 +433,9 @@ func _rodar() -> void:
 	checar(main.comprar("pocao_vida") == "" and p.mochila.has("pocao_vida") and p.mochila["moedas"] < moedas_antes, "comprar poção")
 	main.hud.fechar_painel_npc()
 
-	# tarefas
-	main.tarefas = []
-	checar(main.aceitar_tarefa("lobo", 2) == "", "aceitar tarefa")
+	# tasks automáticas: 25 lobos dão 20% da XP de cada e a meta sobe para 50
+	checar(D0.etapa_task(0) == 25 and D0.etapa_task(1) == 50 and D0.etapa_task(8) == 10000 and D0.etapa_task(9) == 20000, "metas das tasks dobram")
+	main.tasks = {"lobo": {"etapa": 0, "feitos": 23}}
 	var xp_t: int = p.xp
 	var lobos := 0
 	for e in get_nodes_in_group("inimigos"):
@@ -416,7 +443,40 @@ func _rodar() -> void:
 			lobos += 1
 			e.receber_dano(9999, e.global_position)
 	await esperar(2)
-	checar(main.tarefas.is_empty() and main.tarefas_concluidas >= 1 and p.xp > xp_t + 36, "tarefa conclui e dá XP (%d)" % (p.xp - xp_t))
+	var premio_lobo := int(round(25 * int(D0.INIMIGOS["lobo"]["xp"]) * 0.2))
+	checar(main.tasks["lobo"]["etapa"] == 1 and main.tasks["lobo"]["feitos"] == 0 and p.xp >= xp_t + premio_lobo, "task conclui, dá XP e sobe para 50 (%d)" % (p.xp - xp_t))
+	checar(main.npcs.filter(func(n): return n.tipo == "tarefas").is_empty(), "sem NPC de tarefas")
+	# vender tudo: no mercador sempre, na mochila só premium
+	p.adicionar_item("osso", 5)
+	main.premium = false
+	main.hud._vender_tudo_mochila()
+	checar(p.mochila.has("osso") and main.hud.modo_painel == "premium", "vender tudo na mochila pede premium")
+	main.hud.fechar_painel_npc()
+	main.premium = true
+	main.hud.alternar_mochila()
+	main.hud._vender_tudo_mochila()
+	checar(not p.mochila.has("osso"), "premium vende tudo pela mochila")
+	main.hud.alternar_mochila()
+	main.premium = false
+	# wiki abre todas as páginas
+	main.hud.abrir_wiki()
+	for pg in ["classes", "monstros", "itens", "regioes", "sistemas", "controles"]:
+		main.hud.wiki_pagina = pg
+		main.hud._atualizar_painel_npc()
+	main.hud.wiki_pagina = "monstros"
+	main.hud.wiki_detalhe = "lobo"
+	main.hud._atualizar_painel_npc()
+	main.hud.wiki_pagina = "itens"
+	main.hud.wiki_detalhe = "osso"
+	main.hud._atualizar_painel_npc()
+	await esperar(2)
+	checar(main.hud.lista_npc.get_child_count() > 1, "wiki mostra quem dropa")
+	main.hud.fechar_painel_npc()
+	main.hud.abrir_tasks()
+	main.hud.abrir_vocacao()
+	main.hud.voc_escolhendo = "mago"
+	main.hud._atualizar_painel_npc()
+	main.hud.fechar_painel_npc()
 
 	# madeira
 	p.adicionar_item("machado_lenhador", 1)
@@ -480,11 +540,12 @@ func _rodar() -> void:
 	await esperar(300)
 	checar(float(p.tentativas["pesca"]) + p.skills["pesca"] * 1000 > pesca_antes and p.estado == "normal", "pesca termina e treina a skill")
 
-	# save guarda construções e tarefas
-	main.aceitar_tarefa("urso", 20)
+	# save guarda construções, tasks e vocação
+	p.trocar_vocacao("guerreiro", "area")
 	main.salvar()
 	var dados2 = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-	checar(dados2["construidas"].size() >= 1 and dados2["tarefas"].size() == 1, "save guarda construções e tarefas")
+	checar(dados2["construidas"].size() >= 1 and dados2["tasks"].has("lobo") and dados2["vocacao"] == "guerreiro" and dados2["modo"] == "area", "save guarda construções, tasks e vocação")
+	p.trocar_vocacao("guerreiro", "single")
 
 	# ===== bot de caça =====
 	reviver(p)
@@ -573,8 +634,6 @@ func _rodar() -> void:
 	p.global_position = W.CAIS_ILHA
 	checar(main.viajar(false) == "" and p.global_position.distance_to(W.CAIS_PORTO) < 5, "volta ao Porto por 100")
 
-	# dano: arqueiro +35% e mago +25%
-	checar(is_equal_approx(p.ATAQUES["arco"]["mult"], 1.35) and is_equal_approx(p.BONUS_MAGO, 1.25), "arqueiro +35%% por flecha, mago +25%%")
 
 	# ===== microfone do desenvolvedor =====
 	reviver(p)

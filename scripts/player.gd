@@ -1,19 +1,19 @@
 extends CharacterBody2D
-## O personagem: movimento, ataque por classe de arma, esquiva, magia,
-## stamina, sobrevivência e equipamento (7 slots).
+## O personagem: movimento, vocação (guerreiro, arqueiro, mago, curandeiro) em modo single ou área,
+## ataque, esquiva, magias, stamina, sobrevivência e equipamento (7 slots).
 
 const Visual = preload("res://scripts/visual.gd")
 
 const VELOCIDADE := 190.0
 const VEL_ESQUIVA := 540.0
 const CUSTO_ESQUIVA := 24.0
-const MAGIAS := {
-	"cura": {"nome": "CURA", "mana": 16.0, "recarga": 1.2},
-	"cura_leve": {"nome": "CURA", "mana": 10.0, "recarga": 1.2},
-	"sagrado": {"nome": "SAGRADO", "mana": 7.0, "recarga": 0.6},
-	"fogo": {"nome": "FOGO", "mana": 6.0, "recarga": 0.6},
-	"luz": {"nome": "LUZ", "mana": 20.0, "recarga": 1.0},
-}
+const MAGIAS: Dictionary = preload("res://scripts/data.gd").MAGIAS
+## Bônus do ataque básico do modo single do guerreiro (um alvo só).
+const BONUS_SINGLE_MELEE := 1.2
+## Raio do giro do ataque básico do guerreiro no modo área.
+const RAIO_GIRO := 72.0
+## Raio da explosão de flechas e orbes no modo área.
+const RAIO_RESPINGO := 75.0
 const DURACAO_LUZ := 90.0
 const CUSTO_ORBE := 3.0
 const FOME_POR_SEG := 0.22
@@ -25,7 +25,7 @@ const ATAQUES := {
 	"espada": {"stamina": 18.0, "recarga": 0.42, "duracao": 0.22, "mult": 1.0},
 	"machado": {"stamina": 24.0, "recarga": 0.62, "duracao": 0.3, "mult": 1.2},
 	"clava": {"stamina": 20.0, "recarga": 0.52, "duracao": 0.26, "mult": 1.12},
-	"arco": {"stamina": 12.0, "recarga": 0.55, "duracao": 0.28, "mult": 1.35},  # arqueiro: dano alto em um alvo
+	"arco": {"stamina": 12.0, "recarga": 0.55, "duracao": 0.28, "mult": 1.0},
 	"cajado": {"stamina": 6.0, "recarga": 0.45, "duracao": 0.25, "mult": 1.0},
 }
 
@@ -38,6 +38,9 @@ var mana := 40.0
 var stamina := 100.0
 var fome := 100.0
 var sede := 100.0
+var vocacao := "guerreiro"   # guerreiro, arqueiro, mago, curandeiro
+var modo := "single"         # single ou area
+var kits_recebidos: Array = []  # vocações que já ganharam a arma inicial
 var mochila := {}            # id -> quantidade
 var equip := {}              # slot -> id ("" = vazio)
 var ponto_renascer := Vector2.ZERO
@@ -75,8 +78,58 @@ func limpar_skills() -> void:
 		tentativas[sk] = 0
 
 
+# ---------- vocação ----------
+
+func voc() -> Dictionary:
+	return Data.VOCACOES[vocacao]
+
+
+func nome_vocacao() -> String:
+	return "%s · %s" % [voc()["nome"], Data.MODOS[modo]["nome"]]
+
+
+## A arma na mão combina com a vocação? (arma de outra vocação causa só 30% do dano dela)
+func arma_valida() -> bool:
+	return classe_arma() in voc()["armas"]
+
+
+## Escolhe vocação e modo. Se a arma na mão não combina, equipa a melhor da mochila que combine.
+func trocar_vocacao(nova: String, novo_modo: String) -> void:
+	vocacao = nova
+	modo = novo_modo
+	if not arma_valida():
+		var melhor := ""
+		var melhor_dano := -1
+		for id in mochila.keys():
+			var it: Dictionary = Data.ITENS[id]
+			if String(it.get("classe", "")) in voc()["armas"] and int(it.get("dano", 0)) > melhor_dano:
+				melhor = id
+				melhor_dano = int(it.get("dano", 0))
+		if melhor == "" and not nova in kits_recebidos:
+			melhor = {"guerreiro": "espada_curta", "arqueiro": "arco_curto", "mago": "cajado_aprendiz", "curandeiro": "cajado_aprendiz"}[nova]
+			kits_recebidos.append(nova)
+			adicionar_item(melhor, 1)
+		if melhor != "":
+			equipar(melhor)
+		elif classe_arma() != "punho":
+			main.hud.mensagem("Sua arma não combina com %s: ela causa só 30%% do dano." % voc()["nome"], Color(1, 0.7, 0.4))
+	vida = minf(vida, vida_max())
+	mana = minf(mana, mana_max())
+
+
+## Redução de dano que vem do nível (o guerreiro chega a 60% no nível 80).
+func reducao_nivel() -> float:
+	return minf(float(voc()["reducao_max"]), float(voc()["reducao_nivel"]) * nivel)
+
+
 func skill_da_arma() -> String:
-	return String(Data.SKILL_DA_CLASSE.get(classe_arma(), ""))
+	match vocacao:
+		"arqueiro":
+			return "distancia"
+		"mago", "curandeiro":
+			return "magia"
+	var classe := classe_arma()
+	return classe if classe in ["espada", "machado", "clava"] else "espada"
 
 
 func bonus_da_skill(sk: String) -> float:
@@ -137,7 +190,7 @@ func classe_arma() -> String:
 
 
 func vida_max() -> float:
-	return 100.0 + 15.0 * (nivel - 1) + _soma("vida_max")
+	return 100.0 + float(voc()["vida_nivel"]) * (nivel - 1) + _soma("vida_max")
 
 
 ## A sede aguenta mais com o nível: +4 por nível e gasta um pouco mais devagar.
@@ -150,7 +203,7 @@ func gasto_sede() -> float:
 
 
 func mana_max() -> float:
-	return 40.0 + 6.0 * (nivel - 1) + _soma("mana")
+	return 40.0 + float(voc()["mana_nivel"]) * (nivel - 1) + _soma("mana")
 
 
 func stamina_max() -> float:
@@ -158,7 +211,13 @@ func stamina_max() -> float:
 
 
 func dano_arma() -> int:
-	return int(Data.ITENS[arma_id()].get("dano", 0))
+	var dano := int(Data.ITENS[arma_id()].get("dano", 0))
+	return dano if arma_valida() else int(dano * 0.3)
+
+
+## Quanto do dano dos monstros chega de fato (0..1).
+func fator_dano() -> float:
+	return 100.0 / (100.0 + defesa() * 2.0) * (1.0 - reducao_nivel())
 
 
 func defesa() -> int:
@@ -192,17 +251,34 @@ func bonus_velocidade() -> float:
 	return _soma("vel")
 
 
+## Dano do ataque básico (antes do bônus de modo). Cresce com nível, arma, skill e vocação.
 func rolar_dano() -> int:
-	var base := (6.0 + nivel + dano_arma()) * float(ATAQUES[classe_arma()]["mult"]) * bonus_da_skill(skill_da_arma())
-	return int(round(base * randf_range(0.8, 1.2)))
+	return int(round(rolar_dano_medio() * randf_range(0.8, 1.2)))
 
 
 func rolar_dano_medio() -> int:
-	return int(round((6.0 + nivel + dano_arma()) * float(ATAQUES[classe_arma()]["mult"]) * bonus_da_skill(skill_da_arma())))
+	var mult_arma := float(ATAQUES[classe_ataque()]["mult"]) if arma_valida() else 1.0
+	return int(round((6.0 + nivel * 1.2 + dano_arma()) * mult_arma * bonus_da_skill(skill_da_arma()) * float(voc()["dano"])))
+
+
+## Base das magias de ataque (cresce com nível, magia dos itens e skill de magia).
+func dano_magia_base() -> float:
+	return (18.0 + nivel * 3.0 + poder_magico() * 1.4) * bonus_da_skill("magia")
+
+
+## Qual "jeito de atacar" a vocação usa (define fôlego, recarga e animação).
+func classe_ataque() -> String:
+	match vocacao:
+		"arqueiro":
+			return "arco"
+		"mago", "curandeiro":
+			return "cajado"
+	var classe := classe_arma()
+	return classe if classe in ["espada", "machado", "clava", "punho"] else "punho"
 
 
 func custo_ataque() -> float:
-	return float(ATAQUES[classe_arma()]["stamina"])
+	return float(ATAQUES[classe_ataque()]["stamina"])
 
 
 # ---------- ciclo ----------
@@ -287,7 +363,7 @@ func _regenerar(delta: float) -> void:
 	var regen_mana := (2.5 if fora_combate else 0.8) * (1.0 + poder_magico() * 0.03) + _soma("regen_mana")
 	mana = minf(mana_max(), mana + regen_mana * delta)
 	# regeneração dos itens (cavaleiro) funciona até em combate, se não estiver passando fome
-	var regen := _soma("regen") if fome > 0.0 and sede > 0.0 else 0.0
+	var regen := (_soma("regen") + float(voc()["regen_nivel"]) * nivel) if fome > 0.0 and sede > 0.0 else 0.0
 	if fora_combate and fome > 40.0 and sede > 40.0:
 		regen += 1.5 + nivel * 0.15
 	if vida < vida_max():
@@ -299,31 +375,44 @@ func _regenerar(delta: float) -> void:
 func atacar() -> void:
 	if estado != "normal" or cd_ataque > 0.0:
 		return
-	var classe := classe_arma()
 	if stamina < custo_ataque():
 		_sem_stamina()
 		return
-	var cfg: Dictionary = ATAQUES[classe]
-	match classe:
-		"arco":
-			var alcance: float = Data.ITENS[arma_id()].get("alcance", 450.0)
+	var cfg: Dictionary = ATAQUES[classe_ataque()]
+	var area := modo == "area"
+	match vocacao:
+		"arqueiro":
+			var alcance: float = float(Data.ITENS[arma_id()].get("alcance", 450.0)) if arma_valida() else 400.0
 			_mirar(alcance)
-			main.criar_projetil(global_position + direcao * 26.0, direcao, rolar_dano(), "flecha", alcance)
-		"cajado":
+			var dano := rolar_dano()
+			if area:
+				main.criar_projetil(global_position + direcao * 26.0, direcao, int(dano * Data.MULT_AREA), "flecha", alcance, false, RAIO_RESPINGO)
+			else:
+				main.criar_projetil(global_position + direcao * 26.0, direcao, dano, "flecha", alcance)
+		"mago", "curandeiro":
 			if mana >= CUSTO_ORBE:
 				_mirar(380.0)
 				mana -= CUSTO_ORBE
-				var dano := int(round((7.0 + nivel + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * BONUS_MAGO * randf_range(0.9, 1.1)))
-				main.criar_projetil(global_position + direcao * 30.0, direcao, dano, "orbe", 380.0)
+				var dano := int(round((7.0 + nivel * 1.2 + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * float(voc()["dano"]) * randf_range(0.9, 1.1)))
+				if area:
+					main.criar_projetil(global_position + direcao * 30.0, direcao, int(dano * Data.MULT_AREA), "orbe", 380.0, false, RAIO_RESPINGO)
+				else:
+					main.criar_projetil(global_position + direcao * 30.0, direcao, dano, "orbe", 380.0)
 				treinar("magia", CUSTO_ORBE)
 			else:
 				# sem mana, o cajado vira um bastão fraco
 				_mirar(110.0)
-				_golpe_corpo_a_corpo(60.0, int(round(rolar_dano() * 0.6)))
+				_golpe_unico(int(round(rolar_dano() * 0.6)))
 		_:
 			_mirar(110.0)
-			var arco_graus := 80.0 if classe == "machado" else (55.0 if classe == "clava" else 65.0)
-			_golpe_corpo_a_corpo(arco_graus, -1)
+			if area:
+				var acertos: int = main.dano_area(global_position, RAIO_GIRO, int(rolar_dano_medio() * Data.MULT_AREA), global_position, true)
+				main.efeito(global_position, RAIO_GIRO + 10.0, Color(0.9, 0.9, 1.0), "giro")
+				if acertos > 0:
+					treinar(skill_da_arma(), acertos)
+			else:
+				if _golpe_unico(int(round(rolar_dano() * BONUS_SINGLE_MELEE))):
+					treinar(skill_da_arma())
 	stamina -= custo_ataque()
 	t_pausa_stamina = 0.7
 	estado = "ataque"
@@ -333,26 +422,21 @@ func atacar() -> void:
 	t_combate = 5.0
 
 
+## Acerta só o monstro mais perto na frente (modo single). Retorna se acertou.
+func _golpe_unico(dano: int) -> bool:
+	var alvo: Node2D = main.inimigo_mais_proximo(global_position, 58.0)
+	if alvo == null:
+		return false
+	alvo.receber_dano(dano, global_position)
+	if classe_arma() == "clava" and not alvo.eh_chefe:
+		alvo.empurrao *= 1.6  # clava empurra mais
+	return true
+
+
 func _mirar(distancia: float) -> void:
 	var alvo: Node2D = main.inimigo_mais_proximo(global_position, distancia)
 	if alvo:
 		direcao = (alvo.global_position - global_position).normalized()
-
-
-func _golpe_corpo_a_corpo(arco_graus: float, dano_fixo: int) -> void:
-	var alcance := 50.0 if classe_arma() != "machado" else 56.0
-	var acertos := 0
-	for e in get_tree().get_nodes_in_group("inimigos"):
-		var ate: Vector2 = e.global_position - global_position
-		var distancia := ate.length()
-		var no_arco := absf(direcao.angle_to(ate)) <= deg_to_rad(arco_graus)
-		if (distancia <= alcance + e.raio and no_arco) or distancia <= e.raio + 18.0:
-			e.receber_dano(dano_fixo if dano_fixo > 0 else rolar_dano(), global_position)
-			if classe_arma() == "clava" and not e.eh_chefe:
-				e.empurrao *= 1.6  # clava empurra mais
-			acertos += 1
-	if acertos > 0 and dano_fixo <= 0:
-		treinar(skill_da_arma(), acertos)
 
 
 func esquivar() -> void:
@@ -376,33 +460,17 @@ func esquivar() -> void:
 	collision_mask = 1  # atravessa inimigos durante o rolamento
 
 
-## Magias de cada classe (dependem da arma na mão):
-## guerreiro (espada, machado, punhos): cura
-## arqueiro (arco): sagrado (metade do dano do fogo) e cura leve (metade da cura do guerreiro)
-## mago (cajado): fogo, o maior dano, gastando pouca mana
+## Magias da vocação no modo atual: [magia 1, magia 2].
 func magias() -> Array:
-	match classe_arma():
-		"arco":
-			return ["sagrado", "cura_leve"]
-		"cajado":
-			return ["fogo"]
-	return ["cura"]
+	return Data.MAGIAS_VOCACAO[vocacao][modo]
 
 
 func custo_magia(id: String) -> float:
 	return float(MAGIAS[id]["mana"])
 
 
-## O mago é quem mais causa dano: +25% em relação à fórmula base.
-const BONUS_MAGO := 1.25
-
-
-func dano_fogo() -> float:
-	return (18.0 + nivel * 3.0 + poder_magico() * 1.4) * bonus_da_skill("magia") * BONUS_MAGO
-
-
 func valor_cura() -> float:
-	return (30.0 + nivel * 4.0 + poder_magico() * 0.8) * bonus_da_skill("magia")
+	return (30.0 + nivel * 4.0 + poder_magico() * 0.8) * bonus_da_skill("magia") * float(voc()["cura"])
 
 
 func comecar_pesca(ponto: Vector2) -> void:
@@ -447,26 +515,47 @@ func lancar_magia(indice: int) -> void:
 	if mana < float(cfg["mana"]):
 		main.hud.mensagem("Sem mana.", Color(0.5, 0.6, 1))
 		return
+	var dano_vocacao := dano_magia_base() * float(cfg.get("mult", 1.0)) * float(voc()["dano"])
 	match id:
-		"cura", "cura_leve":
+		"cura", "cura_media", "cura_leve", "cura_forte":
 			if vida >= vida_max():
 				main.hud.mensagem("Sua vida já está cheia.", Color(0.6, 1, 0.6))
 				return
-			var cura := valor_cura() * (0.5 if id == "cura_leve" else 1.0)
-			cura = round(cura * randf_range(0.9, 1.1))
+			var cura: float = round(valor_cura() * randf_range(0.9, 1.1))
 			vida = minf(vida_max(), vida + cura)
 			brilho_cura = 0.6
 			main.texto_flutuante("+%d" % int(cura), global_position + Vector2(0, -30), Color(0.4, 1, 0.5))
-		"sagrado":
-			_mirar(600.0)
-			var dano := int(round(dano_fogo() / BONUS_MAGO * 0.5 * randf_range(0.9, 1.1)))
-			main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "sagrado", 600.0)
-			t_combate = 5.0
-		"fogo":
-			_mirar(520.0)
-			var dano := int(round(dano_fogo() * randf_range(0.9, 1.1)))
-			main.criar_projetil(global_position + direcao * 20.0, direcao, dano, "fogo", 560.0)
-			t_combate = 5.0
+		"golpe":
+			var alvo: Node2D = main.inimigo_mais_proximo(global_position, float(cfg["alcance"]))
+			if alvo == null:
+				main.hud.mensagem("Nenhum monstro perto.")
+				return
+			direcao = (alvo.global_position - global_position).normalized()
+			alvo.receber_dano(int(round(rolar_dano() * float(cfg["mult"]))), global_position)
+			main.efeito(alvo.global_position, alvo.raio + 18.0, Color(1, 0.85, 0.5), "golpe")
+			treinar(skill_da_arma())
+		"giro":
+			var acertos: int = main.dano_area(global_position, float(cfg["area"]), int(rolar_dano_medio() * float(cfg["mult"]) * Data.MULT_AREA), global_position, true)
+			main.efeito(global_position, float(cfg["area"]), Color(0.85, 0.9, 1.0), "giro")
+			main.tremer_camera(3.0)
+			if acertos > 0:
+				treinar(skill_da_arma(), acertos)
+		"sagrado", "fogo", "gelo":
+			_mirar(float(cfg["alcance"]))
+			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * randf_range(0.9, 1.1))), id, float(cfg["alcance"]))
+		"explosao", "tempestade":
+			_mirar(float(cfg["alcance"]))
+			var tipo := "fogo" if id == "explosao" else "gelo"
+			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * Data.MULT_AREA)), tipo, float(cfg["alcance"]), false, float(cfg["area"]))
+		"chuva":
+			var alvo: Node2D = main.inimigo_mais_proximo(global_position, float(cfg["alcance"]))
+			var ponto: Vector2 = alvo.global_position if alvo else global_position + direcao * 220.0
+			if alvo:
+				direcao = (ponto - global_position).normalized()
+			main.dano_area(ponto, float(cfg["area"]), int(round(dano_vocacao * Data.MULT_AREA)), ponto, false)
+			main.efeito(ponto, float(cfg["area"]), Color(1, 0.9, 0.55), "chuva")
+	if id in ["golpe", "giro", "sagrado", "fogo", "gelo", "explosao", "tempestade", "chuva"]:
+		t_combate = 5.0
 	mana -= float(cfg["mana"])
 	treinar("magia", float(cfg["mana"]))
 	cd_magia = float(cfg["recarga"])
@@ -481,15 +570,16 @@ func _sem_stamina() -> void:
 func receber_dano(quantidade: float, origem: Vector2) -> bool:
 	if invulneravel > 0.0 or estado == "morto":
 		return false
-	# cada ponto de defesa reduz o dano; 25 de defesa corta metade
-	var final := maxi(1, int(round(quantidade * 100.0 / (100.0 + defesa() * 4.0))))
+	# cada ponto de defesa reduz o dano; 50 de defesa corta metade
+	# defesa dos itens e redução que vem do nível (forte no guerreiro)
+	var final := maxi(1, int(round(quantidade * fator_dano())))
 	if equip.get("escudo", "") != "":
 		treinar("escudo")
 	vida -= final
 	flash = 0.15
 	if estado == "pescando":
 		estado = "normal"
-	invulneravel = 0.2
+	# sem invencibilidade depois de apanhar: puxar muitos monstros tem de doer mais
 	t_combate = 5.0
 	main.texto_flutuante(str(final), global_position + Vector2(0, -26), Color(1, 0.35, 0.3))
 	var empurrao := (global_position - origem).normalized() * 14.0

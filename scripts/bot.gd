@@ -61,8 +61,8 @@ func _physics_process(delta: float) -> void:
 	if p.vida < p.vida_max() * 0.4:
 		if p.mochila.has("pocao_vida"):
 			p.usar_item("pocao_vida")
-		elif "cura" in p.magias() or "cura_leve" in p.magias():
-			p.lancar_magia(p.magias().find("cura") if "cura" in p.magias() else p.magias().find("cura_leve"))
+		else:
+			p.lancar_magia(1)  # a 2ª magia de toda vocação é a cura
 	# 2. necessidades
 	if p.fome < 30.0 and t_decisao <= 0.0:
 		p.comer()
@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	# 4. escolher alvo
 	if alvo == null or not is_instance_valid(alvo) or alvo.is_queued_for_deletion() or alvo.global_position.distance_to(centro) > RAIO_AREA + 200.0:
 		alvo = _escolher_alvo()
-	var classe: String = p.classe_arma()
+	var classe: String = p.classe_ataque()
 	var mover := Vector2.ZERO
 	if alvo:
 		var ate: Vector2 = alvo.global_position - p.global_position
@@ -104,13 +104,15 @@ func _physics_process(delta: float) -> void:
 			elif dist < 170.0:
 				mover = -ate.normalized()
 			p.atacar()
-			if p.mana > p.mana_max() * 0.5 and p.magias()[0] in ["fogo", "sagrado"]:
+			if p.mana > p.mana_max() * 0.5:
 				p.lancar_magia(0)
 		else:
 			if dist > alvo.raio + 38.0:
 				mover = ate.normalized()
 			if dist < alvo.raio + 60.0:
 				p.atacar()
+				if p.mana > p.mana_max() * 0.6:
+					p.lancar_magia(0)
 	else:
 		# 5. loot e voltar ao centro
 		var saco := _loot_proximo()

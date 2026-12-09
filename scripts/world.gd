@@ -78,18 +78,17 @@ var pontos_fogueira: Array = [
 var vilas: Array = [
 	{"nome": "Vila Inicial", "centro": Vector2(3000, 8600),
 		"casas": [Vector2(2700, 8700), Vector2(3320, 8720), Vector2(2690, 8400)],
-		"npcs": [{"tipo": "mercador", "pos": Vector2(3150, 8560)}, {"tipo": "tarefas", "pos": Vector2(2850, 8560)}]},
+		"npcs": [{"tipo": "mercador", "pos": Vector2(3150, 8560)}]},
 	{"nome": "Vila do Bosque", "centro": Vector2(7800, 6450),
 		"casas": [Vector2(7520, 6550), Vector2(8080, 6560), Vector2(7550, 6250), Vector2(8090, 6240), Vector2(7800, 6720)],
-		"npcs": [{"tipo": "mercador", "pos": Vector2(7700, 6440)}, {"tipo": "tarefas", "pos": Vector2(7900, 6440)}]},
+		"npcs": [{"tipo": "mercador", "pos": Vector2(7700, 6440)}]},
 	{"nome": "Porto", "centro": Vector2(9200, 7800),
 		"casas": [Vector2(9000, 7950), Vector2(9330, 7980)],
 		"npcs": [{"tipo": "pescador", "pos": Vector2(9420, 7760)}, {"tipo": "mercador", "pos": Vector2(9050, 7760)},
 			{"tipo": "barqueiro", "pos": Vector2(9640, 7640)}]},
 	{"nome": "Acampamento da Ilha", "centro": Vector2(13850, 8250),
 		"casas": [Vector2(13540, 8300), Vector2(14160, 8300)],
-		"npcs": [{"tipo": "barqueiro", "pos": Vector2(13850, 8400)}, {"tipo": "mercador", "pos": Vector2(14020, 8080)},
-			{"tipo": "tarefas", "pos": Vector2(13680, 8080)}]},
+		"npcs": [{"tipo": "barqueiro", "pos": Vector2(13850, 8400)}, {"tipo": "mercador", "pos": Vector2(14020, 8080)}]},
 ]
 ## Onde o barco deixa o jogador.
 const CAIS_PORTO := Vector2(9560, 7700)

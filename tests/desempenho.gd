@@ -8,6 +8,7 @@ var main: Node
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
 	main = load("res://scenes/main.tscn").instantiate()
+	main.pedir_vocacao = false
 	root.add_child(main)
 	_rodar.call_deferred()
 

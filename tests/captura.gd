@@ -7,6 +7,7 @@ var main: Node
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
 	main = load("res://scenes/main.tscn").instantiate()
+	main.pedir_vocacao = false
 	root.add_child(main)
 	_rodar.call_deferred()
 
@@ -118,9 +119,38 @@ func _rodar() -> void:
 			break
 	await _foto("9_loja")
 	main.hud.fechar_painel_npc()
-	main.hud._abrir_painel("tarefas")
-	await _foto("9b_tarefas")
+	main.tasks = {"lobo": {"etapa": 1, "feitos": 31}, "esqueleto": {"etapa": 0, "feitos": 12}, "troll": {"etapa": 3, "feitos": 140}}
+	main.tasks_recentes = ["lobo", "esqueleto"]
+	main.hud.abrir_tasks()
+	await _foto("9b_tasks")
+	main.hud.abrir_vocacao()
+	await _foto("9c_vocacao")
+	main.hud.voc_escolhendo = "guerreiro"
+	main.hud._atualizar_painel_npc()
+	await _foto("9d_vocacao_modos")
+	main.hud.abrir_wiki()
+	await _foto("9e_wiki")
+	main.hud.wiki_pagina = "monstros"
+	main.hud.wiki_detalhe = "troll"
+	main.hud._atualizar_painel_npc()
+	await _foto("9f_wiki_monstro")
 	main.hud.fechar_painel_npc()
+	# guerreiro em área girando no meio dos monstros
+	p.trocar_vocacao("guerreiro", "area")
+	p.global_position = Vector2(13300, 4700)
+	main.camera_reset()
+	for i in 30:
+		p.vida = p.vida_max()
+		await physics_frame
+	p.mana = p.mana_max()
+	p.cd_magia = 0
+	p.estado = "normal"
+	p.lancar_magia(0)
+	for i in 4:
+		await physics_frame
+	await _foto("9g_giro_area")
+	p.trocar_vocacao("guerreiro", "single")
+	main.renascer()
 	# bosque com estrada
 	p.global_position = Vector2(7350, 6500)
 	main.camera_reset()

@@ -13,6 +13,64 @@ const NOME_SLOT := {
 }
 const DUAS_MAOS := ["arco", "cajado"]
 
+# ------------------------------------------------------------------ vocações
+## 4 vocações, cada uma com 2 modos: "single" (muito dano em um alvo) e "area" (dano menor em todos em volta,
+## para upar lurando). A vocação define vida/mana por nível, redução de dano, regeneração, dano e cura.
+const VOCACOES := {
+	"guerreiro": {"nome": "Guerreiro", "vida_nivel": 18.0, "mana_nivel": 4.0, "reducao_nivel": 0.006, "reducao_max": 0.5,
+		"regen_nivel": 0.06, "dano": 0.85, "cura": 1.0, "armas": ["espada", "machado", "clava", "punho"],
+		"resumo": "Tanque corpo a corpo. Aguenta muitos monstros, upa em lugares mais fortes com menos nível, mas causa menos dano."},
+	"arqueiro": {"nome": "Arqueiro", "vida_nivel": 12.0, "mana_nivel": 12.0, "reducao_nivel": 0.003, "reducao_max": 0.25,
+		"regen_nivel": 0.03, "dano": 1.15, "cura": 0.75, "armas": ["arco"],
+		"resumo": "Equilibrado: dano médio, cura média, ataca de longe."},
+	"curandeiro": {"nome": "Curandeiro", "vida_nivel": 8.0, "mana_nivel": 24.0, "reducao_nivel": 0.002, "reducao_max": 0.15,
+		"regen_nivel": 0.02, "dano": 0.85, "cura": 1.7, "armas": ["cajado"],
+		"resumo": "Corpo de papel, dano igual ao do guerreiro, a melhor cura do jogo (no futuro cura os colegas)."},
+	"mago": {"nome": "Mago", "vida_nivel": 6.0, "mana_nivel": 28.0, "reducao_nivel": 0.001, "reducao_max": 0.08,
+		"regen_nivel": 0.015, "dano": 1.45, "cura": 0.4, "armas": ["cajado"],
+		"resumo": "O maior dano do jogo. Ainda mais frágil que o curandeiro e com pouca cura."},
+}
+const ORDEM_VOCACOES := ["guerreiro", "arqueiro", "mago", "curandeiro"]
+const MODOS := {
+	"single": {"nome": "Single", "resumo": "Muito dano em um alvo só."},
+	"area": {"nome": "Área", "resumo": "Dano menor, mas em todos em volta. Para upar lurando vários monstros."},
+}
+## No modo área, o dano por monstro é esta fração do dano single.
+const MULT_AREA := 0.55
+
+## Magias: [magia 1, magia 2] por vocação e modo. A luz é de todos e tem botão próprio.
+const MAGIAS_VOCACAO := {
+	"guerreiro": {"single": ["golpe", "cura"], "area": ["giro", "cura"]},
+	"arqueiro": {"single": ["sagrado", "cura_media"], "area": ["chuva", "cura_media"]},
+	"mago": {"single": ["fogo", "cura_leve"], "area": ["explosao", "cura_leve"]},
+	"curandeiro": {"single": ["gelo", "cura_forte"], "area": ["tempestade", "cura_forte"]},
+}
+## mana, recarga (s); "area" = raio do golpe em área; "alcance" = até onde mira; "mult" sobre a fórmula base.
+const MAGIAS := {
+	"golpe": {"nome": "GOLPE", "titulo": "Golpe brutal", "mana": 14.0, "recarga": 1.5, "alcance": 95.0, "mult": 2.6,
+		"texto": "Um golpe pesado no monstro mais perto."},
+	"giro": {"nome": "GIRO", "titulo": "Giro de aço", "mana": 20.0, "recarga": 1.6, "area": 160.0, "mult": 2.6,
+		"texto": "Gira a arma e acerta todos em volta."},
+	"sagrado": {"nome": "SAGRADO", "titulo": "Flecha sagrada", "mana": 8.0, "recarga": 0.7, "alcance": 620.0, "mult": 1.0,
+		"texto": "Uma estrela sagrada em um alvo."},
+	"chuva": {"nome": "CHUVA", "titulo": "Chuva de flechas", "mana": 16.0, "recarga": 1.5, "alcance": 600.0, "area": 140.0, "mult": 1.0,
+		"texto": "Flechas caem em volta do alvo."},
+	"fogo": {"nome": "FOGO", "titulo": "Bola de fogo", "mana": 8.0, "recarga": 0.6, "alcance": 560.0, "mult": 1.0,
+		"texto": "O maior dano mágico em um alvo."},
+	"explosao": {"nome": "EXPLOSÃO", "titulo": "Explosão de fogo", "mana": 18.0, "recarga": 1.4, "alcance": 560.0, "area": 150.0, "mult": 1.0,
+		"texto": "Explode em volta do alvo e queima todos perto dele."},
+	"gelo": {"nome": "GELO", "titulo": "Lança de gelo", "mana": 8.0, "recarga": 0.6, "alcance": 560.0, "mult": 1.0,
+		"texto": "Uma lança de gelo em um alvo."},
+	"tempestade": {"nome": "TEMPESTADE", "titulo": "Tempestade de gelo", "mana": 18.0, "recarga": 1.4, "alcance": 560.0, "area": 150.0, "mult": 1.0,
+		"texto": "Gelo cai em volta do alvo."},
+	"cura": {"nome": "CURA", "titulo": "Cura", "mana": 16.0, "recarga": 1.2, "texto": "Recupera vida."},
+	"cura_media": {"nome": "CURA", "titulo": "Cura", "mana": 14.0, "recarga": 1.2, "texto": "Recupera vida."},
+	"cura_leve": {"nome": "CURA", "titulo": "Cura leve", "mana": 12.0, "recarga": 1.2, "texto": "Recupera pouca vida."},
+	"cura_forte": {"nome": "CURA", "titulo": "Cura forte", "mana": 18.0, "recarga": 1.0, "texto": "Recupera muita vida."},
+	"luz": {"nome": "LUZ", "titulo": "Luz", "mana": 20.0, "recarga": 1.0, "texto": "Clareia o escuro por 90 segundos."},
+}
+
+
 # Skills (estilo Tibia/Albion): sobem usando a arma, e cada nível acima de 10 dá +3% de dano dela.
 const SKILLS := ["espada", "machado", "clava", "distancia", "magia", "escudo", "pesca"]
 const NOME_SKILL := {"espada": "Espada", "machado": "Machado", "clava": "Clava", "distancia": "Distância",
@@ -516,22 +574,31 @@ func preco_compra(id: String) -> int:
 	return maxi(2, int(round(preco(id) * PRECO_COMPRA)))
 
 
-## Tarefas: mate N monstros de um tipo e ganhe XP e moedas na hora (até 3 ativas).
-const TAREFAS := [
-	["lobo", 30], ["esqueleto", 30], ["javali", 30], ["espectro", 25], ["troll", 25],
-	["bandido", 25], ["bandido_arqueiro", 20], ["urso", 20], ["homem_peixe", 20], ["ent", 10],
-	["lobo_sombrio", 30], ["cavaleiro_negro", 20], ["necromante", 20], ["aranha", 20],
-	["minotauro", 15], ["bruxa", 15], ["ceifador", 15], ["gargula", 15], ["golem", 10],
-	["lagarto_guerreiro", 50], ["serpente", 40], ["draconato", 30], ["brutamontes", 25],
-	["xama_lagarto", 20], ["vigia_arcano", 20], ["dragao_jovem", 15], ["lich", 10],
-]
+## Tarefas automáticas: todo monstro tem uma tarefa sem precisar pegar com NPC.
+## Etapas: 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000 e depois 20 mil, 50 mil, 100 mil... para sempre.
+## Ao completar uma etapa: XP = (abates da etapa) x (XP do monstro) x PERCENTUAL_TASK.
+const ETAPAS_TASK := [25, 50, 100, 250, 500, 1000, 2000, 5000, 10000]
+const PERCENTUAL_TASK := 0.20
+
+
+func etapa_task(indice: int) -> int:
+	if indice < ETAPAS_TASK.size():
+		return ETAPAS_TASK[indice]
+	# depois de 10 mil: 20 mil, 50 mil, 100 mil, 200 mil, 500 mil...
+	var extra := indice - ETAPAS_TASK.size()
+	var base := 10000 * int(pow(10, extra / 3))
+	match extra % 3:
+		0:
+			return base * 2
+		1:
+			return base * 5
+	return base * 10
+
+
+func premio_task(tipo: String, indice: int) -> int:
+	return int(round(etapa_task(indice) * int(INIMIGOS[tipo]["xp"]) * PERCENTUAL_TASK))
+
 
 ## Barco para a Ilha Esquecida.
 const PRECO_BARCO_IDA := 1000
 const PRECO_BARCO_VOLTA := 100
-const MAX_TAREFAS := 3
-
-
-func recompensa_tarefa(tipo: String, quantidade: int) -> Dictionary:
-	var xp_monstro: int = INIMIGOS[tipo]["xp"]
-	return {"xp": int(round(quantidade * xp_monstro * 0.8)), "moedas": int(round(quantidade * xp_monstro * 0.06)) + 10}

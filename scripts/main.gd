@@ -14,6 +14,7 @@ const Building = preload("res://scripts/building.gd")
 const Npc = preload("res://scripts/npc.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Visual = preload("res://scripts/visual.gd")
+const Efeito = preload("res://scripts/efeito.gd")
 
 const SEMENTE_MUNDO := 1910
 const ARQUIVO_SAVE := "user://save.json"
@@ -58,8 +59,14 @@ var t_explorar := 0.0
 var npcs: Array = []
 var construcoes: Array = []      # casas e cercas (das vilas e do jogador)
 var construidas: Array = []      # o que o jogador construiu: {tipo, x, y, ang}
-var tarefas: Array = []          # ativas: {tipo, alvo, feitos}
-var tarefas_concluidas := 0
+## Tasks automáticas: tipo de monstro -> {etapa, feitos}. Todo monstro morto conta na task dele.
+var tasks := {}
+var tasks_concluidas := 0
+var tasks_recentes: Array = []   # últimos tipos caçados (para o HUD)
+## Conta premium: libera "vender tudo" direto da mochila (ainda sem pagamento, liga em Configurações).
+var premium := false
+var vocacao_escolhida := false   # false = abre a escolha de vocação ao começar
+var pedir_vocacao := true        # os testes desligam para não pausar o jogo
 var t_rebrotar := 0.0
 var bot: Node
 var t_autosave := 60.0
@@ -143,8 +150,10 @@ func _ready() -> void:
 	camera_reset()
 	_explorar(true)
 	hud.mensagem("Bem-vindo ao Norte. Encontre fogueiras e sobreviva.", Color(1, 0.8, 0.5))
-	hud.mensagem("Na vila: Mercador compra seu loot; Mestre de tarefas dá missões.", Color(0.8, 0.9, 0.6))
+	hud.mensagem("Na vila: o Mercador compra seu loot. Toda caça conta como task, sem precisar pegar.", Color(0.8, 0.9, 0.6))
 	hud.mensagem("O Guardião das Cinzas guarda a passagem para as Terras Sombrias.", Color(0.9, 0.6, 0.5))
+	if not vocacao_escolhida and pedir_vocacao:
+		hud.abrir_vocacao.call_deferred()
 
 
 ## No celular o app pode ser fechado a qualquer hora: salva ao ir para segundo plano.
@@ -899,43 +908,38 @@ func viajar(para_ilha: bool) -> String:
 	return ""
 
 
-# ---------- tarefas ----------
+# ---------- tasks automáticas ----------
 
-func aceitar_tarefa(tipo: String, alvo: int) -> String:
-	if tarefas.size() >= Data.MAX_TAREFAS:
-		return "Você já tem %d tarefas." % Data.MAX_TAREFAS
-	for t in tarefas:
-		if t["tipo"] == tipo:
-			return "Você já está nessa tarefa."
-	tarefas.append({"tipo": tipo, "alvo": alvo, "feitos": 0})
-	return ""
+func task_de(tipo: String) -> Dictionary:
+	if not tasks.has(tipo):
+		tasks[tipo] = {"etapa": 0, "feitos": 0}
+	return tasks[tipo]
 
 
-func cancelar_tarefa(tipo: String) -> void:
-	for t in tarefas:
-		if t["tipo"] == tipo:
-			tarefas.erase(t)
-			return
-
-
-func _contar_tarefa(tipo: String) -> void:
-	for t in tarefas.duplicate():
-		if t["tipo"] != tipo:
-			continue
-		t["feitos"] = int(t["feitos"]) + 1
-		if int(t["feitos"]) >= int(t["alvo"]):
-			var premio := Data.recompensa_tarefa(tipo, int(t["alvo"]))
-			tarefas.erase(t)
-			tarefas_concluidas += 1
-			player.adicionar_item("moedas", premio["moedas"])
-			hud.mensagem("Tarefa concluída: %s! +%d XP, +%d moedas." % [Data.INIMIGOS[tipo]["nome"], premio["xp"], premio["moedas"]], Color(0.5, 1, 0.6))
-			player.ganhar_xp(premio["xp"])
+func _contar_task(tipo: String) -> void:
+	if not Data.INIMIGOS.has(tipo) or tipo == "guardiao":
+		return
+	var t := task_de(tipo)
+	t["feitos"] = int(t["feitos"]) + 1
+	tasks_recentes.erase(tipo)
+	tasks_recentes.push_front(tipo)
+	if tasks_recentes.size() > 3:
+		tasks_recentes.pop_back()
+	var alvo := Data.etapa_task(int(t["etapa"]))
+	if int(t["feitos"]) >= alvo:
+		var premio := Data.premio_task(tipo, int(t["etapa"]))
+		t["etapa"] = int(t["etapa"]) + 1
+		t["feitos"] = 0
+		tasks_concluidas += 1
+		hud.mensagem("Task concluída: %d %s! +%d XP. Próxima: %d." % [alvo, Data.INIMIGOS[tipo]["nome"], premio, Data.etapa_task(int(t["etapa"]))], Color(0.5, 1, 0.6))
+		player.ganhar_xp(premio)
 
 
 # ---------- eventos ----------
 
-func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0, hostil: bool = false) -> void:
+func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0, hostil: bool = false, area := 0.0) -> void:
 	var p := Projectile.new()
+	p.area = area
 	p.main = self
 	p.tipo = tipo
 	p.alcance = alcance
@@ -954,6 +958,31 @@ func texto_flutuante(texto: String, pos: Vector2, cor: Color) -> void:
 	t.iniciar(texto, cor)
 
 
+## Dano em todos os monstros dentro do raio. Retorna quantos foram atingidos.
+func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar := true) -> int:
+	var acertos := 0
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if e.vida <= 0.0:
+			continue
+		if centro.distance_to(e.global_position) - float(e.raio) <= raio:
+			var d := dano
+			if variar:
+				d = int(round(dano * randf_range(0.85, 1.15)))
+			e.receber_dano(maxi(1, d), origem, 0.25)
+			acertos += 1
+	return acertos
+
+
+func efeito(pos: Vector2, raio: float, cor: Color, tipo: String) -> void:
+	var f := Efeito.new()
+	f.position = pos
+	f.raio = raio
+	f.cor = cor
+	f.tipo = tipo
+	f.z_index = 5
+	entidades.add_child(f)
+
+
 func tremer_camera(forca: float) -> void:
 	tremor = maxf(tremor, forca)
 
@@ -961,7 +990,7 @@ func tremer_camera(forca: float) -> void:
 func inimigo_morreu(e: Node2D) -> void:
 	var def: Dictionary = e.def
 	player.ganhar_xp(int(def["xp"]))
-	_contar_tarefa(e.tipo)
+	_contar_task(e.tipo)
 	texto_flutuante("+%d XP" % int(def["xp"]), e.global_position + Vector2(0, -40), Color(0.6, 1, 0.6))
 	var itens := {}
 	for linha in def["loot"]:
@@ -1051,8 +1080,12 @@ func salvar() -> void:
 		"tempo_jogo": tempo_jogo,
 		"skills": player.skills,
 		"construidas": construidas,
-		"tarefas": tarefas,
-		"tarefas_concluidas": tarefas_concluidas,
+		"tasks": tasks,
+		"tasks_concluidas": tasks_concluidas,
+		"premium": premium,
+		"vocacao": player.vocacao,
+		"kits": player.kits_recebidos,
+		"modo": player.modo,
 		"tentativas": player.tentativas,
 		"camera_inclinada": camera_inclinada,
 		"graficos_rapidos": graficos_rapidos,
@@ -1115,13 +1148,22 @@ func _carregar() -> void:
 		for c in lista_c:
 			if typeof(c) == TYPE_DICTIONARY and String(c.get("tipo", "")) in ["casa", "cerca", "fogueira"]:
 				construidas.append(c)
-	tarefas = []
-	var lista_t = dados.get("tarefas", [])
-	if typeof(lista_t) == TYPE_ARRAY:
-		for t in lista_t:
-			if typeof(t) == TYPE_DICTIONARY and Data.INIMIGOS.has(String(t.get("tipo", ""))):
-				tarefas.append({"tipo": String(t["tipo"]), "alvo": int(t.get("alvo", 10)), "feitos": int(t.get("feitos", 0))})
-	tarefas_concluidas = int(dados.get("tarefas_concluidas", 0))
+	tasks = {}
+	var lista_t = dados.get("tasks", {})
+	if lista_t is Dictionary:
+		for tipo in lista_t.keys():
+			if Data.INIMIGOS.has(tipo) and lista_t[tipo] is Dictionary:
+				tasks[tipo] = {"etapa": int(lista_t[tipo].get("etapa", 0)), "feitos": int(lista_t[tipo].get("feitos", 0))}
+	tasks_concluidas = int(dados.get("tasks_concluidas", dados.get("tarefas_concluidas", 0)))
+	premium = bool(dados.get("premium", false))
+	var voc_salva := String(dados.get("vocacao", ""))
+	if Data.VOCACOES.has(voc_salva):
+		player.vocacao = voc_salva
+		player.modo = "area" if String(dados.get("modo", "single")) == "area" else "single"
+		vocacao_escolhida = true
+	var kits = dados.get("kits", [])
+	if kits is Array:
+		player.kits_recebidos = kits.duplicate()
 	chefes_mortos = {}
 	var mortos = dados.get("chefes_mortos", {})
 	if typeof(mortos) == TYPE_DICTIONARY:

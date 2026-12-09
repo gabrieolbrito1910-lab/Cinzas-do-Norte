@@ -3,7 +3,8 @@ extends Node2D
 
 const Visual = preload("res://scripts/visual.gd")
 
-const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0, "sombra": 300.0, "sagrado": 640.0}
+const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0, "sombra": 300.0, "sagrado": 640.0, "gelo": 500.0}
+const CORES_AREA := {"fogo": Color(1, 0.55, 0.2), "gelo": Color(0.6, 0.85, 1.0), "flecha": Color(1, 0.9, 0.6), "orbe": Color(0.55, 0.75, 1.0)}
 
 var main: Node
 var tipo := "fogo"
@@ -14,6 +15,7 @@ var percorrido := 0.0
 var rastro: Array = []
 var tempo := 0.0
 var hostil := false  # true = feitiço de inimigo, acerta o jogador
+var area := 0.0      # > 0: explode e acerta todos os monstros nesse raio
 
 
 func _physics_process(delta: float) -> void:
@@ -40,18 +42,35 @@ func _physics_process(delta: float) -> void:
 		return
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		if global_position.distance_to(e.global_position) <= e.raio + 8.0:
-			e.receber_dano(dano, global_position - direcao * 30.0)
+			if area > 0.0:
+				_explodir()
+			else:
+				e.receber_dano(dano, global_position - direcao * 30.0)
 			if tipo == "flecha":
 				main.player.treinar("distancia")
 			queue_free()
 			return
 	if percorrido >= alcance:
+		if area > 0.0 and tipo != "flecha" and tipo != "orbe":
+			_explodir()
 		queue_free()
 	queue_redraw()
 
 
+func _explodir() -> void:
+	main.dano_area(global_position, area, dano, global_position)
+	main.efeito(global_position, area, CORES_AREA.get(tipo, Color.WHITE), "explosao")
+
+
 func _draw() -> void:
 	match tipo:
+		"gelo":
+			for i in rastro.size():
+				var p: Vector2 = rastro[i] - global_position
+				draw_circle(p, 6.0 - i * 0.8, Color(0.6, 0.9, 1.0, 0.45 - i * 0.07))
+			var cristal := PackedVector2Array([direcao * 10.0, direcao.orthogonal() * 5.0, -direcao * 6.0, -direcao.orthogonal() * 5.0])
+			draw_colored_polygon(cristal, Color(0.75, 0.95, 1.0))
+			draw_circle(Vector2.ZERO, 2.0, Color.WHITE)
 		"flecha":
 			Visual.flecha(self, -direcao * 14.0, direcao, 1.0)
 		"sagrado":

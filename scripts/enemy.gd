@@ -214,12 +214,12 @@ func _executar_ataque(jogador: Node2D) -> void:
 	cd = float(def["recarga"]) * (0.75 if furioso else 1.0)
 
 
-func receber_dano(qtd: int, origem: Vector2) -> void:
+func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
 	if vida <= 0.0:
 		return
 	vida -= qtd
 	flash = 0.12
-	empurrao = (global_position - origem).normalized() * (40.0 if eh_chefe else 230.0)
+	empurrao = (global_position - origem).normalized() * (40.0 if eh_chefe else 230.0) * forca_empurrao
 	main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 12), Color(1, 0.95, 0.8))
 	if estado == "parado" or estado == "voltar":
 		estado = "perseguir"
