@@ -56,7 +56,8 @@ const AUTO_MANA_INTERVALO := 1.0
 ## Materiais e objetos de valor sempre são vendidos; comida, poções, ferramentas e madeira nunca.
 const REGRAS_VENDA := ["tudo", "repetidos", "guardar"]
 const NOME_REGRA_VENDA := {"tudo": "Vende todos", "repetidos": "Só repetidos", "guardar": "Não vende"}
-const VENDA_PADRAO := ["tudo", "tudo", "tudo", "repetidos", "guardar"]
+## Padrão (pedido do dono): todas as cores vendem só os repetidos.
+const VENDA_PADRAO := ["repetidos", "repetidos", "repetidos", "repetidos", "repetidos"]
 
 ## Magias: [magia 1, magia 2] por vocação e modo. A luz é de todos e tem botão próprio.
 const MAGIAS_VOCACAO := {

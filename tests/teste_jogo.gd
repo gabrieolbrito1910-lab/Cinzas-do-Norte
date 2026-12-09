@@ -443,9 +443,9 @@ func _rodar() -> void:
 	checar(main.objeto_proximo()[0] == "npc", "perto do mercador o botão vira FALAR")
 	main.interagir()
 	checar(main.hud.painel_npc.visible and paused, "mercador abre a loja")
-	p.mochila = {"osso": 10, "armadura_ferro": 1, "carne": 2}
+	p.mochila = {"osso": 10, "armadura_ferro": 2, "carne": 2}
 	var ganho: int = main.vender_loot()
-	checar(ganho == 10 * D2.preco("osso") + D2.preco("armadura_ferro") and p.mochila.has("carne") and not p.mochila.has("osso"), "vender todo o loot (+%d) mantém a comida" % ganho)
+	checar(ganho == 10 * D2.preco("osso") + D2.preco("armadura_ferro") and p.mochila.has("carne") and not p.mochila.has("osso") and int(p.mochila["armadura_ferro"]) == 1, "vender todo o loot (+%d) mantém a comida e 1 de cada item" % ganho)
 	var moedas_antes: int = p.mochila["moedas"]
 	checar(main.comprar("pocao_vida") == "" and p.mochila.has("pocao_vida") and p.mochila["moedas"] < moedas_antes, "comprar poção")
 	main.hud.fechar_painel_npc()
@@ -795,14 +795,16 @@ func _rodar() -> void:
 	p.mochila = {"espada_draconica": 2, "elmo_draconico": 1, "espada_ferro": 2, "elmo_escamas": 1, "osso": 5, "pocao_vida": 2}
 	var venda: Dictionary = main.itens_para_vender()
 	checar(int(venda.get("espada_draconica", 0)) == 2, "roxo repetido: vende as 2 da mochila (uma está vestida)")
-	checar(not venda.has("elmo_draconico"), "roxo único não é vendido")
-	checar(int(venda.get("espada_ferro", 0)) == 2 and venda.has("elmo_escamas") and venda.has("osso"), "branco, azul e materiais vendem")
+	checar(not venda.has("elmo_draconico") and not venda.has("elmo_escamas"), "padrão: item único de qualquer cor fica")
+	checar(int(venda.get("espada_ferro", 0)) == 1 and venda.has("osso"), "branco repetido vende 1 e fica 1; materiais vendem")
 	checar(not venda.has("pocao_vida"), "poções ficam")
-	main.trocar_regra_venda(2)  # azul: tudo -> repetidos
-	checar(main.venda_regras[2] == "repetidos" and not main.itens_para_vender().has("elmo_escamas"), "azul só repetidos guarda o único")
+	main.trocar_regra_venda(2)  # azul: repetidos -> guardar
+	main.trocar_regra_venda(2)  # azul: guardar -> tudo
+	checar(main.venda_regras[2] == "tudo" and main.itens_para_vender().has("elmo_escamas"), "azul 'vende todos' vende o único")
 	main.trocar_regra_venda(3)  # roxo: repetidos -> guardar
 	checar(not main.itens_para_vender().has("espada_draconica"), "roxo 'não vende' guarda tudo")
-	main.venda_regras = D.VENDA_PADRAO.duplicate()
+	main.regra_venda_todas("repetidos")
+	checar(main.venda_regras == D.VENDA_PADRAO, "botão 'todas: só repetidos'")
 	# bênção
 	p.t_combate = 0.0
 	p.bencao = false
@@ -810,7 +812,9 @@ func _rodar() -> void:
 	p.mochila = {"moedas": preco_b - 1}
 	checar(main.comprar_bencao() != "" and not p.bencao, "sem moedas não compra bênção")
 	p.mochila = {"moedas": preco_b + 10, "espada_draconica": 1}
-	checar(main.comprar_bencao() == "" and p.bencao and int(p.mochila["moedas"]) == 10, "compra bênção por %d moedas" % preco_b)
+	p.t_combate = 3.0
+	checar(main.comprar_bencao() == "" and p.bencao and int(p.mochila["moedas"]) == 10, "compra bênção em combate por %d moedas" % preco_b)
+	p.t_combate = 0.0
 	main.salvar()
 	main._carregar()
 	checar(p.bencao, "bênção continua depois de carregar")

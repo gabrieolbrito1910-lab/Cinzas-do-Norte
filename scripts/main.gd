@@ -917,6 +917,13 @@ func vender_loot() -> int:
 	return total
 
 
+## Põe a mesma regra em todas as cores.
+func regra_venda_todas(regra: String) -> void:
+	for i in venda_regras.size():
+		venda_regras[i] = regra
+	salvar()
+
+
 ## Troca a regra de venda de uma raridade: vende todos → só repetidos → não vende.
 func trocar_regra_venda(raridade: int) -> void:
 	var atual: String = venda_regras[raridade]
@@ -931,8 +938,6 @@ func trocar_regra_venda(raridade: int) -> void:
 func comprar_bencao() -> String:
 	if player.bencao:
 		return "Você já está abençoado."
-	if player.t_combate > 0.0:
-		return "Saia do combate para receber a bênção."
 	var preco := Data.preco_bencao(player.nivel)
 	if int(player.mochila.get("moedas", 0)) < preco:
 		return "A bênção custa %d moedas." % preco
@@ -1188,6 +1193,7 @@ func salvar() -> void:
 		"bencao": player.bencao,
 		"auto_mana": player.auto_mana,
 		"venda_regras": venda_regras,
+		"venda_v2": true,
 		"vocacao": player.vocacao,
 		"kits": player.kits_recebidos,
 		"modo": player.modo,
@@ -1270,7 +1276,7 @@ func _carregar() -> void:
 	player.bencao = bool(dados.get("bencao", false))
 	player.auto_mana = bool(dados.get("auto_mana", true))
 	venda_regras = Data.VENDA_PADRAO.duplicate()
-	var regras = dados.get("venda_regras", [])
+	var regras = dados.get("venda_regras", []) if dados.has("venda_v2") else []
 	if regras is Array:
 		for i in mini(regras.size(), venda_regras.size()):
 			if String(regras[i]) in Data.REGRAS_VENDA:

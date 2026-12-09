@@ -771,6 +771,8 @@ func _linha(id_icone: String, texto: String, acao: String, ao_tocar: Callable, h
 ## Uma linha por cor (branco a roxo) com a regra do "vender tudo"; tocar troca a regra.
 func _linhas_regras_venda() -> void:
 	_secao("VENDER TUDO: O QUE VENDE")
+	_linha("", "Todas as cores: só repetidos", "Aplicar  ›", func():
+		main.regra_venda_todas("repetidos"))
 	for r in 4:
 		var rar: int = r
 		var cor: Dictionary = Data.RARIDADES[r]
