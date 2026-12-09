@@ -14,6 +14,10 @@ func checar(condicao: bool, texto: String) -> void:
 		falhas += 1
 
 
+func Data_nivel(xp: int) -> int:
+	return root.get_node("Data").nivel_para_xp(xp)
+
+
 func reviver(p) -> void:
 	if p.estado == "morto":
 		main.hud.morte_ativa = false
@@ -109,14 +113,30 @@ func _rodar() -> void:
 	checar(main.fogueiras[1].acesa, "fogueira acesa ao descansar")
 	checar(FileAccess.file_exists("user://save.json"), "jogo salvo")
 
+	# sede cresce com o nível
+	var sede_n1: float = p.sede_max()
+	p.nivel = 30
+	checar(p.sede_max() > sede_n1 and p.gasto_sede() < p.SEDE_POR_SEG, "sede aguenta mais no nível alto")
+	p.nivel = Data_nivel(p.xp)
+	# skill de escudo treina ao apanhar com escudo
+	p.adicionar_item("escudo_madeira", 1)
+	p.usar_item("escudo_madeira")
+	var t_escudo: float = float(p.tentativas["escudo"])
+	p.invulneravel = 0
+	p.receber_dano(1, p.global_position + Vector2(10, 0))
+	checar(float(p.tentativas["escudo"]) > t_escudo or p.skills["escudo"] > 10, "skill de escudo treina ao levar dano")
+	p.skills["espada"] = 15
+	p.tentativas["espada"] = 0
 	# morte
 	p.adicionar_item("carne", 3)
 	p.xp = 1000
 	p.nivel = root.get_node("Data").nivel_para_xp(1000)
+	p.invulneravel = 0
 	p.receber_dano(99999, p.global_position)
 	checar(p.estado == "morto", "jogador morre")
 	checar(p.xp == 900, "perdeu 10%% da XP (%d)" % p.xp)
 	checar(p.mochila.is_empty(), "perdeu a mochila")
+	checar(p.skills["espada"] == 14, "skill cai ao morrer (%d)" % p.skills["espada"])
 	main.hud.morte_ativa = false
 	main.renascer()
 	checar(p.estado == "normal" and p.global_position.distance_to(p.ponto_renascer) < 5, "renasce na fogueira")

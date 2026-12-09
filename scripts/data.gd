@@ -14,8 +14,11 @@ const NOME_SLOT := {
 const DUAS_MAOS := ["arco", "cajado"]
 
 # Skills (estilo Tibia/Albion): sobem usando a arma, e cada nível acima de 10 dá +3% de dano dela.
-const SKILLS := ["espada", "machado", "clava", "distancia", "magia"]
-const NOME_SKILL := {"espada": "Espada", "machado": "Machado", "clava": "Clava", "distancia": "Distância", "magia": "Magia"}
+const SKILLS := ["espada", "machado", "clava", "distancia", "magia", "escudo", "pesca"]
+const NOME_SKILL := {"espada": "Espada", "machado": "Machado", "clava": "Clava", "distancia": "Distância",
+	"magia": "Magia", "escudo": "Escudo", "pesca": "Pesca"}
+## Ao morrer, cada skill perde metade do que é preciso para o nível atual (pode cair de nível).
+const PERDA_SKILL_MORTE := 0.5
 const SKILL_DA_CLASSE := {"espada": "espada", "machado": "machado", "clava": "clava", "arco": "distancia", "cajado": "magia"}
 const SKILL_INICIAL := 10
 

@@ -139,6 +139,15 @@ func vida_max() -> float:
 	return 100.0 + 15.0 * (nivel - 1) + _soma("vida_max")
 
 
+## A sede aguenta mais com o nível: +4 por nível e gasta um pouco mais devagar.
+func sede_max() -> float:
+	return 100.0 + 4.0 * (nivel - 1)
+
+
+func gasto_sede() -> float:
+	return SEDE_POR_SEG * (1.0 - minf(0.4, (nivel - 1) * 0.01))
+
+
 func mana_max() -> float:
 	return 40.0 + 6.0 * (nivel - 1) + _soma("mana")
 
@@ -152,7 +161,26 @@ func dano_arma() -> int:
 
 
 func defesa() -> int:
-	return int(_soma("defesa"))
+	var total := _soma("defesa")
+	# a skill de escudo aumenta a defesa do escudo
+	if equip.get("escudo", "") != "":
+		total += float(Data.ITENS[equip["escudo"]].get("defesa", 0)) * (bonus_da_skill("escudo") - 1.0) * 3.0
+	return int(total)
+
+
+## Perda de skills ao morrer (estilo Tibia antigo). Retorna quantos níveis caíram ao todo.
+func perder_skills() -> int:
+	var caidos := 0
+	for sk in Data.SKILLS:
+		var nivel_sk: int = skills[sk]
+		var t := float(tentativas[sk]) - Data.PERDA_SKILL_MORTE * Data.tentativas_skill(sk, nivel_sk)
+		while t < 0.0 and nivel_sk > Data.SKILL_INICIAL:
+			nivel_sk -= 1
+			caidos += 1
+			t += Data.tentativas_skill(sk, nivel_sk)
+		skills[sk] = nivel_sk
+		tentativas[sk] = maxf(0.0, t)
+	return caidos
 
 
 func poder_magico() -> int:
@@ -230,9 +258,9 @@ func _physics_process(delta: float) -> void:
 func _sobrevivencia(delta: float) -> void:
 	fome = maxf(0.0, fome - FOME_POR_SEG * delta)
 	if em_agua:
-		sede = minf(100.0, sede + 25.0 * delta)
+		sede = minf(sede_max(), sede + 25.0 * delta)
 	else:
-		sede = maxf(0.0, sede - SEDE_POR_SEG * delta)
+		sede = maxf(0.0, sede - gasto_sede() * delta)
 	if fome <= 0.0 or sede <= 0.0:
 		vida -= 2.0 * delta
 		if t_aviso <= 0.0:
@@ -427,6 +455,8 @@ func receber_dano(quantidade: float, origem: Vector2) -> bool:
 		return false
 	# cada ponto de defesa reduz o dano; 25 de defesa corta metade
 	var final := maxi(1, int(round(quantidade * 100.0 / (100.0 + defesa() * 4.0))))
+	if equip.get("escudo", "") != "":
+		treinar("escudo")
 	vida -= final
 	flash = 0.15
 	invulneravel = 0.2
@@ -509,7 +539,7 @@ func usar_item(id: String) -> void:
 	match String(item["tipo"]):
 		"comida":
 			fome = minf(100.0, fome + float(item["fome"]))
-			sede = minf(100.0, sede + float(item["sede"]))
+			sede = minf(sede_max(), sede + float(item["sede"]))
 			remover_item(id)
 			main.hud.mensagem("Você comeu: %s." % item["nome"])
 		"pocao":

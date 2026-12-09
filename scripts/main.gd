@@ -503,7 +503,7 @@ func interagir() -> void:
 				player.adicionar_item("frutas", qtd)
 				hud.mensagem("Você colheu %d frutas." % qtd, Color(0.9, 0.5, 0.7))
 		"agua":
-			player.sede = 100.0
+			player.sede = player.sede_max()
 			hud.mensagem("Você bebeu água.", Color(0.5, 0.8, 1))
 
 
@@ -596,6 +596,8 @@ func jogador_morreu() -> void:
 		linhas.append("Todos os %d itens da mochila foram perdidos." % qtd_mochila)
 	if not perdidos.is_empty():
 		linhas.append("Equipamento perdido: " + ", ".join(perdidos))
+	var skills_caidas: int = player.perder_skills()
+	linhas.append("Suas skills caíram%s." % ("" if skills_caidas == 0 else " (%d nível%s perdido%s)" % [skills_caidas, "" if skills_caidas == 1 else "s", "" if skills_caidas == 1 else "s"]))
 	hud.mostrar_morte("\n".join(linhas))
 	salvar()
 
@@ -606,7 +608,7 @@ func renascer() -> void:
 	player.mana = player.mana_max()
 	player.stamina = player.stamina_max()
 	player.fome = maxf(player.fome, 60.0)
-	player.sede = maxf(player.sede, 60.0)
+	player.sede = maxf(player.sede, player.sede_max() * 0.6)
 	player.estado = "normal"
 	player.collision_mask = 1 | 4
 	player.t_combate = 0.0

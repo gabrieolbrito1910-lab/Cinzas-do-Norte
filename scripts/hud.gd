@@ -390,26 +390,28 @@ func _criar_mochila() -> void:
 	grade_slots.add_theme_constant_override("v_separation", 6)
 	esquerda.add_child(grade_slots)
 	rotulo_equip = Label.new()
-	rotulo_equip.add_theme_font_size_override("font_size", 17)
+	rotulo_equip.add_theme_font_size_override("font_size", 15)
 	esquerda.add_child(rotulo_equip)
 	rotulo_skills = Label.new()
-	rotulo_skills.add_theme_font_size_override("font_size", 16)
+	rotulo_skills.add_theme_font_size_override("font_size", 14)
 	rotulo_skills.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
 	esquerda.add_child(rotulo_skills)
+	var linha_botoes := HBoxContainer.new()
+	esquerda.add_child(linha_botoes)
 	botao_camera = Button.new()
-	botao_camera.custom_minimum_size = Vector2(0, 52)
-	botao_camera.add_theme_font_size_override("font_size", 18)
+	botao_camera.custom_minimum_size = Vector2(0, 46)
+	botao_camera.add_theme_font_size_override("font_size", 14)
 	botao_camera.pressed.connect(func():
 		main.alternar_camera()
 		_texto_botao_camera())
-	esquerda.add_child(botao_camera)
+	linha_botoes.add_child(botao_camera)
 	botao_graficos = Button.new()
-	botao_graficos.custom_minimum_size = Vector2(0, 52)
-	botao_graficos.add_theme_font_size_override("font_size", 18)
+	botao_graficos.custom_minimum_size = Vector2(0, 46)
+	botao_graficos.add_theme_font_size_override("font_size", 14)
 	botao_graficos.pressed.connect(func():
 		main.alternar_graficos()
 		_texto_botao_camera())
-	esquerda.add_child(botao_graficos)
+	linha_botoes.add_child(botao_graficos)
 	var dica := Label.new()
 	dica.text = "Toque num slot para guardar."
 	dica.add_theme_font_size_override("font_size", 14)
@@ -469,22 +471,32 @@ func _atualizar_mochila() -> void:
 		p.vida_max(), p.mana_max(), p.rolar_dano_medio(), p.defesa(), p.poder_magico(),
 		int(round(p.bonus_velocidade() * 100)), p._soma("regen"), p._soma("regen_mana")]
 	var linhas_skill: Array = ["SKILLS"]
-	for sk in Data.SKILLS:
+	var linha := ""
+	for i in Data.SKILLS.size():
+		var sk: String = Data.SKILLS[i]
 		var nivel_sk: int = p.skills[sk]
 		var pct := int(100.0 * float(p.tentativas[sk]) / Data.tentativas_skill(sk, nivel_sk))
-		linhas_skill.append("%s %d  (%d%%)" % [Data.NOME_SKILL[sk], nivel_sk, pct])
+		var texto := "%s %d (%d%%)" % [Data.NOME_SKILL[sk], nivel_sk, pct]
+		if i % 2 == 0:
+			linha = texto
+		else:
+			linhas_skill.append(linha.rpad(22) + texto)
+			linha = ""
+	if linha != "":
+		linhas_skill.append(linha)
 	rotulo_skills.text = "\n".join(linhas_skill)
-	# slots: elmo em cima, capa / armadura / arma no meio, escudo / calça / botas embaixo
+	# slots como no Tibia: elmo, armadura, calça e botas na coluna do meio;
+	# arma à esquerda e escudo à direita da armadura; capa no canto de cima
 	for filho in grade_slots.get_children():
 		filho.queue_free()
-	for slot in ["capa", "elmo", "escudo", "arma", "armadura", "calca", "", "botas", ""]:
+	for slot in ["capa", "elmo", "", "arma", "armadura", "escudo", "", "calca", "", "", "botas", ""]:
 		if slot == "":
 			var vazio := Control.new()
-			vazio.custom_minimum_size = Vector2(84, 84)
+			vazio.custom_minimum_size = Vector2(66, 66)
 			grade_slots.add_child(vazio)
 			continue
 		var botao := Button.new()
-		botao.custom_minimum_size = Vector2(84, 84)
+		botao.custom_minimum_size = Vector2(66, 66)
 		botao.flat = true
 		var icone := IconItem.new()
 		icone.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -585,7 +597,7 @@ func _draw() -> void:
 	_barra(Vector2(20, 48), 320, p.mana, p.mana_max(), Color(0.25, 0.4, 0.9), "MANA")
 	_barra(Vector2(20, 76), 320, p.stamina, p.stamina_max(), Color(0.55, 0.75, 0.25), "FÔLEGO")
 	_barra(Vector2(20, 112), 154, p.fome, 100, Color(0.85, 0.5, 0.2) if p.fome > 25 else Color(1, 0.25, 0.1), "FOME")
-	_barra(Vector2(186, 112), 154, p.sede, 100, Color(0.3, 0.7, 0.85) if p.sede > 25 else Color(1, 0.25, 0.1), "SEDE")
+	_barra(Vector2(186, 112), 154, p.sede, p.sede_max(), Color(0.3, 0.7, 0.85) if p.sede > 25 else Color(1, 0.25, 0.1), "SEDE")
 	# nível e XP
 	var xp_atual: int = p.xp - Data.xp_para_nivel(p.nivel)
 	var xp_prox: int = Data.xp_para_nivel(p.nivel + 1) - Data.xp_para_nivel(p.nivel)
