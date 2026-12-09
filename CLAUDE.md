@@ -25,7 +25,8 @@
   dano em área por `main.dano_area()` e efeito `main.efeito()` (efeito.gd). Testes desligam o painel inicial com `main.pedir_vocacao = false`.
   Balanço de lure: `godot --headless -s res://tests/lure.gd -- tanque` (demora ~5 min).
 - Tasks automáticas: `main.tasks` (tipo -> {etapa, feitos}), `Data.etapa_task()`/`premio_task()`. Não há mais NPC de tarefas.
-- Raridade: `Data.RARIDADE_ITEM` (0 branco … 4 laranja). Continente até azul, Ilha Esquecida verde/azul/roxo; laranja = ilha 3.
+- Raridade: `Data.RARIDADE_ITEM` (0 branco … 4 laranja). 12 sets, 3 por cor (guerreiro/arqueiro/mago), atributos = base × 1,5/2,5/3,5/5;
+  o item é pintado na cor da raridade. Itens com `guardado: true` não caem nem aparecem na wiki. Continente até azul, Ilha Esquecida verde/azul/roxo; laranja = ilha 3.
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium()`. `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).

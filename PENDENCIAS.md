@@ -2,12 +2,9 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (09/12, tarde 3)
-- [x] Aviso de novo melhor item (toque para equipar).
-- [x] Modo área veste 1–2 peças de vida.
-- [x] Botão de teleporte premium para a ilha 2 (e premium infinito).
-- [x] Tempo do Guardião corre com o jogo fechado.
-- [x] Raridade: ilha 1 até azul, ilha 2 verde/azul/roxo, sem laranja.
+## Feito (09/12, tarde 4)
+- [x] 12 sets (3 por cor) com força por cor e itens pintados na cor da raridade.
+- [x] Cinzas, necromante e bruxa guardados para a próxima ilha.
 
 ## A fazer
 - [ ] Pagamento real da conta premium (Play Store) — hoje é um interruptor de teste.
@@ -15,7 +12,8 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [ ] Ajustar números das vocações depois de jogar no celular.
 - [ ] Conferir no celular se a nota do "melhor set" escolhe as peças que o dono espera.
 - [ ] Ilha 3 com os itens laranja (lendários).
-- [ ] Decidir se os desenhos dos itens das Cinzas (detalhes cor de brasa) também mudam de cor.
+- [ ] Ilha 3: decidir o destino do set das Cinzas, necromante e bruxa (guardados, `guardado: true` em data.gd).
+- [ ] Rodar de novo o balanço de lure com os sets novos e ajustar se o guerreiro ficou fraco/forte.
 
 ## Notas do microfone
 As notas ditadas no jogo chegam como issues com a etiqueta `nota-dev` no GitHub

@@ -6,6 +6,25 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 tarde (4) — 12 sets por cor, cada cor com sua força
+**Pedido:** a cor do item acompanhar a borda; cada cor um nível de força; 3 sets por cor (guerreiro, arqueiro, mago/curandeiro).
+Respostas do dono: aceitou a divisão proposta, pintar o item inteiro, e tirar Cinzas/necromante/bruxa do jogo guardando para a próxima ilha.
+
+**Feito** (commit 49cc1e1):
+- 12 sets de 5 peças (guerreiro tem escudo também):
+  branco = ferro / couro / aprendiz (novo); verde = bárbaro / caçador / mago; azul = sombrio / escamas / druida; roxo = dracônico / vento / arcano.
+- Peças novas: set Aprendiz (5), Capa de ferro, Escudo bárbaro, Capa dracônica.
+- Força por cor: atributos = base da classe × 1,5 (branco), 2,5 (verde), 3,5 (azul), 5 (roxo). A mesma cor tem a mesma força nas 3 classes.
+  Ex.: armadura do guerreiro def 6/10/14/20, vida 38/63/88/125. Armas também por cor (espada roxo 36, azul 26; cajado magia 4/14/26/40).
+- Todo item pintado na cor da raridade (tons claro/escuro por classe); chifres, espinhos e mãos das armaduras seguem a cor.
+- Set das Cinzas, necromante e bruxa ficaram no código com `guardado: true`, não caem de nenhum monstro e somem da wiki.
+  Guardião agora dá peças azuis (sombrio, escamas, druida). Necromante dá druida; bruxa dá mago.
+- Wiki: página "Sets" e itens ordenados por cor. Vitrine de sets mostra os 12.
+- Testes: todos passaram, com 2 checagens novas (12 sets e cada cor mais forte que a anterior; guardados não caem).
+
+**Decisões (minhas):** itens das Cinzas/necromante/bruxa que já estão no save continuam usáveis (azuis);
+o balanço de lure (`tests/lure.gd`) agora usa bárbaro no lugar das Cinzas e não foi rodado de novo.
+
 ## 09/12 tarde (3) — raridade, item melhor, vida no modo área, teleporte premium
 **Pedido:** aviso na tela de novo melhor item; toda classe no modo área usar 1 ou 2 itens de vida para tankar mais waves;
 botão de teleporte fácil para a ilha 2 só para premium (premium infinito no personagem dele); tempo do boss correr com o jogo fechado;
