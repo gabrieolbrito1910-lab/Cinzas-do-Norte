@@ -29,8 +29,16 @@ func _draw() -> void:
 	var centro := size / 2.0
 	var caixa := Rect2(centro - Vector2(lado, lado) / 2.0, Vector2(lado, lado))
 	draw_rect(caixa, Color(0.16, 0.15, 0.17))
-	var raro := id != "" and Data.ITENS.has(id) and (id.ends_with("cinzas") or id == "arco_espectral")
-	draw_rect(caixa, Color(1, 0.6, 0.25, 0.9) if raro else Color(0.4, 0.35, 0.3), false, 2.0)
+	# moldura na cor da raridade (branco, verde, azul, roxo; laranja só na ilha 3)
+	var nivel_rar := Data.raridade(id) if id != "" and Data.ITENS.has(id) and Data.ITENS[id].has("slot") else -1
+	if nivel_rar >= 1:
+		var cor_r: Color = Data.RARIDADES[nivel_rar]["cor"]
+		draw_rect(caixa, Color(cor_r, 0.12), true)
+		draw_rect(caixa, Color(cor_r, 0.95), false, 2.5)
+	elif nivel_rar == 0:
+		draw_rect(caixa, Color(0.75, 0.75, 0.75, 0.6), false, 2.0)
+	else:
+		draw_rect(caixa, Color(0.4, 0.35, 0.3), false, 2.0)
 	if id == "":
 		if rotulo_vazio != "":
 			var fonte := ThemeDB.fallback_font

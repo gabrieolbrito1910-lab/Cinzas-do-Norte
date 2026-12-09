@@ -669,5 +669,83 @@ func _rodar() -> void:
 	checar(recarregadas.notas.size() == 2, "notas ficam salvas no aparelho")
 	recarregadas.free()
 
+	# ===== pacote 10/12: raridade, item melhor, modo área com vida, teleporte premium, relógio real =====
+	var ilha2 := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes", "xama_lagarto", "vigia_arcano", "dragao_jovem", "lich"]
+	var max_continente := 0
+	var cores_ilha := {}
+	var laranja := false
+	for tipo in D.INIMIGOS.keys():
+		for l in D.INIMIGOS[tipo]["loot"]:
+			if not D.equipavel(l[0]):
+				continue
+			var r: int = D.raridade(l[0])
+			laranja = laranja or r >= 4
+			if tipo in ilha2:
+				cores_ilha[r] = true
+			else:
+				max_continente = maxi(max_continente, r)
+	checar(max_continente == 2, "continente dropa no máximo azul (%d)" % max_continente)
+	checar(cores_ilha.has(1) and cores_ilha.has(2) and cores_ilha.has(3) and not cores_ilha.has(0), "ilha 2 dropa verde, azul e roxo (%s)" % str(cores_ilha.keys()))
+	checar(not laranja, "nenhum laranja por enquanto (fica para a ilha 3)")
+	checar(D.raridade("lamina_cinzas") == 2 and D.raridade("arco_espectral") == 2 and D.raridade("armadura_draconica") == 3, "cinzas e espectral viraram azul; dracônico é roxo")
+	# aviso de item melhor
+	reviver(p)
+	p.trocar_vocacao("guerreiro", "single")
+	p.limpar_equipamento()
+	p.equip["arma"] = "espada_curta"
+	main.hud.aviso_item = ""
+	p.adicionar_item("espada_draconica")
+	p.checar_melhor_item("espada_draconica")
+	checar(main.hud.aviso_item == "espada_draconica", "aviso de novo melhor item")
+	main.hud._equipar_aviso()
+	checar(p.equip["arma"] == "espada_draconica" and main.hud.aviso_item == "", "tocar no aviso equipa")
+	p.adicionar_item("espada_curta")
+	p.checar_melhor_item("espada_curta")
+	checar(main.hud.aviso_item == "", "item pior não avisa")
+	# modo área: mago troca 1 ou 2 peças por vida
+	p.limpar_equipamento()
+	p.mochila = {}
+	for it in ["cajado_arcano", "chapeu_arcano", "manto_arcano", "calca_arcana", "botas_arcanas", "capa_arcana",
+			"elmo_draconico", "armadura_draconica", "calca_draconica", "botas_draconicas"]:
+		p.adicionar_item(it)
+	p.trocar_vocacao("mago", "single")
+	var vida_single: int = p.vida_max()
+	checar(p.equip["armadura"] == "manto_arcano", "mago single veste o set arcano")
+	main.hud.escolher_modo_rapido("area")
+	var vida_area: int = p.vida_max()
+	var pecas_vida := 0
+	for slot in D.SLOTS:
+		if String(p.equip[slot]).contains("draconic"):
+			pecas_vida += 1
+	checar(pecas_vida >= 1 and pecas_vida <= 2 and vida_area > vida_single, "mago área veste %d peça(s) de vida (vida %d -> %d)" % [pecas_vida, vida_single, vida_area])
+	checar(p.equip["arma"] == "cajado_arcano", "modo área mantém a arma")
+	main.hud.escolher_modo_rapido("single")
+	checar(p.equip["armadura"] == "manto_arcano", "voltar ao single devolve o set de mago")
+	# teleporte premium
+	p.t_combate = 0.0
+	p.global_position = main.world.inicio
+	main.premium = false
+	checar(main.hud._texto_teleporte() == "" and main.teleporte_premium() != "", "sem premium não há teleporte")
+	main.premium = true
+	checar(main.hud._texto_teleporte() == "ILHA 2", "botão ILHA 2 com premium")
+	checar(main.teleporte_premium() == "" and main.world.na_ilha(p.global_position), "teleporta de graça para a ilha 2")
+	checar(main.hud._texto_teleporte() == "PORTO", "na ilha o botão vira PORTO")
+	p.t_combate = 3.0
+	checar(main.teleporte_premium() != "", "não teleporta em combate")
+	p.t_combate = 0.0
+	checar(main.teleporte_premium() == "" and p.global_position.distance_to(main.world.CAIS_PORTO) < 5, "volta ao Porto")
+	# relógio real: o Guardião volta mesmo com o jogo fechado
+	main.chefes_mortos = {0: main.tempo_jogo}
+	main.salvar()
+	var txt := FileAccess.get_file_as_string("user://save.json")
+	var dados_s: Dictionary = JSON.parse_string(txt)
+	dados_s["relogio"] = float(dados_s["relogio"]) - main.TEMPO_VOLTA_CHEFE - 10.0  # "fechou" há 30 min
+	var arq := FileAccess.open("user://save.json", FileAccess.WRITE)
+	arq.store_string(JSON.stringify(dados_s))
+	arq.close()
+	main._carregar()
+	checar(main.chefe_disponivel(0), "Guardião volta com o tempo passado com o jogo fechado")
+	checar(main.premium, "premium continua ligado depois de carregar")
+
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

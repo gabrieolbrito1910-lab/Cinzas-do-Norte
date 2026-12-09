@@ -407,14 +407,16 @@ const INIMIGOS := {
 		"xp": 1800, "aggro": 300.0, "alcance": 34.0, "preparo": 0.5, "recarga": 1.2,
 		"cor": Color(0.3, 0.45, 0.25),
 		"loot": [["moedas", 1.0, 40, 120], ["pocao_vida", 0.4, 1, 2], ["escama", 0.5, 1, 3], ["botas_draconicas", 0.02, 1, 1],
-			["calca_vento", 0.02, 1, 1], ["espada_ferro", 0.1, 1, 1]],
+			["calca_vento", 0.02, 1, 1], ["espada_ferro", 0.1, 1, 1],
+				["armadura_escamas", 0.05, 1, 1], ["escudo_sombrio", 0.03, 1, 1]],
 	},
 	"serpente": {
 		"nome": "Serpente de fogo", "vida": 1500, "dano": 85, "vel": 150.0, "raio": 18.0,
 		"xp": 2200, "aggro": 300.0, "alcance": 110.0, "preparo": 0.45, "recarga": 1.4, "investida": 480.0,
 		"cor": Color(0.6, 0.25, 0.12),
 		"loot": [["moedas", 1.0, 50, 140], ["escama", 0.6, 2, 4], ["pocao_mana", 0.3, 1, 2], ["botas_vento", 0.02, 1, 1],
-			["capa_vento", 0.02, 1, 1]],
+			["capa_vento", 0.02, 1, 1],
+				["botas_escamas", 0.05, 1, 1], ["arco_elfico", 0.03, 1, 1]],
 	},
 	"draconato": {
 		"nome": "Draconato", "vida": 1900, "dano": 95, "vel": 105.0, "raio": 17.0,
@@ -422,14 +424,16 @@ const INIMIGOS := {
 		"cor": C_DRAC,
 		"equip": {"arma": "espada_draconica", "escudo": "escudo_draconico", "elmo": "elmo_draconico", "armadura": "armadura_draconica", "calca": "calca_draconica", "botas": "botas_draconicas"},
 		"loot": [["moedas", 1.0, 60, 180], ["pocao_vida", 0.5, 1, 3], ["elmo_draconico", 0.02, 1, 1], ["calca_draconica", 0.02, 1, 1],
-			["escudo_draconico", 0.015, 1, 1], ["espada_draconica", 0.012, 1, 1], ["machado_draconico", 0.012, 1, 1]],
+			["escudo_draconico", 0.015, 1, 1], ["espada_draconica", 0.012, 1, 1], ["machado_draconico", 0.012, 1, 1],
+				["espada_sombria", 0.03, 1, 1], ["armadura_sombria", 0.025, 1, 1], ["elmo_ferro", 0.06, 1, 1]],
 	},
 	"brutamontes": {
 		"nome": "Brutamontes de lava", "vida": 2600, "dano": 120, "vel": 80.0, "raio": 28.0,
 		"xp": 3200, "aggro": 260.0, "alcance": 46.0, "preparo": 0.9, "recarga": 1.8, "pancada": 0.4, "raio_pancada": 140.0,
 		"cor": Color(0.35, 0.18, 0.12),
 		"loot": [["moedas", 1.0, 80, 220], ["cinza_guardiao", 0.3, 1, 1], ["armadura_draconica", 0.012, 1, 1],
-			["martelo_draconico", 0.012, 1, 1], ["botas_draconicas", 0.02, 1, 1]],
+			["martelo_draconico", 0.012, 1, 1], ["botas_draconicas", 0.02, 1, 1],
+				["martelo_sombrio", 0.03, 1, 1], ["calca_sombria", 0.04, 1, 1], ["armadura_barbaro", 0.05, 1, 1]],
 	},
 	# ----- Ilha Esquecida, andar de cima: atacam de longe (3400 a 5000 XP) -----
 	"xama_lagarto": {
@@ -437,28 +441,32 @@ const INIMIGOS := {
 		"xp": 3400, "aggro": 450.0, "alcance": 380.0, "preparo": 0.8, "recarga": 1.8, "distancia": true, "projetil": "fogo",
 		"cor": Color(0.35, 0.5, 0.3),
 		"loot": [["moedas", 1.0, 80, 200], ["pocao_mana", 0.6, 1, 3], ["chapeu_arcano", 0.02, 1, 1], ["calca_arcana", 0.02, 1, 1],
-			["elmo_vento", 0.02, 1, 1]],
+			["elmo_vento", 0.02, 1, 1],
+				["manto_druida", 0.05, 1, 1], ["cajado_druida", 0.03, 1, 1]],
 	},
 	"vigia_arcano": {
 		"nome": "Vigia arcano", "vida": 2600, "dano": 85, "vel": 70.0, "raio": 20.0,
 		"xp": 3800, "aggro": 470.0, "alcance": 420.0, "preparo": 0.9, "recarga": 2.0, "distancia": true, "projetil": "orbe", "rajada": 2,
 		"cor": Color(0.4, 0.35, 0.6),
 		"loot": [["moedas", 1.0, 90, 240], ["pocao_mana", 0.7, 2, 3], ["botas_arcanas", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1],
-			["cajado_arcano", 0.01, 1, 1]],
+			["cajado_arcano", 0.01, 1, 1],
+				["capa_mago", 0.05, 1, 1], ["manto_necromante", 0.03, 1, 1], ["capuz_necromante", 0.03, 1, 1]],
 	},
 	"dragao_jovem": {
 		"nome": "Dragão jovem", "vida": 3600, "dano": 105, "vel": 85.0, "raio": 30.0,
 		"xp": 4400, "aggro": 460.0, "alcance": 400.0, "preparo": 1.0, "recarga": 2.2, "distancia": true, "projetil": "fogo", "rajada": 3,
 		"cor": Color(0.6, 0.18, 0.12),
 		"loot": [["moedas", 1.0, 120, 300], ["pocao_vida", 0.6, 2, 3], ["escama", 1.0, 3, 6], ["armadura_vento", 0.015, 1, 1],
-			["arco_vento", 0.012, 1, 1], ["armadura_draconica", 0.01, 1, 1]],
+			["arco_vento", 0.012, 1, 1], ["armadura_draconica", 0.01, 1, 1],
+				["capa_sombria", 0.04, 1, 1], ["arco_sombrio", 0.025, 1, 1], ["capa_escamas", 0.05, 1, 1]],
 	},
 	"lich": {
 		"nome": "Lich", "vida": 4200, "dano": 95, "vel": 75.0, "raio": 18.0,
 		"xp": 5000, "aggro": 480.0, "alcance": 420.0, "preparo": 1.1, "recarga": 2.4, "distancia": true, "projetil": "sombra", "rajada": 5,
 		"cor": Color(0.3, 0.2, 0.45),
 		"loot": [["moedas", 1.0, 150, 350], ["pocao_mana", 0.8, 2, 4], ["manto_arcano", 0.015, 1, 1], ["cajado_arcano", 0.012, 1, 1],
-			["chapeu_arcano", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1]],
+			["chapeu_arcano", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1],
+				["cajado_necromante", 0.03, 1, 1], ["chapeu_bruxa", 0.05, 1, 1]],
 	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
@@ -485,6 +493,55 @@ func nivel_para_xp(xp: int) -> int:
 	while xp >= xp_para_nivel(nivel + 1):
 		nivel += 1
 	return nivel
+
+
+## ------------------------------------------------------------------ raridade
+## Régua de cores dos itens: branco < verde < azul < roxo < laranja.
+## Continente (ilha 1): branco, verde e azul. Ilha Esquecida (ilha 2): verde, azul e roxo.
+## Laranja fica guardado para a ilha 3 (ainda não existe).
+const RARIDADES := [
+	{"nome": "Comum", "cor": Color(0.85, 0.85, 0.85)},
+	{"nome": "Incomum", "cor": Color(0.35, 0.9, 0.35)},
+	{"nome": "Raro", "cor": Color(0.35, 0.6, 1.0)},
+	{"nome": "Épico", "cor": Color(0.75, 0.4, 1.0)},
+	{"nome": "Lendário", "cor": Color(1.0, 0.6, 0.2)},
+]
+const RARIDADE_ITEM := {
+	# verde: armas e sets intermediários do continente
+	"espada_ferro": 1, "machado_troll": 1, "maca_ferro": 1, "martelo_guerra": 1, "arco_longo": 1, "cajado_runico": 1,
+	"escudo_ferro": 1, "elmo_ferro": 1, "armadura_ferro": 1, "calca_ferro": 1, "botas_ferro": 1,
+	"chapeu_mago": 1, "manto_mago": 1, "calca_mago": 1, "botas_mago": 1, "capa_mago": 1,
+	"capuz_cacador": 1, "gibao_cacador": 1, "calca_cacador": 1, "botas_cacador": 1, "capa_cacador": 1,
+	"elmo_barbaro": 1, "armadura_barbaro": 1, "calca_barbaro": 1, "botas_barbaro": 1, "capa_barbaro": 1,
+	"capuz_druida": 1, "manto_druida": 1, "calca_druida": 1, "botas_druida": 1, "capa_druida": 1,
+	"elmo_escamas": 1, "armadura_escamas": 1, "calca_escamas": 1, "botas_escamas": 1, "capa_escamas": 1,
+	"chapeu_bruxa": 1, "manto_bruxa": 1, "cajado_bruxa": 1,
+	# azul: o topo do continente (Terras Sombrias, Guardião, raros do leste)
+	"arco_espectral": 2, "machado_barbaro": 2, "arco_elfico": 2, "cajado_druida": 2, "martelo_sombrio": 2,
+	"lamina_cinzas": 2, "arco_cinzas": 2, "cajado_cinzas": 2, "escudo_cinzas": 2,
+	"elmo_cinzas": 2, "armadura_cinzas": 2, "calca_cinzas": 2, "botas_cinzas": 2, "capa_cinzas": 2,
+	"capuz_sombrio": 2, "armadura_sombria": 2, "calca_sombria": 2, "botas_sombrias": 2, "capa_sombria": 2,
+	"escudo_sombrio": 2, "espada_sombria": 2, "arco_sombrio": 2,
+	"capuz_necromante": 2, "manto_necromante": 2, "cajado_necromante": 2,
+	# roxo: Ilha Esquecida (o mais forte por enquanto)
+	"elmo_draconico": 3, "armadura_draconica": 3, "calca_draconica": 3, "botas_draconicas": 3, "escudo_draconico": 3,
+	"espada_draconica": 3, "machado_draconico": 3, "martelo_draconico": 3,
+	"chapeu_arcano": 3, "manto_arcano": 3, "calca_arcana": 3, "botas_arcanas": 3, "capa_arcana": 3, "cajado_arcano": 3,
+	"elmo_vento": 3, "armadura_vento": 3, "calca_vento": 3, "botas_vento": 3, "capa_vento": 3, "arco_vento": 3,
+}
+
+
+## 0 = branco (comum) ... 4 = laranja (lendário). Itens sem slot são sempre brancos.
+func raridade(id: String) -> int:
+	return int(RARIDADE_ITEM.get(id, 0))
+
+
+func cor_raridade(id: String) -> Color:
+	return RARIDADES[raridade(id)]["cor"]
+
+
+func nome_raridade(id: String) -> String:
+	return RARIDADES[raridade(id)]["nome"]
 
 
 func nome_item(id: String) -> String:

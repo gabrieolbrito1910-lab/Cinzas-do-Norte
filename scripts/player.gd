@@ -143,7 +143,55 @@ func vestir_melhor_set() -> int:
 		if melhor != atual and melhor != "" and melhor_nota > 0.0:
 			equipar(melhor, false)
 			trocas += 1
+	if modo == "area":
+		trocas += _vestir_pecas_de_vida()
 	return trocas
+
+
+## Modo área (hunt de waves): troca 1 ou 2 peças pelas que dão mais vida, para aguentar mais monstros em volta.
+## Escolhe os slots onde a troca ganha mais vida (pelo menos VIDA_MIN_TROCA). A arma nunca entra.
+const PECAS_VIDA_AREA := 2
+const VIDA_MIN_TROCA := 10
+
+
+func _vestir_pecas_de_vida() -> int:
+	var opcoes: Array = []   # [ganho de vida, id]
+	for slot in Data.SLOTS:
+		if slot == "arma" or (slot == "escudo" and classe_arma() in Data.DUAS_MAOS):
+			continue
+		var atual: String = equip.get(slot, "")
+		var vida_atual := int(Data.ITENS[atual].get("vida_max", 0)) if Data.ITENS.has(atual) else 0
+		var melhor := ""
+		var melhor_vida := vida_atual
+		for id in mochila.keys():
+			var it: Dictionary = Data.ITENS[id]
+			if it.get("slot", "") == slot and int(it.get("vida_max", 0)) > melhor_vida:
+				melhor = id
+				melhor_vida = int(it.get("vida_max", 0))
+		if melhor != "" and melhor_vida - vida_atual >= VIDA_MIN_TROCA:
+			opcoes.append([melhor_vida - vida_atual, melhor])
+	opcoes.sort_custom(func(a, b): return a[0] > b[0])
+	var trocas := 0
+	for o in opcoes.slice(0, PECAS_VIDA_AREA):
+		equipar(o[1], false)
+		trocas += 1
+	return trocas
+
+
+## Um item que acabou de entrar na mochila é melhor que o equipado? Se for, avisa na tela (com botão de equipar).
+func checar_melhor_item(id: String) -> void:
+	if not Data.equipavel(id) or main == null or main.hud == null:
+		return
+	var slot: String = Data.ITENS[id]["slot"]
+	if slot == "escudo" and classe_arma() in Data.DUAS_MAOS:
+		return
+	var nova := nota_item(id, vocacao)
+	if nova <= 0.0:
+		return
+	var atual: String = equip.get(slot, "")
+	var nota_atual := nota_item(atual, vocacao) if atual not in ["", "punhos"] else 0.0
+	if nova > nota_atual + 0.5:
+		main.hud.avisar_melhor_item(id)
 
 
 ## Escolhe vocação e modo e veste o melhor set da mochila para ela.

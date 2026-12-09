@@ -82,6 +82,8 @@ func _layout() -> void:
 		{"id": "auto", "texto": "AUTO", "centro": Vector2(t.x - 108, 340), "raio": 30.0, "cor": Color(0.35, 0.85, 0.45) if (main and main.bot and main.bot.ativo) else Color(0.45, 0.45, 0.5)},
 		{"id": "mic", "texto": " ", "centro": Vector2(386, 46), "raio": 24.0, "cor": Color(0.35, 0.7, 0.95)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
+		# teleporte rápido (só premium): no continente leva para a ilha; na ilha volta ao Porto
+		{"id": "teleporte", "texto": _texto_teleporte(), "centro": Vector2(t.x - 250, 165), "raio": 32.0, "cor": Color(0.65, 0.45, 0.95)},
 	]
 	# barra rápida de vocação no topo: 4 classes; depois de tocar numa, aparecem Single e Área
 	for i in Data.ORDEM_VOCACOES.size():
@@ -93,6 +95,55 @@ func _layout() -> void:
 		var m: String = ["single", "area"][j]
 		botoes.append({"id": "m_" + m, "texto": ("SINGLE" if m == "single" else "ÁREA") if t_modos > 0.0 else "",
 			"centro": Vector2(x_modo - 37.0 + j * 74.0, 122), "raio": 32.0, "cor": Color(0.95, 0.75, 0.35) if m == "single" else Color(0.95, 0.45, 0.3)})
+
+
+func _texto_teleporte() -> String:
+	if main == null or main.player == null or not main.premium:
+		return ""
+	var pos: Vector2 = main.player.global_position
+	return "PORTO" if main.world.na_ilha(pos) or main.world.no_andar_cima(pos) else "ILHA 2"
+
+
+# ---------- aviso de item melhor ----------
+var aviso_item := ""        # id do item melhor que o equipado (toque no aviso para equipar)
+var t_aviso := 0.0
+var rect_aviso := Rect2()
+const TEMPO_AVISO := 10.0
+
+
+func avisar_melhor_item(id: String) -> void:
+	aviso_item = id
+	t_aviso = TEMPO_AVISO
+	rect_aviso = Rect2()
+
+
+func _equipar_aviso() -> void:
+	var p: Node = main.player
+	var id := aviso_item
+	aviso_item = ""
+	t_aviso = 0.0
+	if p.mochila.has(id):
+		p.equipar(id)
+		main.salvar()
+
+
+func _desenhar_aviso() -> void:
+	if aviso_item == "" or t_aviso <= 0.0 or not Data.ITENS.has(aviso_item):
+		rect_aviso = Rect2()
+		return
+	var largura := minf(620.0, size.x - 900.0 + 400.0)
+	rect_aviso = Rect2(Vector2((size.x - largura) / 2.0, 162), Vector2(largura, 64))
+	var alfa := clampf(t_aviso, 0.0, 1.0)
+	var cor_r := Data.cor_raridade(aviso_item)
+	draw_rect(rect_aviso, Color(0.08, 0.07, 0.1, 0.85 * alfa))
+	draw_rect(rect_aviso, Color(cor_r, alfa), false, 3.0)
+	var slot: String = Data.ITENS[aviso_item]["slot"]
+	var topo := "NOVO MELHOR ITEM (%s)" % Data.NOME_SLOT[slot]
+	var nome := "%s  [%s]" % [Data.nome_item(aviso_item), Data.nome_raridade(aviso_item)]
+	var cx := rect_aviso.position.x + largura / 2.0
+	_texto_centro(Vector2(cx, rect_aviso.position.y + 15), topo, 15, Color(1, 0.9, 0.6, alfa), largura)
+	_texto_centro(Vector2(cx, rect_aviso.position.y + 36), nome, 20, Color(cor_r, alfa), largura)
+	_texto_centro(Vector2(cx, rect_aviso.position.y + 54), "toque aqui para equipar", 13, Color(1, 1, 1, 0.7 * alfa), largura)
 
 
 func _id_magia(i: int) -> String:
@@ -196,6 +247,9 @@ func _process(delta: float) -> void:
 	for m in mensagens:
 		m[2] -= delta
 	t_modos = maxf(0.0, t_modos - delta)
+	t_aviso = maxf(0.0, t_aviso - delta)
+	if t_aviso <= 0.0:
+		aviso_item = ""
 	mensagens = mensagens.filter(func(m): return m[2] > 0.0)
 	if morte_ativa:
 		t_morte += delta
@@ -255,6 +309,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _toque_inicio(indice: int, pos: Vector2) -> void:
+	if aviso_item != "" and rect_aviso.has_point(pos):
+		_equipar_aviso()
+		get_viewport().set_input_as_handled()
+		return
 	for b in botoes:
 		if b["texto"] == "":
 			continue  # botão escondido (magia que a classe não tem)
@@ -315,6 +373,10 @@ func _acionar(id: String) -> void:
 			p.usar_pocao()
 		"mochila":
 			alternar_mochila()
+		"teleporte":
+			var erro: String = main.teleporte_premium()
+			if erro != "":
+				mensagem(erro, Color(1, 0.7, 0.4))
 		_:
 			if id.begins_with("v_"):
 				escolher_vocacao_rapida(id.substr(2))
@@ -338,8 +400,13 @@ func escolher_modo_rapido(m: String) -> void:
 	p.modo = m
 	t_modos = 0.0
 	main.vocacao_escolhida = true
+	# troca o set: no modo área entram 1 ou 2 peças de vida para aguentar as waves
+	var trocas: int = p.vestir_melhor_set()
 	main.salvar()
 	mensagem("Modo %s: %s" % [Data.MODOS[m]["nome"], Data.MODOS[m]["resumo"]], Color(1, 0.85, 0.5))
+	if trocas > 0:
+		mensagem("Trocou %d peça%s para o modo %s%s." % [trocas, "" if trocas == 1 else "s", Data.MODOS[m]["nome"],
+			" (mais vida para tankar)" if m == "area" else ""], Color(0.9, 0.85, 0.6))
 
 
 func abrir_vocacao() -> void:
@@ -587,6 +654,10 @@ func _painel_wiki() -> void:
 					["Fogueiras", "Acenda e descanse: recupera e salva o ponto de renascer."],
 					["Fome e sede", "Coma e beba (água ou poções). A sede cresce com o nível."],
 					["Pesca", "Com vara de pesca, perto da água. Peixes melhores com skill de pesca alta."],
+					["Raridade", "Cor da moldura do item: branco < verde < azul < roxo. No continente caem até azul; na Ilha Esquecida, verde, azul e roxo. Laranja virá na ilha 3."],
+					["Item melhor", "Quando você pega um item melhor que o equipado, aparece um aviso no alto da tela: toque nele para equipar."],
+					["Modo área", "Ao escolher Área, o personagem troca 1 ou 2 peças pelas que dão mais vida, para aguentar mais monstros."],
+					["Teleporte premium", "Botão ILHA 2 (só premium): leva de graça para a Ilha Esquecida; na ilha vira PORTO. Não funciona em combate."],
 					["Construção", "Corte árvores com machado, junte madeira e construa casas, cercas e fogueiras."],
 					["Bot (AUTO)", "Caça sozinho por perto, se cura e bebe poção."],
 					["Premium", "Libera vender tudo direto da mochila."]]:
@@ -615,7 +686,8 @@ func _wiki_monstro(tipo: String) -> void:
 
 func _wiki_item(id: String) -> void:
 	var quem := _quem_dropa(id)
-	info_npc.text = "%s\n%s\nVende por %d moedas." % [Data.nome_item(id), Data.resumo_item(id), Data.preco(id)]
+	var rar := (" · " + Data.nome_raridade(id)) if Data.equipavel(id) else ""
+	info_npc.text = "%s%s\n%s\nVende por %d moedas." % [Data.nome_item(id), rar, Data.resumo_item(id), Data.preco(id)]
 	_secao("QUEM DROPA")
 	if quem.is_empty():
 		_secao("Ninguém: compre no mercador ou faça.")
@@ -1163,6 +1235,8 @@ func _atualizar_mochila() -> void:
 		texto.add_theme_font_size_override("font_size", 18)
 		var resumo := Data.resumo_item(id)
 		texto.text = "%dx %s%s" % [p.mochila[id], item["nome"], ("\n" + resumo) if resumo != "" else ""]
+		if item.has("slot"):
+			texto.add_theme_color_override("font_color", Data.cor_raridade(id).lerp(Color.WHITE, 0.25))
 		caixa.add_child(texto)
 		var rotulo_acao := Label.new()
 		rotulo_acao.text = acao
@@ -1236,8 +1310,12 @@ func _draw() -> void:
 		_texto_centro(Vector2(size.x / 2.0, pos.y - 16), "Guardião das Cinzas", 22, Color(1, 0.7, 0.5))
 		draw_rect(Rect2(pos - Vector2(2, 2), Vector2(largura + 4, 18)), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(pos, Vector2(largura * chefe.vida / chefe.vida_max, 14)), Color(0.8, 0.25, 0.15))
+	# aviso de item melhor (toque para equipar)
+	_desenhar_aviso()
 	# mensagens
 	var y := maxf(170.0, size.y * 0.28)
+	if rect_aviso.size.x > 0.0:
+		y = maxf(y, rect_aviso.end.y + 26.0)
 	for m in mensagens:
 		var cor: Color = m[1]
 		cor.a = clampf(m[2], 0.0, 1.0)

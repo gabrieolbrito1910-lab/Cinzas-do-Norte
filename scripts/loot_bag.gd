@@ -21,6 +21,8 @@ func _physics_process(delta: float) -> void:
 			jogador.adicionar_item(id, itens[id])
 			partes.append("%dx %s" % [itens[id], Data.nome_item(id)])
 		main.hud.mensagem("Você pegou: " + ", ".join(partes), Color(0.9, 0.85, 0.6))
+		for id in itens.keys():
+			jogador.checar_melhor_item(id)
 		queue_free()
 
 

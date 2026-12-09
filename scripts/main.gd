@@ -32,6 +32,8 @@ const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
 const TEMPO_RENASCER_MONSTRO := 180.0  # monstros comuns voltam em 3 minutos (longe da sua vista)
 var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
 var tempo_jogo := 0.0
+## Relógio real (segundos Unix) do último quadro: o tempo dos chefes corre mesmo com o jogo fechado ou minimizado.
+var ultimo_relogio := 0.0
 var t_checar_chefes := 0.0
 var tremor := 0.0
 
@@ -63,8 +65,9 @@ var construidas: Array = []      # o que o jogador construiu: {tipo, x, y, ang}
 var tasks := {}
 var tasks_concluidas := 0
 var tasks_recentes: Array = []   # últimos tipos caçados (para o HUD)
-## Conta premium: libera "vender tudo" direto da mochila (ainda sem pagamento, liga em Configurações).
-var premium := false
+## Conta premium: libera "vender tudo" direto da mochila e o teleporte rápido para a Ilha Esquecida.
+## Ainda sem pagamento: o personagem do dono tem premium infinito (ligado por padrão; dá para desligar no painel premium).
+var premium := true
 var vocacao_escolhida := false   # false = abre a escolha de vocação ao começar
 var pedir_vocacao := true        # os testes desligam para não pausar o jogo
 var t_rebrotar := 0.0
@@ -434,6 +437,7 @@ func _checar_volta_dos_chefes() -> void:
 
 func _process(delta: float) -> void:
 	tempo_jogo += delta
+	_somar_tempo_parado(delta)
 	t_checar_chefes -= delta
 	if t_checar_chefes <= 0.0:
 		t_checar_chefes = 5.0
@@ -888,6 +892,7 @@ func comprar(id: String) -> String:
 		return "Moedas insuficientes."
 	player.remover_item("moedas", preco)
 	player.adicionar_item(id, 1)
+	player.checar_melhor_item(id)
 	return ""
 
 
@@ -906,6 +911,40 @@ func viajar(para_ilha: bool) -> String:
 	salvar()
 	hud.mensagem("Você chegou %s." % ("à Ilha Esquecida" if para_ilha else "ao Porto"), Color(0.6, 0.85, 1.0))
 	return ""
+
+
+## Teleporte rápido (só premium): do continente vai direto para a Ilha Esquecida; na ilha, volta ao Porto. Grátis.
+func teleporte_premium() -> String:
+	if not premium:
+		return "O teleporte rápido é só para conta premium."
+	if player.estado == "morto":
+		return "Você está morto."
+	if player.t_combate > 0.0:
+		return "Saia do combate para se teleportar (%d s)." % int(ceil(player.t_combate))
+	var na_ilha: bool = world.na_ilha(player.global_position) or world.no_andar_cima(player.global_position)
+	player.global_position = world.CAIS_PORTO if na_ilha else world.CAIS_ILHA
+	player.entrada = Vector2.ZERO
+	bot.desligar()
+	camera_reset()
+	efeito_teleporte()
+	salvar()
+	hud.mensagem("Teleporte premium: você está %s." % ("no Porto" if na_ilha else "na Ilha Esquecida"), Color(0.75, 0.6, 1.0))
+	return ""
+
+
+func efeito_teleporte() -> void:
+	texto_flutuante("TELEPORTE", player.global_position + Vector2(0, -40), Color(0.75, 0.6, 1.0))
+
+
+## Soma ao tempo do jogo o tempo em que ele ficou parado (app minimizado no celular),
+## para o Guardião e os monstros voltarem no horário mesmo sem o jogo aberto.
+func _somar_tempo_parado(delta: float) -> void:
+	var agora := Time.get_unix_time_from_system()
+	if ultimo_relogio > 0.0:
+		var parado := agora - ultimo_relogio - delta
+		if parado > 2.0:
+			tempo_jogo += parado
+	ultimo_relogio = agora
 
 
 # ---------- tasks automáticas ----------
@@ -1078,11 +1117,13 @@ func salvar() -> void:
 		"chefe_derrotado": chefe_derrotado,
 		"chefes_mortos": chefes_mortos,
 		"tempo_jogo": tempo_jogo,
+		"relogio": Time.get_unix_time_from_system(),
 		"skills": player.skills,
 		"construidas": construidas,
 		"tasks": tasks,
 		"tasks_concluidas": tasks_concluidas,
 		"premium": premium,
+		"premium_v6": true,
 		"vocacao": player.vocacao,
 		"kits": player.kits_recebidos,
 		"modo": player.modo,
@@ -1142,6 +1183,11 @@ func _carregar() -> void:
 		fogueiras[i].acesa = bool(acesas[i])
 	chefe_derrotado = bool(dados.get("chefe_derrotado", false))
 	tempo_jogo = float(dados.get("tempo_jogo", 0.0))
+	# o tempo continua com o jogo fechado: soma o que passou desde o último save
+	var relogio := float(dados.get("relogio", 0.0))
+	if relogio > 0.0:
+		tempo_jogo += maxf(0.0, Time.get_unix_time_from_system() - relogio)
+	ultimo_relogio = 0.0
 	construidas = []
 	var lista_c = dados.get("construidas", [])
 	if typeof(lista_c) == TYPE_ARRAY:
@@ -1155,7 +1201,8 @@ func _carregar() -> void:
 			if Data.INIMIGOS.has(tipo) and lista_t[tipo] is Dictionary:
 				tasks[tipo] = {"etapa": int(lista_t[tipo].get("etapa", 0)), "feitos": int(lista_t[tipo].get("feitos", 0))}
 	tasks_concluidas = int(dados.get("tasks_concluidas", dados.get("tarefas_concluidas", 0)))
-	premium = bool(dados.get("premium", false))
+	# premium infinito do dono: saves antigos (sem "premium_v6") voltam com premium ligado
+	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
 	var voc_salva := String(dados.get("vocacao", ""))
 	if Data.VOCACOES.has(voc_salva):
 		player.vocacao = voc_salva
