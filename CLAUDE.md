@@ -16,6 +16,7 @@
 - Câmera própria em main.gd (`canvas_transform`), sem Camera2D. Visão inclinada = escala Y menor no desenho;
   a física continua plana. Tudo que fica "em pé" (personagem, monstros) desenha com `main.matriz_em_pe()`.
 - Pedidos do dono ainda não feitos ficam em `PENDENCIAS.md`; atualize ao terminar cada um.
+- Ao fim de cada sessão, registre em `HISTORICO.md` (mais recente no topo): pedido, o que foi feito, commits e decisões.
 - Vilas e estradas em `world.vilas` / `world.ROTAS`; NPCs em npc.gd; casas/cercas em building.gd; bot em bot.gd.
 - Loja, tarefas, construção e pesca ficam em main.gd (seções); painéis no hud.gd (`_abrir_painel`).
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
