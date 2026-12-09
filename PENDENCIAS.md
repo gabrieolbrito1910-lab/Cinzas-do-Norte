@@ -2,21 +2,15 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (09/12, noite) — notas do microfone + pedidos
-- [x] Guerreiro usa a arma da skill mais alta.
-- [x] Guerreiro no AUTO não rola.
-- [x] Monstros contornam árvores e pedras.
-- [x] Bot mago/arqueiro: ataca mais perto e mira à frente.
-- [x] Travamento nas hordas da ilha 2 (desenho pronto dos monstros).
-- [x] Autoloot não deixa item para trás.
-- [x] Bênção grátis até o nível 80.
-- [x] Não ficar preso em árvore/pedra.
-- [x] Forja (minério + moedas de forja, estrelas).
-- [x] Botões com ícone.
+## Feito (09/12, noite 2)
+- [x] Ilha Gélida (ilha 3) com tetos de 10 mil (lurar) e 20 mil XP (um por um).
+- [x] Itens laranja (3 sets, 21 itens).
+- [x] Mapa mais bonito (bordas suaves, detalhes no chão, água com brilho, praças e placas, nome da região).
+- [x] Mapa aberto interativo com ícones e destino.
 
 ## A fazer
-- [ ] Mapa mais bonito e simples: o dono vai escolher entre as sugestões da conversa de 09/12 noite
-  (bordas suaves entre terrenos, grama/flores espalhadas, sombra das árvores, água com borda e brilho, estradas de pedra nas vilas, minimapa com ícones).
+- [ ] Jogar a ilha 3 no celular e ajustar: dano dos monstros, chance de laranja (meta: ~2 dias até o primeiro set), preço do barco.
+- [ ] Ver o FPS no celular depois do chão novo e dos detalhes (medido no PC: igual).
 - [ ] Sprites mais claros: ver no celular se os ícones novos dos botões agradaram; depois personagem e monstros.
 - [ ] Conferir no celular o FPS nas hordas da ilha 2 com o desenho pronto dos monstros.
 - [ ] Balancear custo da forja depois de jogar (minério por monstro, moedas por desmanche).

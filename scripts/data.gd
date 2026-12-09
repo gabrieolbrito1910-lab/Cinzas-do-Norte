@@ -263,6 +263,31 @@ const ITENS_BASE := {
 	"capa_ferro": {"nome": "Capa de ferro", "tipo": "capa", "slot": "capa", "estilo": "couro", "defesa": 2, "vida_max": 12, "regen": 0.15, "cor": Color(0.86, 0.87, 0.90), "cor2": Color(0.55, 0.56, 0.62)},
 	"escudo_barbaro": {"nome": "Escudo bárbaro", "tipo": "escudo", "slot": "escudo", "estilo": "madeira", "defesa": 8, "vida_max": 40, "regen": 0.5, "cor": Color(0.30, 0.62, 0.30), "cor2": Color(0.15, 0.36, 0.15)},
 	"capa_draconica": {"nome": "Capa dracônica", "tipo": "capa", "slot": "capa", "estilo": "cinzas", "defesa": 5, "vida_max": 40, "regen": 0.5, "cor": Color(0.52, 0.24, 0.80), "cor2": Color(0.30, 0.12, 0.48)},
+	# ===== LARANJA (lendário): só cai na Ilha Gélida (ilha 3). Atributos = roxo x 1,43 (base x 5) =====
+	# ----- set solar (guerreiro) -----
+	"elmo_solar": {"nome": "Elmo solar", "tipo": "elmo", "slot": "elmo", "estilo": "cinzas", "defesa": 14, "vida_max": 86, "regen": 1.1, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	"armadura_solar": {"nome": "Armadura solar", "tipo": "armadura", "slot": "armadura", "estilo": "cinzas", "defesa": 29, "vida_max": 180, "regen": 2.1, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	"calca_solar": {"nome": "Calça solar", "tipo": "calca", "slot": "calca", "estilo": "cinzas", "defesa": 14, "vida_max": 86, "regen": 1.1, "cor": Color(0.85, 0.42, 0.08), "cor2": Color(1.0, 0.55, 0.12)},
+	"botas_solares": {"nome": "Botas solares", "tipo": "botas", "slot": "botas", "estilo": "cinzas", "defesa": 9, "vida_max": 50, "vel": 0.06, "cor": Color(0.85, 0.42, 0.08), "cor2": Color(1.0, 0.55, 0.12)},
+	"escudo_solar": {"nome": "Escudo solar", "tipo": "escudo", "slot": "escudo", "estilo": "cinzas", "defesa": 24, "vida_max": 115, "regen": 1.4, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	"capa_solar": {"nome": "Capa solar", "tipo": "capa", "slot": "capa", "estilo": "cinzas", "defesa": 7, "vida_max": 57, "regen": 0.7, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	"espada_solar": {"nome": "Espada solar", "tipo": "arma", "slot": "arma", "classe": "espada", "lamina": 34.0, "dano": 51, "vida_max": 43, "brilho": true, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	"machado_solar": {"nome": "Machado solar", "tipo": "arma", "slot": "arma", "classe": "machado", "tam": 1.4, "dano": 54, "vida_max": 43, "brilho": true, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	"martelo_solar": {"nome": "Martelo solar", "tipo": "arma", "slot": "arma", "classe": "clava", "estilo": "martelo", "dano": 53, "vida_max": 57, "brilho": true, "cor": Color(1.0, 0.55, 0.12), "cor2": Color(0.62, 0.28, 0.04)},
+	# ----- set da fênix (arqueiro) -----
+	"elmo_fenix": {"nome": "Capuz da fênix", "tipo": "elmo", "slot": "elmo", "estilo": "cacador", "defesa": 7, "vida_max": 43, "regen": 0.6, "mana": 29, "regen_mana": 0.43, "vel": 0.04, "cor": Color(1.0, 0.64, 0.22), "cor2": Color(0.7, 0.3, 0.06)},
+	"armadura_fenix": {"nome": "Gibão da fênix", "tipo": "armadura", "slot": "armadura", "estilo": "cacador", "defesa": 16, "vida_max": 79, "regen": 0.7, "mana": 50, "regen_mana": 0.64, "vel": 0.06, "cor": Color(1.0, 0.64, 0.22), "cor2": Color(0.7, 0.3, 0.06)},
+	"calca_fenix": {"nome": "Calça da fênix", "tipo": "calca", "slot": "calca", "estilo": "escamas", "defesa": 7, "vida_max": 36, "mana": 21, "cor": Color(0.88, 0.5, 0.14), "cor2": Color(1.0, 0.64, 0.22)},
+	"botas_fenix": {"nome": "Botas da fênix", "tipo": "botas", "slot": "botas", "estilo": "escamas", "defesa": 4, "vida_max": 21, "vel": 0.12, "cor": Color(0.88, 0.5, 0.14), "cor2": Color(1.0, 0.64, 0.22)},
+	"capa_fenix": {"nome": "Capa da fênix", "tipo": "capa", "slot": "capa", "estilo": "cacador", "defesa": 3, "vida_max": 29, "mana": 29, "vel": 0.06, "cor": Color(1.0, 0.64, 0.22), "cor2": Color(0.7, 0.3, 0.06)},
+	"arco_fenix": {"nome": "Arco da fênix", "tipo": "arma", "slot": "arma", "classe": "arco", "tam": 1.25, "alcance": 700.0, "dano": 43, "vel": 0.05, "brilho": true, "cor": Color(1.0, 0.64, 0.22), "cor2": Color(0.7, 0.3, 0.06)},
+	# ----- set astral (mago) -----
+	"chapeu_astral": {"nome": "Chapéu astral", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 17, "mana": 86, "regen_mana": 1.1, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
+	"manto_astral": {"nome": "Manto astral", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 1, "magia": 26, "mana": 157, "regen_mana": 2.0, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
+	"calca_astral": {"nome": "Calça astral", "tipo": "calca", "slot": "calca", "estilo": "mago", "magia": 9, "mana": 43, "regen_mana": 0.57, "cor": Color(0.82, 0.4, 0.1), "cor2": Color(0.98, 0.5, 0.15)},
+	"botas_astrais": {"nome": "Botas astrais", "tipo": "botas", "slot": "botas", "estilo": "mago", "mana": 43, "regen_mana": 0.7, "vel": 0.06, "cor": Color(0.82, 0.4, 0.1), "cor2": Color(0.98, 0.5, 0.15)},
+	"capa_astral": {"nome": "Capa astral", "tipo": "capa", "slot": "capa", "estilo": "mago", "magia": 11, "mana": 43, "regen_mana": 0.7, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
+	"cajado_astral": {"nome": "Cajado astral", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 14, "magia": 57, "regen_mana": 1.7, "brilho": true, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
 	"chapeu_aprendiz": {"nome": "Chapéu de aprendiz", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 4, "mana": 18, "regen_mana": 0.25, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"manto_aprendiz": {"nome": "Túnica de aprendiz", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 0, "magia": 5, "mana": 33, "regen_mana": 0.4, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"calca_aprendiz": {"nome": "Calça de aprendiz", "tipo": "calca", "slot": "calca", "estilo": "mago", "magia": 2, "mana": 9, "regen_mana": 0.1, "cor": Color(0.74, 0.74, 0.78), "cor2": Color(0.95, 0.95, 1.00)},
@@ -504,6 +529,57 @@ const INIMIGOS := {
 		"loot": [["moedas", 1.0, 150, 350], ["pocao_mana", 0.8, 2, 4], ["manto_arcano", 0.015, 1, 1], ["cajado_arcano", 0.012, 1, 1],
 			["chapeu_arcano", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1], ["cajado_druida", 0.03, 1, 1], ["capa_druida", 0.04, 1, 1]],
 	},
+	# ----- Ilha Gélida (ilha 3). Lurar (corpo a corpo, em hordas na geleira): 5 a 10 mil XP.
+	# Um por um (bosque de cristal e trono do inverno): 12 a 20 mil XP. Roxo e laranja. -----
+	"lobo_glacial": {
+		"nome": "Lobo glacial", "vida": 3600, "dano": 560, "vel": 155.0, "raio": 16.0,
+		"xp": 5000, "aggro": 320.0, "alcance": 34.0, "preparo": 0.4, "recarga": 1.0,
+		"cor": Color(0.72, 0.82, 0.92),
+		"loot": [["moedas", 1.0, 120, 300], ["pocao_vida", 0.5, 2, 4], ["botas_draconicas", 0.02, 1, 1], ["botas_vento", 0.02, 1, 1], ["botas_arcanas", 0.02, 1, 1], ["capa_vento", 0.02, 1, 1], ["botas_solares", 0.003, 1, 1], ["botas_fenix", 0.003, 1, 1], ["botas_astrais", 0.003, 1, 1], ["capa_fenix", 0.003, 1, 1]],
+	},
+	"yeti": {
+		"nome": "Yeti", "vida": 5200, "dano": 680, "vel": 115.0, "raio": 22.0,
+		"xp": 7000, "aggro": 300.0, "alcance": 40.0, "preparo": 0.55, "recarga": 1.3,
+		"cor": Color(0.88, 0.9, 0.95),
+		"loot": [["moedas", 1.0, 150, 380], ["pocao_vida", 0.5, 2, 4], ["elmo_draconico", 0.02, 1, 1], ["calca_draconica", 0.02, 1, 1], ["capa_draconica", 0.02, 1, 1], ["calca_vento", 0.02, 1, 1], ["calca_arcana", 0.02, 1, 1], ["elmo_solar", 0.003, 1, 1], ["calca_solar", 0.003, 1, 1], ["capa_solar", 0.003, 1, 1], ["calca_fenix", 0.003, 1, 1], ["calca_astral", 0.003, 1, 1]],
+	},
+	"minotauro_gelo": {
+		"nome": "Minotauro de gelo", "vida": 6500, "dano": 780, "vel": 120.0, "raio": 20.0,
+		"xp": 8500, "aggro": 300.0, "alcance": 40.0, "preparo": 0.5, "recarga": 1.3, "investida": 420.0,
+		"cor": Color(0.55, 0.68, 0.85),
+		"loot": [["moedas", 1.0, 180, 450], ["pocao_vida", 0.5, 2, 4], ["armadura_draconica", 0.015, 1, 1], ["escudo_draconico", 0.015, 1, 1], ["machado_draconico", 0.015, 1, 1], ["elmo_vento", 0.015, 1, 1], ["armadura_solar", 0.0035, 1, 1], ["escudo_solar", 0.0035, 1, 1], ["machado_solar", 0.0035, 1, 1], ["elmo_fenix", 0.0035, 1, 1], ["capa_astral", 0.0035, 1, 1]],
+	},
+	"golem_cristal": {
+		"nome": "Golem de cristal", "vida": 8500, "dano": 920, "vel": 80.0, "raio": 28.0,
+		"xp": 10000, "aggro": 260.0, "alcance": 46.0, "preparo": 0.9, "recarga": 1.8, "pancada": 0.4, "raio_pancada": 150.0,
+		"cor": Color(0.5, 0.6, 0.9),
+		"loot": [["moedas", 1.0, 220, 550], ["cinza_guardiao", 0.3, 1, 1], ["espada_draconica", 0.015, 1, 1], ["martelo_draconico", 0.015, 1, 1], ["armadura_vento", 0.015, 1, 1], ["manto_arcano", 0.015, 1, 1], ["espada_solar", 0.004, 1, 1], ["martelo_solar", 0.004, 1, 1], ["armadura_solar", 0.004, 1, 1], ["armadura_fenix", 0.004, 1, 1], ["manto_astral", 0.004, 1, 1]],
+	},
+	"gargula_gelo": {
+		"nome": "Gárgula de gelo", "vida": 9500, "dano": 190, "vel": 110.0, "raio": 20.0,
+		"xp": 12000, "aggro": 380.0, "alcance": 40.0, "preparo": 0.5, "recarga": 1.2, "investida": 460.0,
+		"cor": Color(0.5, 0.58, 0.7),
+		"loot": [["moedas", 1.0, 250, 600], ["pocao_vida", 0.5, 2, 4], ["elmo_draconico", 0.02, 1, 1], ["escudo_draconico", 0.02, 1, 1], ["elmo_vento", 0.02, 1, 1], ["chapeu_arcano", 0.02, 1, 1], ["elmo_solar", 0.007, 1, 1], ["escudo_solar", 0.007, 1, 1], ["elmo_fenix", 0.007, 1, 1], ["botas_fenix", 0.007, 1, 1], ["chapeu_astral", 0.007, 1, 1], ["botas_astrais", 0.007, 1, 1]],
+	},
+	"feiticeira_gelo": {
+		"nome": "Feiticeira do gelo", "vida": 11000, "dano": 165, "vel": 80.0, "raio": 16.0,
+		"xp": 14000, "aggro": 470.0, "alcance": 420.0, "preparo": 0.85, "recarga": 1.9, "distancia": true, "projetil": "gelo", "rajada": 3, "humanoide": true,
+		"equip": {"arma": "cajado_arcano", "elmo": "chapeu_arcano", "armadura": "manto_arcano", "calca": "calca_arcana", "botas": "botas_arcanas", "capa": "capa_arcana"},
+		"cor": Color(0.6, 0.75, 1.0),
+		"loot": [["moedas", 1.0, 280, 650], ["pocao_mana", 0.6, 2, 4], ["chapeu_arcano", 0.02, 1, 1], ["manto_arcano", 0.02, 1, 1], ["cajado_arcano", 0.02, 1, 1], ["capa_arcana", 0.02, 1, 1], ["chapeu_astral", 0.008, 1, 1], ["manto_astral", 0.008, 1, 1], ["calca_astral", 0.008, 1, 1], ["capa_astral", 0.008, 1, 1], ["cajado_astral", 0.008, 1, 1]],
+	},
+	"lich_gelo": {
+		"nome": "Lich do inverno", "vida": 14000, "dano": 175, "vel": 75.0, "raio": 18.0,
+		"xp": 17000, "aggro": 480.0, "alcance": 430.0, "preparo": 1.0, "recarga": 2.3, "distancia": true, "projetil": "sombra", "rajada": 5,
+		"cor": Color(0.45, 0.6, 0.85),
+		"loot": [["moedas", 1.0, 320, 750], ["pocao_mana", 0.6, 2, 4], ["manto_arcano", 0.02, 1, 1], ["cajado_arcano", 0.02, 1, 1], ["armadura_vento", 0.02, 1, 1], ["arco_vento", 0.02, 1, 1], ["manto_astral", 0.008, 1, 1], ["cajado_astral", 0.008, 1, 1], ["armadura_fenix", 0.008, 1, 1], ["arco_fenix", 0.008, 1, 1], ["capa_solar", 0.008, 1, 1]],
+	},
+	"dragao_gelo": {
+		"nome": "Dragão de gelo", "vida": 17000, "dano": 210, "vel": 85.0, "raio": 34.0,
+		"xp": 20000, "aggro": 470.0, "alcance": 420.0, "preparo": 1.0, "recarga": 2.2, "distancia": true, "projetil": "gelo", "rajada": 3,
+		"cor": Color(0.45, 0.65, 0.9),
+		"loot": [["moedas", 1.0, 400, 900], ["escama", 0.6, 2, 5], ["armadura_draconica", 0.025, 1, 1], ["espada_draconica", 0.025, 1, 1], ["arco_vento", 0.025, 1, 1], ["cajado_arcano", 0.025, 1, 1], ["armadura_solar", 0.009, 1, 1], ["espada_solar", 0.009, 1, 1], ["arco_fenix", 0.009, 1, 1], ["armadura_fenix", 0.009, 1, 1], ["cajado_astral", 0.009, 1, 1], ["capa_fenix", 0.009, 1, 1]],
+	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
@@ -533,7 +609,7 @@ func nivel_para_xp(xp: int) -> int:
 ## ------------------------------------------------------------------ raridade
 ## Régua de cores dos itens: branco < verde < azul < roxo < laranja.
 ## Continente (ilha 1): branco, verde e azul. Ilha Esquecida (ilha 2): verde, azul e roxo.
-## Laranja fica guardado para a ilha 3 (ainda não existe).
+## Ilha Gélida (ilha 3): roxo e laranja.
 const RARIDADES := [
 	{"nome": "Comum", "cor": Color(0.85, 0.85, 0.85)},
 	{"nome": "Incomum", "cor": Color(0.35, 0.9, 0.35)},
@@ -559,6 +635,11 @@ const RARIDADE_ITEM := {
 	"elmo_vento": 3, "armadura_vento": 3, "calca_vento": 3, "botas_vento": 3, "capa_vento": 3, "chapeu_arcano": 3,
 	"manto_arcano": 3, "calca_arcana": 3, "botas_arcanas": 3, "capa_arcana": 3, "espada_draconica": 3, "machado_draconico": 3,
 	"martelo_draconico": 3, "arco_vento": 3, "cajado_arcano": 3,
+	# laranja (só na Ilha Gélida)
+	"elmo_solar": 4, "armadura_solar": 4, "calca_solar": 4, "botas_solares": 4, "escudo_solar": 4, "capa_solar": 4,
+	"espada_solar": 4, "machado_solar": 4, "martelo_solar": 4,
+	"elmo_fenix": 4, "armadura_fenix": 4, "calca_fenix": 4, "botas_fenix": 4, "capa_fenix": 4, "arco_fenix": 4,
+	"chapeu_astral": 4, "manto_astral": 4, "calca_astral": 4, "botas_astrais": 4, "capa_astral": 4, "cajado_astral": 4,
 	# branco (comum) = tudo que não está aqui
 }
 
@@ -764,3 +845,6 @@ func premio_task(tipo: String, indice: int) -> int:
 ## Barco para a Ilha Esquecida.
 const PRECO_BARCO_IDA := 1000
 const PRECO_BARCO_VOLTA := 100
+const PRECO_BARCO_ILHA3 := 3000   # para a Ilha Gélida
+## Destinos do barqueiro: nome, onde chega.
+const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida"}

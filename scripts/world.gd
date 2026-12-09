@@ -10,11 +10,18 @@ extends Node2D
 ##      andar 0 (ILHA): selva no sul, terra queimada com hordas no norte;
 ##      andar de cima (ANDAR_CIMA): ruínas de pedra com monstros que atacam de longe.
 ##    Os andares ficam lado a lado no mapa e se ligam por ESCADAS.
+##  - Ilha Gélida (ilha 3, nível mais alto), mais a leste, só de barco (ILHA3):
+##      sul = planície de neve (lobos e yetis soltos); oeste = geleira com hordas para lurar (até 10 mil XP);
+##      leste = bosque de cristal e norte = trono do inverno, monstros fortes para matar um por um (até 20 mil XP).
 
-const TAMANHO := Vector2(16800, 9000)
+const TAMANHO := Vector2(22800, 9000)
 const LARGURA_CONTINENTE := 10800.0
 const ILHA := Rect2(11300, 3250, 5100, 5500)
 const ANDAR_CIMA := Rect2(11300, 250, 5100, 2550)
+const ILHA3 := Rect2(17400, 900, 5000, 7850)
+const MEIO_ILHA3 := 19900.0      # oeste = hordas, leste = bosque de cristal
+const NORTE_ILHA3 := 3600.0      # acima disso: trono do inverno
+const SUL_ILHA3 := 6700.0        # abaixo disso: planície de neve
 ## Pares de escadas: [no andar 0, no andar de cima]
 const ESCADAS := [
 	[Vector2(12300, 3560), Vector2(12300, 2600)],
@@ -29,6 +36,7 @@ const INICIO_COSTA := 9350.0
 const INICIO_MAR := 9800.0
 const LIMITE_MAR := 10150.0      # até onde dá para entrar na água do mar
 const TAM_PEDACO := 750.0
+const SUB := 2                   # pixels da textura do chão por célula (2 = bordas mais finas)
 const TEMPO_REBROTAR := 300.0    # árvore cortada volta em 5 minutos de jogo
 
 var colunas := 0
@@ -72,6 +80,12 @@ var pontos_fogueira: Array = [
 	Vector2(13850, 8150),  # acampamento do cais
 	Vector2(13850, 6150),  # meio da ilha
 	Vector2(13850, 2350),  # ruínas, perto da escada do meio
+	# Ilha Gélida (ilha 3)
+	Vector2(19900, 8150),  # acampamento gélido
+	Vector2(19900, 6250),  # meio da ilha
+	Vector2(18450, 3700),  # beira da geleira
+	Vector2(21350, 3700),  # beira do bosque de cristal
+	Vector2(19900, 1700),  # trono do inverno
 ]
 
 ## Vilas: casas de madeira prontas e moradores (NPCs).
@@ -90,10 +104,15 @@ var vilas: Array = [
 		"casas": [Vector2(13540, 8300), Vector2(14160, 8300)],
 		"npcs": [{"tipo": "barqueiro", "pos": Vector2(13850, 8400)}, {"tipo": "mercador", "pos": Vector2(14020, 8080)},
 			{"tipo": "ferreiro", "pos": Vector2(13680, 8080)}]},
+	{"nome": "Acampamento Gélido", "centro": Vector2(19900, 8250),
+		"casas": [Vector2(19590, 8300), Vector2(20210, 8300)],
+		"npcs": [{"tipo": "barqueiro", "pos": Vector2(19900, 8400)}, {"tipo": "mercador", "pos": Vector2(20070, 8080)},
+			{"tipo": "ferreiro", "pos": Vector2(19730, 8080)}]},
 ]
 ## Onde o barco deixa o jogador.
 const CAIS_PORTO := Vector2(9560, 7700)
 const CAIS_ILHA := Vector2(13850, 8340)
+const CAIS_ILHA3 := Vector2(19900, 8340)
 
 ## Estradas (pontos de controle; são suavizadas na geração).
 const ROTAS := [
@@ -141,6 +160,24 @@ func no_andar_cima(pos: Vector2) -> bool:
 	return ANDAR_CIMA.grow(250.0).has_point(pos)
 
 
+func na_ilha3(pos: Vector2) -> bool:
+	return ILHA3.grow(250.0).has_point(pos)
+
+
+## Qualquer uma das ilhas (2, ruínas ou 3): o que fica além do mar.
+func alem_mar(pos: Vector2) -> bool:
+	return pos.x >= LARGURA_CONTINENTE
+
+
+## Parte da Ilha Gélida: "sul", "geleira" (oeste), "cristal" (leste) ou "trono" (norte).
+func parte_ilha3(pos: Vector2) -> String:
+	if pos.y >= SUL_ILHA3:
+		return "sul"
+	if pos.y < NORTE_ILHA3:
+		return "trono"
+	return "geleira" if pos.x < MEIO_ILHA3 else "cristal"
+
+
 ## 0 no sul da ilha, 1 no norte (onde ficam as hordas).
 func norte_da_ilha(pos: Vector2) -> float:
 	return 1.0 - smoothstep(5400.0, 6600.0, pos.y)
@@ -151,6 +188,15 @@ func _distancia_borda(pos: Vector2, r: Rect2) -> float:
 
 
 func nome_regiao(pos: Vector2) -> String:
+	if na_ilha3(pos):
+		match parte_ilha3(pos):
+			"sul":
+				return "Planície de Neve"
+			"geleira":
+				return "Geleira das Hordas"
+			"cristal":
+				return "Bosque de Cristal"
+		return "Trono do Inverno"
 	if no_andar_cima(pos):
 		return "Ruínas Altas"
 	if na_ilha(pos):
@@ -250,7 +296,8 @@ func gerar(semente: int) -> void:
 			if centro.x >= LARGURA_CONTINENTE:
 				var cor_ilha := _celula_ilha(centro, n, na, ruido_costa, i)
 				cores[i] = cor_ilha
-				agua[i] = 1 if mar[i] == 1 or (na < -0.55 and ILHA.has_point(centro) and norte_da_ilha(centro) < 0.5 and _distancia_borda(centro, ILHA) > 400.0) else 0
+				agua[i] = 1 if mar[i] == 1 or (na < -0.55 and ILHA.has_point(centro) and norte_da_ilha(centro) < 0.5 and _distancia_borda(centro, ILHA) > 400.0) \
+					or (na < -0.6 and ILHA3.has_point(centro) and centro.y > SUL_ILHA3 + 300.0 and _distancia_borda(centro, ILHA3) > 400.0 and not _perto_de_vila(centro, 700.0)) else 0
 				continue
 			if e_montanha(centro):
 				base = rocha.lerp(neve, clampf(0.6 - centro.y / LIMITE_SOMBRIO, 0.0, 0.6))
@@ -339,6 +386,17 @@ func gerar(semente: int) -> void:
 		var r := rng4.randf_range(16, 24)
 		pilares.append([p, r])
 		_criar_colisor(p, r)
+	# Ilha Gélida: pinheiros nevados no sul e na geleira, cristais no leste e no norte
+	var rng5 := RandomNumberGenerator.new()
+	rng5.seed = semente + 133
+	for _i in 560:
+		var p := Vector2(rng5.randf_range(ILHA3.position.x + 300, ILHA3.end.x - 300), rng5.randf_range(ILHA3.position.y + 300, ILHA3.end.y - 300))
+		if parte_ilha3(p) == "geleira" and rng5.randf() < 0.6:
+			continue  # geleira mais aberta, para juntar as hordas
+		_tentar_arvore(p, rng5.randf_range(18, 28))
+	for _i in 120:
+		var p := Vector2(rng5.randf_range(ILHA3.position.x + 300, ILHA3.end.x - 300), rng5.randf_range(ILHA3.position.y + 300, ILHA3.end.y - 300))
+		_tentar_rocha(p, rng5.randf_range(14, 30))
 	# arbustos garantidos perto do início
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
@@ -384,6 +442,25 @@ func _gerar_estradas() -> void:
 ## Cor de uma célula da ilha/ruínas/mar distante (e marca o mar).
 func _celula_ilha(centro: Vector2, n: float, _na: float, ruido_costa: FastNoiseLite, i: int) -> Color:
 	var mar_fundo := Color(0.08, 0.2, 0.34)
+	if ILHA3.grow(60.0).has_point(centro):
+		var d := _distancia_borda(centro, ILHA3)
+		var costa := 140.0 + ruido_costa.get_noise_2d(centro.x * 0.02 + 300.0, centro.y * 0.02) * 110.0
+		if d < costa:
+			mar[i] = 1
+			return Color(0.14, 0.32, 0.45)
+		if d < costa + 150.0:
+			return Color(0.66, 0.72, 0.78)  # gelo da praia
+		var cor: Color
+		match parte_ilha3(centro):
+			"sul":
+				cor = Color(0.72, 0.76, 0.82)
+			"geleira":
+				cor = Color(0.5, 0.63, 0.74)
+			"cristal":
+				cor = Color(0.34, 0.38, 0.52)
+			_:
+				cor = Color(0.24, 0.28, 0.38)
+		return cor.lightened(n * 0.06) if n > 0.0 else cor.darkened(-n * 0.07)
 	if ANDAR_CIMA.has_point(centro):
 		var d := _distancia_borda(centro, ANDAR_CIMA)
 		var pedra := Color(0.37, 0.35, 0.32)
@@ -411,6 +488,8 @@ func _celula_ilha(centro: Vector2, n: float, _na: float, ruido_costa: FastNoiseL
 
 
 func _tipo_arvore(p: Vector2) -> String:
+	if na_ilha3(p):
+		return "cristal" if parte_ilha3(p) in ["cristal", "trono"] else "nevado"
 	if na_ilha(p):
 		return "queimada" if norte_da_ilha(p) > 0.5 else "palmeira"
 	if escuridao(p) > 0.5:
@@ -451,6 +530,8 @@ func _tentar_rocha(p: Vector2, r: float) -> void:
 		cor = Color(0.4, 0.4, 0.38)
 	elif na_ilha(p):
 		cor = Color(0.18, 0.16, 0.16)
+	elif na_ilha3(p):
+		cor = Color(0.62, 0.7, 0.8)
 	rochas.append([p, r, cor])
 	_criar_colisor(p, r)
 
@@ -499,8 +580,12 @@ func _criar_bordas() -> void:
 	_criar_retangulo(Rect2(LARGURA_ANTIGA, -200, LARGURA_CONTINENTE - LARGURA_ANTIGA, LIMITE_SOMBRIO + 200 - 40))
 	# mar aberto entre o continente e a ilha (só se atravessa de barco)
 	_criar_retangulo(Rect2(LIMITE_MAR, -200, ILHA.position.x - 100.0 - LIMITE_MAR, TAMANHO.y + 400))
-	# em volta da ilha e das ruínas
-	_criar_retangulo(Rect2(ILHA.end.x + 100.0, -200, TAMANHO.x - ILHA.end.x, TAMANHO.y + 400))
+	# em volta da ilha e das ruínas (o mar entre a ilha 2 e a ilha 3 só se atravessa de barco)
+	_criar_retangulo(Rect2(ILHA.end.x + 100.0, -200, ILHA3.position.x - 100.0 - (ILHA.end.x + 100.0), TAMANHO.y + 400))
+	# em volta da Ilha Gélida
+	_criar_retangulo(Rect2(ILHA3.end.x + 100.0, -200, TAMANHO.x - ILHA3.end.x + 200.0, TAMANHO.y + 400))
+	_criar_retangulo(Rect2(ILHA3.position.x - 100.0, ILHA3.end.y + 100.0, ILHA3.size.x + 200.0, 400))
+	_criar_retangulo(Rect2(ILHA3.position.x - 100.0, -200, ILHA3.size.x + 200.0, ILHA3.position.y + 100.0))
 	_criar_retangulo(Rect2(ILHA.position.x - 100.0, ILHA.end.y + 100.0, ILHA.size.x + 200.0, 400))
 	_criar_retangulo(Rect2(ILHA.position.x - 100.0, ANDAR_CIMA.end.y, ILHA.size.x + 200.0, ILHA.position.y - 100.0 - ANDAR_CIMA.end.y))
 	_criar_retangulo(Rect2(ILHA.position.x - 100.0, -200, ILHA.size.x + 200.0, ANDAR_CIMA.position.y + 200))
@@ -563,36 +648,34 @@ func _redesenhar_pedaco(pos: Vector2) -> void:
 ## Árvores, rochas, estradas e lagos ficam em pedaços de 750x750, e o Godot pula
 ## os pedaços que estão fora da tela.
 func _montar_desenho() -> void:
-	var imagem := Image.create(colunas, linhas, false, Image.FORMAT_RGBA8)
-	var cor_agua := Color(0.16, 0.27, 0.34)
-	var cor_pantano := Color(0.1, 0.13, 0.12)
-	for y in linhas:
-		for x in colunas:
-			var i := y * colunas + x
-			if agua[i] == 1 and mar[i] == 0:
-				var esc := escuridao(Vector2(x * CELULA, y * CELULA))
-				imagem.set_pixel(x, y, cor_agua.lerp(cor_pantano, esc))
-			else:
-				imagem.set_pixel(x, y, cores[i])
-	textura_chao = ImageTexture.create_from_image(imagem)
+	textura_chao = ImageTexture.create_from_image(_imagem_chao())
 	var chao := Sprite2D.new()
 	chao.name = "Chao"
 	chao.texture = textura_chao
 	chao.centered = false
-	chao.scale = Vector2(CELULA, CELULA)
-	chao.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	chao.scale = Vector2(CELULA, CELULA) / SUB
+	# filtro suave: as bordas entre grama, pedra, areia e água ficam macias (sem quadrados)
+	chao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	chao.z_index = -3
 	add_child(chao)
+	# brilho da água que se mexe (só o que está na tela)
+	var brilho := Node2D.new()
+	brilho.name = "BrilhoAgua"
+	brilho.z_index = -2
+	add_child(brilho)
+	brilho.set_script(preload("res://scripts/brilho_agua.gd"))
+	brilho.set("world", self)
+	# praça de pedra e placa com o nome em cada vila
+	var vilas_no := Node2D.new()
+	vilas_no.z_index = -2
+	add_child(vilas_no)
+	vilas_no.draw.connect(_desenhar_pracas.bind(vilas_no))
+	vilas_no.queue_redraw()
 
 	var grupos := {}
 	for rocha in rochas:
 		_no_pedaco(grupos, rocha[0], ["rocha", rocha])
-	for y in linhas:
-		for x in colunas:
-			var i := y * colunas + x
-			if agua[i] == 1 and (x * 7 + y * 13) % 5 == 0:
-				var p := Vector2(x * CELULA + 20, y * CELULA + 40)
-				_no_pedaco(grupos, p, ["reflexo", p, mar[i] == 1])
+	_detalhes_do_chao(grupos)
 	for pilar in pilares:
 		_no_pedaco(grupos, pilar[0], ["pilar", pilar[0], pilar[1]])
 	for par in ESCADAS:
@@ -649,6 +732,112 @@ func _montar_desenho() -> void:
 	arena.queue_redraw()
 
 
+## Textura do chão: 2 pixels por célula, com a borda de cada célula "tremida" (fica orgânica),
+## um granulado leve e uma margem clara onde a terra encosta na água doce.
+func _imagem_chao() -> Image:
+	var cor_agua := Color(0.16, 0.29, 0.37)
+	var cor_pantano := Color(0.1, 0.13, 0.12)
+	var cor_gelo_agua := Color(0.3, 0.45, 0.55)
+	# cor final de cada célula e se é margem (terra encostada em lago/rio)
+	var final := PackedColorArray()
+	final.resize(colunas * linhas)
+	for y in linhas:
+		for x in colunas:
+			var i := y * colunas + x
+			if agua[i] == 1 and mar[i] == 0:
+				var pos := Vector2(x * CELULA, y * CELULA)
+				final[i] = cor_gelo_agua if na_ilha3(pos) else cor_agua.lerp(cor_pantano, escuridao(pos))
+			else:
+				var c := cores[i]
+				if agua[i] == 0 and _encosta_em_agua(x, y):
+					c = c.lerp(Color(0.62, 0.58, 0.45), 0.35)  # margem (areia molhada)
+				final[i] = c
+	var largura := colunas * SUB
+	var altura := linhas * SUB
+	var dados := PackedByteArray()
+	dados.resize(largura * altura * 3)
+	var k := 0
+	for sy in altura:
+		for sx in largura:
+			var h := ((sx * 73856093) ^ (sy * 19349663)) & 0xFFFF
+			var h2 := ((sx * 83492791) ^ (sy * 2971215073)) & 0xFFFF
+			# borda tremida: às vezes pega a cor da célula vizinha
+			var cx := int((sx + (h / 65535.0 - 0.5) * 1.1) / SUB)
+			var cy := int((sy + (h2 / 65535.0 - 0.5) * 1.1) / SUB)
+			cx = clampi(cx, 0, colunas - 1)
+			cy = clampi(cy, 0, linhas - 1)
+			var c := final[cy * colunas + cx]
+			var grao := 1.0 + ((h ^ h2) & 0xFF) / 255.0 * 0.07 - 0.035
+			dados[k] = clampi(int(c.r * grao * 255.0), 0, 255)
+			dados[k + 1] = clampi(int(c.g * grao * 255.0), 0, 255)
+			dados[k + 2] = clampi(int(c.b * grao * 255.0), 0, 255)
+			k += 3
+	return Image.create_from_data(largura, altura, false, Image.FORMAT_RGB8, dados)
+
+
+func _encosta_em_agua(x: int, y: int) -> bool:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx := x + d.x
+		var ny := y + d.y
+		if nx < 0 or ny < 0 or nx >= colunas or ny >= linhas:
+			continue
+		var j := ny * colunas + nx
+		if agua[j] == 1 and mar[j] == 0:
+			return true
+	return false
+
+
+## Tufos de grama, flores, pedrinhas, neve... espalhados pelo chão. Entram no desenho do pedaço
+## (são desenhados uma vez só, como as árvores).
+func _detalhes_do_chao(grupos: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4321
+	var px := int(ceil(TAMANHO.x / TAM_PEDACO))
+	var py := int(ceil(TAMANHO.y / TAM_PEDACO))
+	for cy in py:
+		for cx in px:
+			for _n in 22:
+				var p := Vector2((cx + rng.randf()) * TAM_PEDACO, (cy + rng.randf()) * TAM_PEDACO)
+				var tipo := rng.randi() % 5
+				if p.x >= TAMANHO.x or p.y >= TAMANHO.y or is_agua(p) or is_estrada(p) or e_montanha(p) or _perto_de_vila(p, 300.0):
+					continue
+				var i := _celula(p)
+				if i < 0 or cores[i].a <= 0.0:
+					continue
+				if alem_mar(p) and not (ILHA.has_point(p) or ILHA3.has_point(p) or ANDAR_CIMA.has_point(p)):
+					continue  # mar aberto
+				_no_pedaco(grupos, p, ["detalhe", p, tipo, rng.randf()])
+
+
+func _desenhar_pracas(no: Node2D) -> void:
+	var fonte := ThemeDB.fallback_font
+	for v in vilas:
+		var c: Vector2 = v["centro"]
+		# praça redonda de pedra
+		no.draw_set_transform(c)
+		no.draw_circle(Vector2.ZERO, 190.0, Color(0.3, 0.28, 0.26, 0.35))
+		no.draw_circle(Vector2.ZERO, 180.0, Color(0.42, 0.39, 0.35, 0.3))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(c.x + c.y)
+		for _k in 45:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * 170.0
+			var q := Vector2.from_angle(a) * r
+			no.draw_rect(Rect2(q - Vector2(9, 6), Vector2(18, 12)), Color(0.52, 0.49, 0.44, 0.35).darkened(rng.randf() * 0.2))
+		no.draw_arc(Vector2.ZERO, 190.0, 0, TAU, 64, Color(0.25, 0.23, 0.21, 0.45), 3.0, true)
+		# placa com o nome da vila (poste + tábua), ao lado da entrada norte
+		var placa := Vector2(150, -215)
+		no.draw_rect(Rect2(placa + Vector2(-4, -8), Vector2(8, 44)), Color(0.35, 0.24, 0.14))
+		var nome: String = v["nome"]
+		var largura := fonte.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24.0
+		var tabua := Rect2(placa + Vector2(-largura / 2.0, -40), Vector2(largura, 32))
+		no.draw_rect(Rect2(tabua.position + Vector2(3, 4), tabua.size), Color(0, 0, 0, 0.35))
+		no.draw_rect(tabua, Color(0.55, 0.38, 0.2))
+		no.draw_rect(tabua, Color(0.3, 0.2, 0.1), false, 2.5)
+		no.draw_string(fonte, tabua.position + Vector2(12, 23), nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.93, 0.75))
+		no.draw_set_transform(Vector2.ZERO)
+
+
 func _no_pedaco(grupos: Dictionary, pos: Vector2, coisa: Array) -> void:
 	var chave := _chave(pos)
 	if not grupos.has(chave):
@@ -669,6 +858,14 @@ func _desenhar_estrada(no: Node2D, partes: Array) -> void:
 
 
 func _desenhar_pedaco(no: Node2D, coisas: Array, lista_arvores: Array) -> void:
+	# detalhes do chão: todos os risquinhos do pedaço numa chamada só
+	var riscos := PackedVector2Array()
+	var cores_riscos := PackedColorArray()
+	for coisa in coisas:
+		if String(coisa[0]) == "detalhe":
+			_detalhe(no, coisa[1], coisa[2], coisa[3], riscos, cores_riscos)
+	if riscos.size() > 0:
+		no.draw_multiline_colors(riscos, cores_riscos, 1.8)
 	for coisa in coisas:
 		match String(coisa[0]):
 			"reflexo":
@@ -723,6 +920,55 @@ func _desenhar_pedaco(no: Node2D, coisas: Array, lista_arvores: Array) -> void:
 		_desenhar_arvore(no, a)
 
 
+## Um detalhe do chão conforme a região. Risquinhos vão para a lista (uma chamada só no fim).
+func _detalhe(no: Node2D, p: Vector2, tipo: int, sorte: float, riscos: PackedVector2Array, cores_riscos: PackedColorArray) -> void:
+	var base := cores[_celula(p)]
+	if na_ilha3(p):
+		# neve brilhando / lasquinha de gelo
+		if tipo < 3:
+			_riscos_tufo(p, Color(base.lightened(0.3), 0.8), riscos, cores_riscos, 3, 7.0)
+		else:
+			_disco(no, p, 3.5, Color(0.85, 0.95, 1.0, 0.7))
+		return
+	if no_andar_cima(p):
+		# rachaduras na pedra
+		riscos.append_array(PackedVector2Array([p, p + Vector2(14, 6), p + Vector2(14, 6), p + Vector2(22, 3)]))
+		for _k in 2:
+			cores_riscos.append(base.darkened(0.3))
+		return
+	if na_ilha(p) and norte_da_ilha(p) > 0.5:
+		if tipo == 0:
+			_disco(no, p, 2.5, Color(1.0, 0.45, 0.12, 0.8))  # brasa
+		else:
+			_disco(no, p, 4.0 + sorte * 3.0, base.darkened(0.25))  # cinza
+		return
+	if escuridao(p) > 0.5:
+		_riscos_tufo(p, Color(0.35, 0.28, 0.38), riscos, cores_riscos, 3, 9.0)
+		return
+	if e_leste(p) and p.x >= INICIO_COSTA - 100.0:
+		_disco(no, p, 2.5 + sorte * 2.5, Color(0.85, 0.8, 0.68))  # conchinha/pedrinha
+		return
+	if zona(p) > 0.62 and not e_leste(p) and not na_ilha(p):
+		if tipo < 2:
+			_disco(no, p, 3.0 + sorte * 3.0, base.darkened(0.2))  # pedrinha
+		else:
+			_riscos_tufo(p, Color(base.lightened(0.15), 0.8), riscos, cores_riscos, 2, 6.0)
+		return
+	# grama, com uma florzinha de vez em quando
+	_riscos_tufo(p, Color(base.lightened(0.12), 0.8), riscos, cores_riscos, 4, 10.0)
+	if tipo == 0:
+		var flor: Color = [Color(0.95, 0.85, 0.3), Color(0.95, 0.5, 0.6), Color(0.75, 0.6, 1.0), Color(1, 1, 1)][int(sorte * 4.0) % 4]
+		_disco(no, p + Vector2(6, -3), 2.6, flor)
+
+
+func _riscos_tufo(p: Vector2, cor: Color, riscos: PackedVector2Array, cores_riscos: PackedColorArray, n: int, alto: float) -> void:
+	for k in n:
+		var x := (k - (n - 1) / 2.0) * 3.0
+		riscos.append(p + Vector2(x, 0))
+		riscos.append(p + Vector2(x * 1.6, -alto * (0.7 + 0.3 * float(k % 2))))
+		cores_riscos.append(cor)
+
+
 ## Árvores vistas de cima: sombra, tronco aparecendo, copa em camadas.
 func _desenhar_arvore(no: Node2D, a: Dictionary) -> void:
 	var p: Vector2 = a["pos"]
@@ -769,6 +1015,20 @@ func _desenhar_arvore(no: Node2D, a: Dictionary) -> void:
 				no.draw_line(p, fim, galho, 3.0)
 				no.draw_line(fim, fim + Vector2.from_angle(ang + 0.6) * r * 0.35, galho, 2.0)
 			_disco(no, p, r * 0.28, galho.lightened(0.05))
+		"cristal":
+			# aglomerado de cristais de gelo (vistos de cima): lascas saindo do centro
+			_disco(no, p + Vector2(7, 9), r * 0.8, Color(0, 0, 0.1, 0.3))
+			_disco(no, p, r * 0.95, Color(0.55, 0.75, 1.0, 0.12))
+			for k in 6:
+				var ang := k * TAU / 6.0 + semente
+				var dir := Vector2.from_angle(ang)
+				var lado := dir.orthogonal()
+				var comp := r * (0.75 + 0.35 * absf(sin(semente * 3.0 + k)))
+				var base_l := r * 0.2
+				var pts := PackedVector2Array([p - lado * base_l, p + dir * comp * 0.7 - lado * base_l * 0.9, p + dir * comp, p + dir * comp * 0.7 + lado * base_l * 0.9, p + lado * base_l])
+				no.draw_colored_polygon(pts, Color(0.45, 0.62, 0.9) if k % 2 == 0 else Color(0.55, 0.5, 0.85))
+				no.draw_colored_polygon(PackedVector2Array([p, p + dir * comp * 0.7 - lado * base_l * 0.9, p + dir * comp]), Color(0.75, 0.88, 1.0))
+			_disco(no, p, r * 0.22, Color(0.85, 0.95, 1.0))
 		"pinheiro", "nevado":
 			# estrelas sobrepostas, da maior (escura) para a menor (clara)
 			_disco(no, p + Vector2(7, 9), r * 0.95, Color(0, 0, 0, 0.3))
@@ -816,6 +1076,14 @@ func _disco(no: Node2D, c: Vector2, r: float, cor: Color) -> void:
 	var lados := 10 if r < 12.0 else 14
 	var pts := PackedVector2Array()
 	pts.resize(lados)
+	if c.x > 14000.0:
+		# longe da origem (ilha 3) a conta do polígono perde precisão: desenha em volta do zero e desloca
+		for i in lados:
+			pts[i] = Vector2(cos(TAU * i / lados), sin(TAU * i / lados)) * r
+		no.draw_set_transform(c)
+		no.draw_colored_polygon(pts, cor)
+		no.draw_set_transform(Vector2.ZERO)
+		return
 	for i in lados:
 		pts[i] = c + Vector2(cos(TAU * i / lados), sin(TAU * i / lados)) * r
 	no.draw_colored_polygon(pts, cor)

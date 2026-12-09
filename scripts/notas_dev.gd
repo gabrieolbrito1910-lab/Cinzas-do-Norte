@@ -114,7 +114,9 @@ func contexto() -> String:
 	var w: Node = main.world
 	var pos: Vector2 = p.global_position
 	var lugar: String = w.nome_regiao(pos)
-	if w.na_ilha(pos):
+	if w.na_ilha3(pos):
+		lugar += " (Ilha Gélida)"
+	elif w.na_ilha(pos):
 		lugar += " (andar 0)"
 	elif w.no_andar_cima(pos):
 		lugar += " (andar de cima)"

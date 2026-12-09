@@ -6,6 +6,35 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 noite (2) — Ilha Gélida (ilha 3), itens laranja, mapa mais bonito e mapa interativo
+**Pedido:** aplicar todas as sugestões de mapa; minimapa interativo e aberto; criar a ilha 3 (região 2 ficou fraca) com teto de
+20 mil XP para monstros de single target e 10 mil para os de lurar; entrar e já ficar um pouco difícil; uns 2 dias lá forjando
+até aparecer item laranja; criar itens laranja.
+
+**Feito** (commit COMMIT):
+- Mapa cresceu para 22800 de largura. Ilha Gélida (`world.ILHA3`, x 17400–22400) só de barco (3000 moedas; volta 100).
+  Partes: Planície de Neve (sul, lobos glaciais e yetis em grupinhos), Geleira das Hordas (oeste, 30 hordas de 5–7 para lurar),
+  Bosque de Cristal (leste) e Trono do Inverno (norte) com 75 monstros espalhados para matar um por um.
+  Acampamento Gélido com barqueiro, mercador e ferreiro; 5 fogueiras novas (no fim da lista). Árvores de cristal e pinheiros nevados.
+- 8 monstros (versões de gelo dos desenhos, com aura fria): lurar = lobo glacial 5000 XP, yeti 7000, minotauro de gelo 8500,
+  golem de cristal 10000 (teto). Um por um = gárgula de gelo 12000, feiticeira do gelo 14000, lich do inverno 17000, dragão de gelo 20000 (teto).
+  Balanço medido no teste de lure (30 s): guerreiro 100 roxo com 8 monstros chega a 761/2312 de vida (difícil);
+  roxo ★4 aguenta 12–15 monstros. Bot arqueiro/mago 100 ★3 no Bosque de Cristal sobrevive (9–13 milhões XP/h); mago no Trono morre (o mais difícil).
+- 21 itens laranja (roxo × 1,43): set solar (guerreiro, + espada/machado/martelo), set da fênix (arqueiro), set astral (mago). Só caem na ilha 3
+  (0,3–0,4% cada nos de lurar, 0,7–0,9% nos de um por um); forjam até 5 estrelas.
+- Barqueiro com lista de destinos (`main.viajar_para`, `preco_barco`); teleporte premium em ciclo Porto → Ilha 2 → Ilha 3 → Porto.
+- Visual do mapa: chão com 2 pixels por célula, bordas tremidas e filtro suave (sem quadrados), granulado leve, margem clara nos lagos;
+  brilho animado na água (`scripts/brilho_agua.gd`, só a tela); tufos de grama, flores, pedrinhas, neve, brasas e rachaduras por região
+  (1 chamada por pedaço); praça de pedra e placa com o nome em cada vila; faixa com o nome da região ao entrar.
+- Mapa aberto interativo: arrastar, pinça/roda/+/− para zoom, botão de voltar ao jogador, ícones (fogueira, vila, mercador,
+  ferreiro, barco, escada, Guardião), tocar num ícone mostra o nome, tocar no chão marca destino (bandeira + seta com metros na tela;
+  some ao chegar). Minimapa com os mesmos ícones.
+- Save antigo: o mapa explorado é copiado linha por linha para o mapa maior.
+- Testes: 191 checagens, todas passando (novas: ilha 3, laranja, barco, mapa interativo).
+
+**Decisões (minhas):** tema da ilha 3 = gelo; preço do barco 3000; laranja só por drop (a forja continua só subindo estrelas);
+sombras das árvores já existiam, não mexi; desempenho medido igual ao de antes (+1 ms, +140 draw calls no PC).
+
 ## 09/12 noite — notas do microfone, forja, bênção grátis, ícones e hordas mais leves
 **Pedido:** 4 notas ditadas (guerreiro usar a arma da melhor skill; guerreiro no auto não rolar; monstros não desviam
 das árvores; bot mago atacando de longe e errando; ilha 2 travando em (12802, 5492); autoloot deixando item para trás);

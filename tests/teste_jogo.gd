@@ -679,6 +679,8 @@ func _rodar() -> void:
 
 	# ===== pacote 10/12: raridade, item melhor, modo área com vida, teleporte premium, relógio real =====
 	var ilha2 := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes", "xama_lagarto", "vigia_arcano", "dragao_jovem", "lich"]
+	var ilha3 := ["lobo_glacial", "yeti", "minotauro_gelo", "golem_cristal", "gargula_gelo", "feiticeira_gelo", "lich_gelo", "dragao_gelo"]
+	var cores_ilha3 := {}
 	var max_continente := 0
 	var cores_ilha := {}
 	var laranja := false
@@ -687,6 +689,9 @@ func _rodar() -> void:
 			if not D.equipavel(l[0]):
 				continue
 			var r: int = D.raridade(l[0])
+			if tipo in ilha3:
+				cores_ilha3[r] = true
+				continue
 			laranja = laranja or r >= 4
 			if tipo in ilha2:
 				cores_ilha[r] = true
@@ -694,7 +699,8 @@ func _rodar() -> void:
 				max_continente = maxi(max_continente, r)
 	checar(max_continente == 2, "continente dropa no máximo azul (%d)" % max_continente)
 	checar(cores_ilha.has(1) and cores_ilha.has(2) and cores_ilha.has(3) and not cores_ilha.has(0), "ilha 2 dropa verde, azul e roxo (%s)" % str(cores_ilha.keys()))
-	checar(not laranja, "nenhum laranja por enquanto (fica para a ilha 3)")
+	checar(not laranja, "laranja não cai fora da ilha 3")
+	checar(cores_ilha3.has(3) and cores_ilha3.has(4) and cores_ilha3.size() == 2, "ilha 3 dropa roxo e laranja (%s)" % str(cores_ilha3.keys()))
 	checar(D.raridade("armadura_ferro") == 0 and D.raridade("gibao_cacador") == 1 and D.raridade("manto_druida") == 2 and D.raridade("armadura_draconica") == 3, "ferro branco, caçador verde, druida azul, dracônico roxo")
 	# 12 sets: 3 por cor (guerreiro, arqueiro, mago); a mesma cor tem a mesma força e cada cor é mais forte que a anterior
 	var sets12 := {0: [["elmo_ferro", "armadura_ferro", "calca_ferro", "botas_ferro", "capa_ferro"], ["capuz_couro", "armadura_couro", "calca_couro", "botas_couro", "capa_viajante"], ["chapeu_aprendiz", "manto_aprendiz", "calca_aprendiz", "botas_aprendiz", "capa_aprendiz"]],
@@ -759,10 +765,12 @@ func _rodar() -> void:
 	main.premium = true
 	checar(main.hud._texto_teleporte() == "ILHA 2", "botão ILHA 2 com premium")
 	checar(main.teleporte_premium() == "" and main.world.na_ilha(p.global_position), "teleporta de graça para a ilha 2")
-	checar(main.hud._texto_teleporte() == "PORTO", "na ilha o botão vira PORTO")
+	checar(main.hud._texto_teleporte() == "ILHA 3", "na ilha 2 o botão vira ILHA 3")
 	p.t_combate = 3.0
 	checar(main.teleporte_premium() != "", "não teleporta em combate")
 	p.t_combate = 0.0
+	checar(main.teleporte_premium() == "" and main.world.na_ilha3(p.global_position), "vai para a ilha 3")
+	checar(main.hud._texto_teleporte() == "PORTO", "na ilha 3 o botão vira PORTO")
 	checar(main.teleporte_premium() == "" and p.global_position.distance_to(main.world.CAIS_PORTO) < 5, "volta ao Porto")
 	# relógio real: o Guardião volta mesmo com o jogo fechado
 	main.chefes_mortos = {0: main.tempo_jogo}
@@ -907,6 +915,73 @@ func _rodar() -> void:
 	checar(chegou, "monstro contorna a árvore e chega no jogador")
 	lobo_c.queue_free()
 	p.vida = p.vida_max()
+
+
+	# ----- 09/12 noite 2: Ilha Gélida (ilha 3), itens laranja, mapa interativo -----
+	var W3 = main.world
+	var tipos3 := {}
+	var xp3_ok := true
+	for s3 in main.spawns:
+		if W3.ILHA3.has_point(s3["pos"]):
+			var parte3: String = W3.parte_ilha3(s3["pos"])
+			tipos3[s3["tipo"]] = true
+			var def3: Dictionary = D.INIMIGOS[s3["tipo"]]
+			if parte3 == "geleira" and int(def3["xp"]) > 10000:
+				xp3_ok = false
+			if int(def3["xp"]) > 20000:
+				xp3_ok = false
+	checar(tipos3.size() == 8, "ilha 3 com os 8 monstros novos (%d)" % tipos3.size())
+	checar(xp3_ok, "ilha 3: lure até 10 mil XP, um por um até 20 mil XP")
+	checar(D.INIMIGOS["golem_cristal"]["xp"] == 10000 and D.INIMIGOS["dragao_gelo"]["xp"] == 20000, "tetos de XP: golem 10 mil, dragão 20 mil")
+	var laranjas := 0
+	for id3 in D.ITENS_BASE:
+		if D.raridade(id3) == 4:
+			laranjas += 1
+	checar(laranjas == 21, "21 itens laranja (%d)" % laranjas)
+	checar(D.ITENS.has("espada_solar#5") and not D.ITENS.has("espada_solar#6"), "laranja forja até 5 estrelas")
+	var forca_l := 0.0
+	var forca_r := 0.0
+	for par3 in [["elmo_solar", "elmo_draconico"], ["armadura_solar", "armadura_draconica"], ["espada_solar", "espada_draconica"]]:
+		forca_l += p.nota_item(par3[0], "guerreiro")
+		forca_r += p.nota_item(par3[1], "guerreiro")
+	checar(forca_l > forca_r * 1.3, "laranja mais forte que roxo")
+	# barco para a ilha 3
+	reviver(p)
+	p.global_position = W3.CAIS_PORTO
+	p.mochila = {"moedas": 2000}
+	checar(main.viajar_para("ilha3") != "", "sem 3000 moedas não vai para a ilha 3")
+	p.mochila["moedas"] = 3500
+	checar(main.viajar_para("ilha3") == "" and W3.na_ilha3(p.global_position) and int(p.mochila["moedas"]) == 500, "paga 3000 e chega na ilha 3")
+	checar(W3.nome_regiao(p.global_position) == "Planície de Neve", "região: Planície de Neve")
+	checar(main.lugar_barco() == "ilha3" and main.preco_barco("porto") == D.PRECO_BARCO_VOLTA, "da ilha 3 a volta é barata")
+	# não sai a pé da ilha 3
+	p.global_position = Vector2(W3.ILHA3.position.x + 300, 6000)
+	p.entrada = Vector2.LEFT
+	await esperar(120)
+	p.entrada = Vector2.ZERO
+	checar(p.global_position.x > W3.ILHA3.position.x - 150, "mar em volta da ilha 3 bloqueia")
+	checar(main.viajar_para("porto") == "" and p.global_position.distance_to(W3.CAIS_PORTO) < 5, "volta ao Porto")
+	# mapa interativo
+	main.hud.alternar_mapa()
+	checar(main.hud.mapa_aberto and paused, "mapa abre e pausa")
+	main.hud.mapa_centro = W3.inicio
+	main.hud.mapa_zoom = 4.0
+	main.hud.queue_redraw()
+	await process_frame
+	main.hud._botao_mapa("mais")
+	checar(main.hud.mapa_zoom < 4.0, "botão + aproxima")
+	var alvo_m: Vector2 = W3.inicio + Vector2(0, -900)
+	p.global_position = alvo_m
+	main._explorar(true)
+	p.global_position = W3.inicio
+	var tela_m: Vector2 = main.hud.rect_mapa.position + (alvo_m - (main.hud.mapa_centro - main.hud.rect_mapa.size * main.hud.mapa_zoom / 2.0)) / main.hud.mapa_zoom
+	main.hud._toque_no_mapa(tela_m)
+	checar(main.hud.destino_mapa != Vector2.INF and main.hud.destino_mapa.distance_to(alvo_m) < 30.0, "tocar no mapa marca o destino")
+	main.hud._botao_mapa("fechar")
+	checar(not main.hud.mapa_aberto and not paused, "fecha o mapa")
+	p.global_position = alvo_m
+	await esperar(3)
+	checar(main.hud.destino_mapa == Vector2.INF, "chegou: destino some")
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

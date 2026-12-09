@@ -45,6 +45,19 @@ var arrastando_lista := false
 var arrastou := false       # true = o dedo rolou a lista, então o toque não usa item
 var arrasto_total := 0.0
 var mapa_aberto := false
+# mapa aberto interativo: arrastar com um dedo, pinça (ou +/-) para zoom, tocar para ver/marcar
+var mapa_centro := Vector2.ZERO
+var mapa_zoom := 8.0                # pixels do mundo por pixel da tela
+var mapa_dedos := {}                # índice -> posição
+var mapa_arrastou := 0.0
+var mapa_info := ""                 # nome do que foi tocado
+var mapa_info_pos := Vector2.ZERO
+var destino_mapa := Vector2.INF     # destino marcado (seta na tela)
+var mapa_botoes: Array = []         # [id, Rect2]
+var rect_mapa := Rect2()
+# faixa com o nome da região ao entrar nela
+var regiao_banner := ""
+var t_banner := 0.0
 var botao_camera: Button
 var botao_graficos: Button
 var botao_bencao: Button
@@ -60,7 +73,7 @@ func _ready() -> void:
 	no_minimapa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	no_minimapa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	no_minimapa.draw.connect(func():
-		if main != null and main.player != null and not morte_ativa:
+		if main != null and main.player != null and not morte_ativa and not mapa_aberto:
 			_minimapa(no_minimapa))
 	add_child(no_minimapa)
 	_criar_mochila()
@@ -103,8 +116,7 @@ func _layout() -> void:
 func _texto_teleporte() -> String:
 	if main == null or main.player == null or not main.premium:
 		return ""
-	var pos: Vector2 = main.player.global_position
-	return "PORTO" if main.world.na_ilha(pos) or main.world.no_andar_cima(pos) else "ILHA 2"
+	return {"porto": "PORTO", "ilha": "ILHA 2", "ilha3": "ILHA 3"}[main.destino_teleporte()]
 
 
 # ---------- aviso de item melhor ----------
@@ -260,6 +272,16 @@ func _process(delta: float) -> void:
 		if toques.values().has("atacar"):
 			main.player.atacar()
 	texto_usar = _texto_usar()
+	# nome da região ao entrar
+	var regiao_agora: String = main.world.nome_regiao(main.player.global_position)
+	if regiao_agora != regiao_banner:
+		regiao_banner = regiao_agora
+		t_banner = 3.0
+	t_banner = maxf(0.0, t_banner - delta)
+	# chegou no destino marcado
+	if destino_mapa != Vector2.INF and main.player.global_position.distance_to(destino_mapa) < 160.0:
+		destino_mapa = Vector2.INF
+		mensagem("Você chegou ao destino marcado.", Color(1, 0.85, 0.5))
 	_layout()
 	# HUD a ~30 quadros por segundo e minimapa a ~7: o jogo continua a 60
 	t_redesenho -= delta
@@ -292,9 +314,8 @@ func _input(event: InputEvent) -> void:
 		notas_dev.input_rolagem(event)
 		return
 	if mapa_aberto:
-		if event is InputEventScreenTouch and event.pressed:
-			alternar_mapa()
-			get_viewport().set_input_as_handled()
+		_input_mapa(event)
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -900,7 +921,9 @@ func _painel_wiki() -> void:
 					["Bosque Antigo e Vila do Bosque", "Leste do mapa. Árvores grandes, ents, ursos e aranhas."],
 					["Costa e Porto", "Pescador, mercador e o Barqueiro (Ilha Esquecida por %d moedas, volta %d)." % [Data.PRECO_BARCO_IDA, Data.PRECO_BARCO_VOLTA]],
 					["Ilha Esquecida — chão", "Hordas melee de 1800 a 3200 XP. Ao norte, infestações: o melhor lugar para o guerreiro em área."],
-					["Ruínas Altas — andar de cima", "Monstros que atacam de longe, 3400 a 5000 XP. Bom para arqueiro e mago."]]:
+					["Ruínas Altas — andar de cima", "Monstros que atacam de longe, 3400 a 5000 XP. Bom para arqueiro e mago."],
+					["Ilha Gélida (ilha 3)", "Barco por %d moedas. Planície de Neve no sul; Geleira das Hordas (oeste) para lurar, 5 a 10 mil XP; Bosque de Cristal (leste) e Trono do Inverno (norte), monstros de 12 a 20 mil XP para matar um por um. Só aqui cai item laranja." % Data.PRECO_BARCO_ILHA3],
+					["Mapa", "Toque no minimapa para abrir. Arraste, use pinça ou +/− para zoom, toque num ícone para ver o nome e no chão para marcar um destino (aparece uma seta na tela)."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"sistemas":
 			info_npc.text = ""
@@ -1131,23 +1154,25 @@ func _atualizar_painel_npc() -> void:
 				main.salvar())
 		"barco":
 			titulo_npc.text = "Barqueiro  ·  %d moedas" % _moedas()
-			var na_ilha: bool = main.world.na_ilha(p.global_position)
-			if na_ilha:
-				info_npc.text = "Quer voltar para o continente? A volta é barata."
-				_linha("", "Voltar para o Porto", "%d moedas" % Data.PRECO_BARCO_VOLTA, func():
-					var erro: String = main.viajar(false)
+			var aqui: String = main.lugar_barco()
+			match aqui:
+				"porto":
+					info_npc.text = "Ilha Esquecida: hordas de 1800 a 3200 XP no chão e atiradores de 3400 a 5000 XP nas ruínas. Ilha Gélida: hordas de 5 a 10 mil XP na geleira e monstros de 12 a 20 mil XP para matar um por um. Só lá cai item laranja."
+				"ilha":
+					info_npc.text = "Daqui dá para voltar ao Porto ou seguir para a Ilha Gélida, a mais difícil (itens laranja)."
+				_:
+					info_npc.text = "Para voltar, escolha o destino."
+			for destino in ["porto", "ilha", "ilha3"]:
+				if destino == aqui:
+					continue
+				var dest: String = destino
+				var preco: int = main.preco_barco(dest)
+				_linha("", "Ir para %s" % Data.DESTINOS_BARCO[dest], "%d moedas" % preco, func():
+					var erro: String = main.viajar_para(dest)
 					if erro != "":
 						mensagem(erro, Color(1, 0.6, 0.4))
 					else:
-						fechar_painel_npc(), _moedas() >= Data.PRECO_BARCO_VOLTA)
-			else:
-				info_npc.text = "A Ilha Esquecida é para aventureiros fortes. No chão, hordas de monstros de 1800 a 3200 XP (bom para cavaleiros juntarem e matarem em área). No andar de cima das ruínas, monstros de 3400 a 5000 XP que atacam de longe (bom para arqueiros e magos)."
-				_linha("", "Ir para a Ilha Esquecida", "%d moedas" % Data.PRECO_BARCO_IDA, func():
-					var erro: String = main.viajar(true)
-					if erro != "":
-						mensagem(erro, Color(1, 0.6, 0.4))
-					else:
-						fechar_painel_npc(), _moedas() >= Data.PRECO_BARCO_IDA)
+						fechar_painel_npc(), _moedas() >= preco)
 		"construir":
 			var madeira := int(p.mochila.get("madeira", 0))
 			titulo_npc.text = "Construir  ·  %d madeira" % madeira
@@ -1191,6 +1216,11 @@ func _input_rolagem(event: InputEvent, rolagem: ScrollContainer) -> void:
 func alternar_mapa() -> void:
 	mapa_aberto = not mapa_aberto
 	get_tree().paused = mapa_aberto
+	if mapa_aberto:
+		mapa_centro = main.player.global_position
+		mapa_zoom = 7.0
+		mapa_dedos.clear()
+		mapa_info = ""
 	toques.clear()
 	dedo_joystick = -1
 	main.player.entrada = Vector2.ZERO
@@ -1205,7 +1235,7 @@ func _desenhar_mapa(ci: CanvasItem, destino: Rect2, area: Rect2, marcas_inimigos
 	if visivel.size.x > 0.0 and visivel.size.y > 0.0:
 		var dest := Rect2(destino.position + (visivel.position - area.position) * escala, visivel.size * escala)
 		var origem := Rect2(visivel.position / w.CELULA, visivel.size / w.CELULA)
-		ci.draw_texture_rect_region(w.textura_chao, dest, origem)
+		ci.draw_texture_rect_region(w.textura_chao, dest, Rect2(origem.position * w.SUB, origem.size * w.SUB))
 		ci.draw_texture_rect_region(main.textura_nevoa, dest, origem)
 	var para_tela := func(p: Vector2) -> Vector2:
 		return destino.position + (p - area.position) * escala
@@ -1223,30 +1253,27 @@ func _desenhar_mapa(ci: CanvasItem, destino: Rect2, area: Rect2, marcas_inimigos
 				pts = PackedVector2Array()
 		if pts.size() > 1:
 			ci.draw_polyline(pts, Color(0.6, 0.48, 0.3, 0.85), largura_estrada)
-	# vilas
-	for v in w.vilas:
-		if area.has_point(v["centro"]):
-			var pv: Vector2 = para_tela.call(v["centro"])
-			ci.draw_rect(Rect2(pv - Vector2(4, 4), Vector2(8, 8)), Color(0.85, 0.65, 0.4))
-			if not marcas_inimigos:
-				ci.draw_string_outline(fonte, pv + Vector2(-60, -8), v["nome"], HORIZONTAL_ALIGNMENT_CENTER, 120, 13, 4, Color(0, 0, 0, 0.9))
-				ci.draw_string(fonte, pv + Vector2(-60, -8), v["nome"], HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Color(1, 0.9, 0.6))
-	# fogueiras conhecidas
-	for f in main.fogueiras:
-		if area.has_point(f.global_position) and main.foi_explorado(f.global_position):
-			var p: Vector2 = para_tela.call(f.global_position)
-			ci.draw_circle(p, 5, Color(0, 0, 0, 0.7))
-			ci.draw_circle(p, 3.5, Color(1, 0.6, 0.2) if f.acesa else Color(0.6, 0.6, 0.6))
-	# Guardiões: sempre marcados (vermelho = vivo, cinza = esperando voltar)
-	for i in w.arenas_chefe.size():
-		var a: Vector2 = w.arenas_chefe[i]
-		if area.has_point(a):
-			var p: Vector2 = para_tela.call(a)
-			var vivo: bool = main.chefe_disponivel(i)
-			ci.draw_circle(p, 7, Color(0, 0, 0, 0.7))
-			ci.draw_circle(p, 5, Color(0.95, 0.25, 0.15) if vivo else Color(0.45, 0.4, 0.4))
-			ci.draw_line(p + Vector2(-3, -3), p + Vector2(3, 3), Color(0, 0, 0, 0.8), 1.5)
-			ci.draw_line(p + Vector2(3, -3), p + Vector2(-3, 3), Color(0, 0, 0, 0.8), 1.5)
+	# ícones: vilas, NPCs, fogueiras, escadas, Guardiões (o minimapa mostra menos para não poluir)
+	var tam_icone := 7.0 if marcas_inimigos else clampf(9.0 * 7.0 / maxf(1.0, 1.0 / escala), 6.0, 11.0)
+	var detalhado := 1.0 / escala < 12.0  # NPCs e escadas só com zoom
+	for m in _marcas_mapa():
+		var pm: Vector2 = m[1]
+		if not area.has_point(pm):
+			continue
+		var tipo_m: String = m[0]
+		if tipo_m in ["mercador", "ferreiro", "barco", "escada"] and not detalhado:
+			continue
+		var pt: Vector2 = para_tela.call(pm)
+		if tipo_m in ["mercador", "ferreiro", "barco"]:
+			pt += Vector2(0, -10)  # não fica em cima da vila
+		_icone_mapa(ci, tipo_m, pt, tam_icone * (1.3 if tipo_m == "vila" else 1.0))
+		if tipo_m == "vila" and not marcas_inimigos:
+			var nome_v: String = m[2]
+			ci.draw_string_outline(fonte, pt + Vector2(-80, -14), nome_v, HORIZONTAL_ALIGNMENT_CENTER, 160, 14, 4, Color(0, 0, 0, 0.9))
+			ci.draw_string(fonte, pt + Vector2(-80, -14), nome_v, HORIZONTAL_ALIGNMENT_CENTER, 160, 14, Color(1, 0.9, 0.6))
+	# destino marcado
+	if destino_mapa != Vector2.INF and area.has_point(destino_mapa):
+		_icone_mapa(ci, "destino", para_tela.call(destino_mapa), 8.0 if marcas_inimigos else 11.0)
 	# monstros acordados por perto
 	if marcas_inimigos:
 		for e in get_tree().get_nodes_in_group("inimigos"):
@@ -1276,32 +1303,238 @@ func _minimapa(ci: CanvasItem) -> void:
 	ci.draw_string(fonte, faixa.position + Vector2(6, 15), regiao, HORIZONTAL_ALIGNMENT_LEFT, faixa.size.x - 8, 13, Color(1, 1, 1, 0.85))
 
 
+const REGIOES_MAPA := [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3000, 4700)], ["Terras Sombrias", Vector2(3000, 1500)],
+	["Bosque Antigo", Vector2(7700, 5200)], ["Costa", Vector2(9700, 6000)], ["Montanhas", Vector2(8400, 1500)],
+	["Ilha Esquecida", Vector2(13850, 7200)], ["Infestação", Vector2(13850, 4500)], ["Ruínas Altas", Vector2(13850, 1500)],
+	["Planície de Neve", Vector2(19900, 7400)], ["Geleira das Hordas", Vector2(18600, 5200)], ["Bosque de Cristal", Vector2(21200, 5200)],
+	["Trono do Inverno", Vector2(19900, 2300)]]
+
+
 func _mapa_inteiro() -> void:
 	var w: Node = main.world
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.85))
-	var altura := size.y - 90.0
-	var largura: float = altura * w.TAMANHO.x / w.TAMANHO.y
-	if largura > size.x - 220.0:
-		largura = size.x - 220.0
-		altura = largura * w.TAMANHO.y / w.TAMANHO.x
-	var destino := Rect2(Vector2((size.x - largura) / 2.0, 55), Vector2(largura, altura))
-	_desenhar_mapa(self, destino, Rect2(Vector2.ZERO, w.TAMANHO), false)
-	_texto_centro(Vector2(size.x / 2.0, 28), "MAPA", 26, Color(1, 0.8, 0.5))
-	var y_sombrio: float = destino.position.y + w.LIMITE_SOMBRIO * destino.size.y / w.TAMANHO.y
-	draw_dashed_line(Vector2(destino.position.x, y_sombrio), Vector2(destino.end.x, y_sombrio), Color(0.7, 0.45, 1.0, 0.6), 2.0, 8.0)
-	draw_string(fonte, Vector2(destino.end.x + 12, y_sombrio - 8), "Terras Sombrias", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.55, 1.0))
-	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 16), "Fogueira acesa", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.6, 0.2))
-	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 38), "Guardião", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.3, 0.25))
-	draw_string(fonte, Vector2(destino.end.x + 12, destino.position.y + 60), "Vila", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.65, 0.4))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, 0.95))
+	rect_mapa = Rect2(Vector2(12, 52), Vector2(size.x - 24, size.y - 64))
+	mapa_zoom = clampf(mapa_zoom, 1.2, w.TAMANHO.x / rect_mapa.size.x * 1.05)
+	var meia: Vector2 = rect_mapa.size * mapa_zoom / 2.0
+	mapa_centro = mapa_centro.clamp(Vector2.ZERO, w.TAMANHO)
+	var area := Rect2(mapa_centro - meia, meia * 2.0)
+	_desenhar_mapa(self, rect_mapa, area, false)
+	var escala: float = 1.0 / mapa_zoom
+	var para_tela := func(p: Vector2) -> Vector2:
+		return rect_mapa.position + (p - area.position) * escala
 	# nomes das regiões
-	var esc_mapa: float = destino.size.x / w.TAMANHO.x
-	for regiao in [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3000, 4700)], ["Terras Sombrias", Vector2(3000, 1500)],
-			["Bosque Antigo", Vector2(7700, 5200)], ["Costa", Vector2(9700, 6000)], ["Montanhas", Vector2(8400, 1500)],
-			["Ilha Esquecida", Vector2(13850, 7200)], ["Infestação", Vector2(13850, 4500)], ["Ruínas Altas (andar de cima)", Vector2(13850, 1500)]]:
-		var pr: Vector2 = destino.position + regiao[1] * esc_mapa
-		draw_string_outline(fonte, pr - Vector2(70, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 15, 4, Color(0, 0, 0, 0.7))
-		draw_string(fonte, pr - Vector2(70, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 15, Color(1, 1, 1, 0.55))
-	_texto_centro(Vector2(size.x / 2.0, size.y - 18), "Toque para fechar", 16, Color(1, 1, 1, 0.6))
+	var tam_regiao := int(clampf(15.0 * 7.0 / mapa_zoom, 13.0, 26.0))
+	for regiao in REGIOES_MAPA:
+		if area.has_point(regiao[1]) and main.foi_explorado(regiao[1]):
+			var pr: Vector2 = para_tela.call(regiao[1])
+			draw_string_outline(fonte, pr - Vector2(110, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 220, tam_regiao, 5, Color(0, 0, 0, 0.75))
+			draw_string(fonte, pr - Vector2(110, 0), regiao[0], HORIZONTAL_ALIGNMENT_CENTER, 220, tam_regiao, Color(1, 1, 1, 0.7))
+	# informação do que foi tocado
+	if mapa_info != "":
+		var largura := fonte.get_string_size(mapa_info, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 20.0
+		var caixa := Rect2(mapa_info_pos + Vector2(-largura / 2.0, -52), Vector2(largura, 30))
+		draw_rect(caixa, Color(0.08, 0.08, 0.1, 0.92))
+		draw_rect(caixa, Color(0.9, 0.7, 0.4), false, 2.0)
+		draw_string(fonte, caixa.position + Vector2(10, 21), mapa_info, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.92, 0.75))
+	# topo: título e ajuda
+	draw_rect(Rect2(0, 0, size.x, 48), Color(0.06, 0.06, 0.08, 0.95))
+	draw_string(fonte, Vector2(18, 32), "MAPA", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.8, 0.5))
+	draw_string(fonte, Vector2(100, 31), "Arraste para andar · pinça ou +/− para zoom · toque num ícone para ver · toque no chão para marcar destino",
+		HORIZONTAL_ALIGNMENT_LEFT, size.x - 560, 14, Color(1, 1, 1, 0.6))
+	# botões
+	mapa_botoes = []
+	var x := size.x - 56.0
+	for id in ["fechar", "mais", "menos", "eu", "limpar"]:
+		if id == "limpar" and destino_mapa == Vector2.INF:
+			continue
+		var r := Rect2(Vector2(x, 4), Vector2(44, 40))
+		mapa_botoes.append([id, r])
+		draw_rect(r, Color(0.2, 0.2, 0.24, 0.95))
+		draw_rect(r, Color(0.7, 0.55, 0.35), false, 2.0)
+		var c := r.get_center()
+		match id:
+			"fechar":
+				draw_line(c + Vector2(-9, -9), c + Vector2(9, 9), Color.WHITE, 3.0)
+				draw_line(c + Vector2(9, -9), c + Vector2(-9, 9), Color.WHITE, 3.0)
+			"mais":
+				draw_line(c + Vector2(-10, 0), c + Vector2(10, 0), Color.WHITE, 3.0)
+				draw_line(c + Vector2(0, -10), c + Vector2(0, 10), Color.WHITE, 3.0)
+			"menos":
+				draw_line(c + Vector2(-10, 0), c + Vector2(10, 0), Color.WHITE, 3.0)
+			"eu":
+				draw_arc(c, 9, 0, TAU, 20, Color.WHITE, 2.5, true)
+				draw_circle(c, 3, Color.WHITE)
+			"limpar":
+				_icone_mapa(self, "destino", c, 9.0)
+				draw_line(c + Vector2(-12, 10), c + Vector2(12, -10), Color(1, 0.4, 0.3), 2.5)
+		x -= 50.0
+	# legenda
+	var leg := Vector2(18, size.y - 24)
+	for item in [["fogueira", "Fogueira"], ["vila", "Vila"], ["mercador", "Mercador"], ["ferreiro", "Ferreiro"], ["barco", "Barco"],
+			["escada", "Escada"], ["guardiao", "Guardião"], ["destino", "Destino"]]:
+		draw_rect(Rect2(leg + Vector2(-8, -18), Vector2(118, 26)), Color(0, 0, 0, 0.55))
+		_icone_mapa(self, item[0], leg + Vector2(4, -5), 7.0)
+		draw_string(fonte, leg + Vector2(16, 0), item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+		leg.x += 124.0
+
+
+func _input_mapa(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			mapa_zoom /= 1.2
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			mapa_zoom *= 1.2
+		queue_redraw()
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			for b in mapa_botoes:
+				if (b[1] as Rect2).grow(6.0).has_point(event.position):
+					_botao_mapa(b[0])
+					return
+			mapa_dedos[event.index] = event.position
+			if mapa_dedos.size() == 1:
+				mapa_arrastou = 0.0
+		else:
+			var era_toque := mapa_dedos.size() == 1 and mapa_arrastou < 14.0 and mapa_dedos.has(event.index)
+			mapa_dedos.erase(event.index)
+			if era_toque:
+				_toque_no_mapa(event.position)
+			if mapa_dedos.size() > 0:
+				mapa_arrastou = 999.0  # soltou um dedo da pinça: não vale como toque
+		queue_redraw()
+	elif event is InputEventScreenDrag:
+		if not mapa_dedos.has(event.index):
+			return
+		if mapa_dedos.size() == 1:
+			mapa_centro -= event.relative * mapa_zoom
+			mapa_arrastou += event.relative.length()
+		elif mapa_dedos.size() >= 2:
+			var outros: Array = mapa_dedos.keys().filter(func(k): return k != event.index)
+			var outro: Vector2 = mapa_dedos[outros[0]]
+			var antes: float = (mapa_dedos[event.index] as Vector2).distance_to(outro)
+			var depois: float = event.position.distance_to(outro)
+			if antes > 10.0 and depois > 10.0:
+				mapa_zoom *= antes / depois
+			mapa_arrastou = 999.0
+		mapa_dedos[event.index] = event.position
+		queue_redraw()
+
+
+func _botao_mapa(id: String) -> void:
+	match id:
+		"fechar":
+			alternar_mapa()
+		"mais":
+			mapa_zoom /= 1.5
+		"menos":
+			mapa_zoom *= 1.5
+		"eu":
+			mapa_centro = main.player.global_position
+		"limpar":
+			destino_mapa = Vector2.INF
+			mapa_info = ""
+	queue_redraw()
+
+
+## Tocou no mapa: se for perto de um ícone, mostra o nome; se não, marca (ou tira) o destino.
+func _toque_no_mapa(pos_tela: Vector2) -> void:
+	if not rect_mapa.has_point(pos_tela):
+		return
+	var area_pos: Vector2 = mapa_centro - rect_mapa.size * mapa_zoom / 2.0
+	var mundo: Vector2 = area_pos + (pos_tela - rect_mapa.position) * mapa_zoom
+	var raio := 26.0 * mapa_zoom
+	if destino_mapa != Vector2.INF and destino_mapa.distance_to(mundo) < raio:
+		destino_mapa = Vector2.INF
+		mapa_info = "Destino apagado"
+		mapa_info_pos = pos_tela
+		return
+	var melhor := ""
+	var melhor_d := raio
+	for m in _marcas_mapa():
+		var d: float = (m[1] as Vector2).distance_to(mundo)
+		if d < melhor_d:
+			melhor_d = d
+			melhor = m[2]
+	if melhor != "":
+		mapa_info = melhor
+		mapa_info_pos = pos_tela
+		return
+	if not main.foi_explorado(mundo):
+		mapa_info = "Lugar ainda não explorado"
+		mapa_info_pos = pos_tela
+		return
+	destino_mapa = mundo
+	mapa_info = "Destino: %s" % main.world.nome_regiao(mundo)
+	mapa_info_pos = pos_tela
+
+
+## Tudo que tem ícone no mapa: [tipo, posição, nome]. Só o que já foi explorado.
+func _marcas_mapa() -> Array:
+	var w: Node = main.world
+	var lista: Array = []
+	for v in w.vilas:
+		if main.foi_explorado(v["centro"]):
+			lista.append(["vila", v["centro"], v["nome"]])
+	for n in main.npcs:
+		if main.foi_explorado(n.global_position) and n.tipo in ["mercador", "ferreiro", "barqueiro", "pescador"]:
+			var tipo_i: String = "barco" if n.tipo == "barqueiro" else ("mercador" if n.tipo == "pescador" else n.tipo)
+			lista.append([tipo_i, n.global_position, n.nome()])
+	for f in main.fogueiras:
+		if main.foi_explorado(f.global_position):
+			lista.append(["fogueira" if f.acesa else "fogueira_apagada", f.global_position, "Fogueira acesa" if f.acesa else "Fogueira (apagada)"])
+	for par in w.ESCADAS:
+		for k in 2:
+			if main.foi_explorado(par[k]):
+				lista.append(["escada", par[k], "Escada para %s" % ("cima" if k == 0 else "baixo")])
+	for i in w.arenas_chefe.size():
+		lista.append(["guardiao" if main.chefe_disponivel(i) else "guardiao_morto", w.arenas_chefe[i], "Guardião das Cinzas" + ("" if main.chefe_disponivel(i) else " (volta logo)")])
+	return lista
+
+
+## Ícones do mapa e do minimapa (r = tamanho).
+func _icone_mapa(ci: CanvasItem, tipo: String, p: Vector2, r: float) -> void:
+	var preto := Color(0, 0, 0, 0.8)
+	match tipo:
+		"fogueira", "fogueira_apagada":
+			var acesa := tipo == "fogueira"
+			ci.draw_circle(p, r * 1.05, preto)
+			var cor := Color(1, 0.55, 0.15) if acesa else Color(0.55, 0.55, 0.55)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 0.95), p + Vector2(r * 0.6, r * 0.1), p + Vector2(r * 0.35, r * 0.7),
+				p + Vector2(-r * 0.35, r * 0.7), p + Vector2(-r * 0.6, r * 0.1)]), cor)
+			if acesa:
+				ci.draw_circle(p + Vector2(0, r * 0.25), r * 0.3, Color(1, 0.9, 0.4))
+		"vila":
+			ci.draw_rect(Rect2(p + Vector2(-r, -r * 0.2), Vector2(r * 2.0, r * 1.2)).grow(1.5), preto)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 1.25, -r * 0.1), p + Vector2(0, -r * 1.2), p + Vector2(r * 1.25, -r * 0.1)]), preto)
+			ci.draw_rect(Rect2(p + Vector2(-r * 0.8, -r * 0.1), Vector2(r * 1.6, r)), Color(0.9, 0.75, 0.5))
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r, -r * 0.1), p + Vector2(0, -r * 0.95), p + Vector2(r, -r * 0.1)]), Color(0.75, 0.3, 0.2))
+		"mercador":
+			ci.draw_circle(p, r * 1.05, preto)
+			ci.draw_circle(p, r * 0.85, Color(0.95, 0.78, 0.25))
+			ci.draw_circle(p, r * 0.5, Color(0.8, 0.6, 0.15))
+		"ferreiro":
+			ci.draw_rect(Rect2(p + Vector2(-r, -r * 0.55), Vector2(r * 2.0, r * 1.35)), preto)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.9, -r * 0.45), p + Vector2(r * 0.9, -r * 0.45), p + Vector2(r * 0.5, 0),
+				p + Vector2(r * 0.3, 0), p + Vector2(r * 0.5, r * 0.7), p + Vector2(-r * 0.5, r * 0.7), p + Vector2(-r * 0.3, 0), p + Vector2(-r * 0.5, 0)]), Color(0.75, 0.75, 0.8))
+		"barco":
+			ci.draw_circle(p, r * 1.1, preto)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.9, r * 0.2), p + Vector2(r * 0.9, r * 0.2), p + Vector2(r * 0.55, r * 0.7), p + Vector2(-r * 0.55, r * 0.7)]), Color(0.7, 0.5, 0.3))
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 0.9), p + Vector2(r * 0.7, r * 0.1), p + Vector2(0, r * 0.1)]), Color(0.95, 0.95, 1))
+		"escada":
+			ci.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), preto)
+			for k in 3:
+				ci.draw_rect(Rect2(p + Vector2(-r * 0.8 + k * r * 0.55, r * 0.4 - k * r * 0.55), Vector2(r * 1.6 - k * r * 0.55, r * 0.35)), Color(0.85, 0.82, 0.75))
+		"guardiao", "guardiao_morto":
+			var cor_g := Color(0.95, 0.25, 0.15) if tipo == "guardiao" else Color(0.45, 0.4, 0.4)
+			ci.draw_circle(p, r * 1.05, preto)
+			ci.draw_circle(p, r * 0.85, cor_g)
+			ci.draw_line(p + Vector2(-r * 0.45, -r * 0.45), p + Vector2(r * 0.45, r * 0.45), preto, 2.0)
+			ci.draw_line(p + Vector2(r * 0.45, -r * 0.45), p + Vector2(-r * 0.45, r * 0.45), preto, 2.0)
+		"destino":
+			ci.draw_line(p + Vector2(-r * 0.4, r), p + Vector2(-r * 0.4, -r * 1.1), preto, 4.0)
+			ci.draw_line(p + Vector2(-r * 0.4, r), p + Vector2(-r * 0.4, -r * 1.1), Color.WHITE, 2.0)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.4, -r * 1.1), p + Vector2(r * 0.9, -r * 0.7), p + Vector2(-r * 0.4, -r * 0.3)]), Color(1, 0.3, 0.3))
 
 
 # ---------- morte ----------
@@ -1660,6 +1893,22 @@ func _draw() -> void:
 		cor.a = clampf(m[2], 0.0, 1.0)
 		_texto_centro(Vector2(size.x / 2.0, y), m[0], 20, cor, size.x - 200)
 		y += 28
+	# faixa com o nome da região
+	if t_banner > 0.0 and not morte_ativa:
+		var alfa := clampf(t_banner, 0.0, 1.0) * clampf((3.0 - t_banner) * 3.0, 0.0, 1.0)
+		var yb := size.y * 0.2
+		draw_rect(Rect2(size.x / 2.0 - 230, yb - 30, 460, 44), Color(0, 0, 0, 0.45 * alfa))
+		_texto_centro(Vector2(size.x / 2.0, yb - 8), regiao_banner, 30, Color(1, 0.9, 0.7, alfa), 460)
+	# seta até o destino marcado no mapa
+	if destino_mapa != Vector2.INF and not morte_ativa:
+		var tela_j: Vector2 = get_viewport().canvas_transform * main.player.global_position
+		var dir_d: Vector2 = (destino_mapa - main.player.global_position).normalized()
+		var ponta := tela_j + dir_d * 78.0
+		var seta := PackedVector2Array([ponta + dir_d * 14.0, ponta + dir_d.rotated(2.4) * 12.0, ponta + dir_d.rotated(-2.4) * 12.0])
+		draw_colored_polygon(seta, Color(0, 0, 0, 0.6))
+		draw_colored_polygon(PackedVector2Array([ponta + dir_d * 11.0, ponta + dir_d.rotated(2.4) * 9.0, ponta + dir_d.rotated(-2.4) * 9.0]), Color(1, 0.35, 0.3))
+		var metros := int(main.player.global_position.distance_to(destino_mapa) / 20.0)
+		_texto_centro(ponta + dir_d * 30.0, "%d m" % metros, 14, Color(1, 0.85, 0.75), 120)
 	# dica de interação
 	var dica := texto_usar
 	if dica != "USAR" and not morte_ativa:

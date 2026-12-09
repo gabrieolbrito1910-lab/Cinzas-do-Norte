@@ -785,8 +785,30 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 # =====================================================================
 
 ## anim: t, passo, estado, progresso (0..1 do aviso de ataque), furioso, flash, raio
+## Versão de gelo dos desenhos (monstros da Ilha Gélida): troca as cores principais.
+static var gelo := false
+
 static func monstro(ci: CanvasItem, tipo: String, anim: Dictionary) -> void:
+	gelo = tipo in ["lobo_glacial", "yeti", "minotauro_gelo", "golem_cristal", "gargula_gelo", "lich_gelo", "dragao_gelo"]
+	if gelo:
+		# aura fria em volta
+		var rr := float(anim.get("raio", 20.0))
+		ci.draw_circle(Vector2.ZERO, rr * 1.35, Color(0.6, 0.85, 1.0, 0.07 + 0.04 * pulso(float(anim.get("t", 0.0)), 2.0)))
 	match tipo:
+		"lobo_glacial":
+			_lobo(ci, anim)
+		"yeti":
+			_urso(ci, anim)
+		"minotauro_gelo":
+			_minotauro(ci, anim)
+		"golem_cristal":
+			_golem(ci, anim)
+		"gargula_gelo":
+			_gargula(ci, anim)
+		"lich_gelo":
+			_lich(ci, anim)
+		"dragao_gelo":
+			_dragao(ci, anim)
 		"lobo", "lobo_sombrio":
 			_lobo(ci, anim, tipo == "lobo_sombrio")
 		"golem":
@@ -852,6 +874,8 @@ static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> vo
 	var t: float = anim.get("t", 0.0)
 	var passo: float = anim.get("passo", 0.0)
 	var cor := Color(0.52, 0.52, 0.55) if not sombrio else Color(0.2, 0.17, 0.26)
+	if gelo:
+		cor = Color(0.78, 0.86, 0.95)
 	if sombrio:
 		# fumaça escura saindo do corpo
 		for k in 4:
@@ -1078,6 +1102,9 @@ static func _golem(ci: CanvasItem, anim: Dictionary, lava: bool = false) -> void
 	var t: float = anim.get("t", 0.0)
 	var pedra := Color(0.3, 0.27, 0.27) if not lava else Color(0.22, 0.14, 0.12)
 	var brasa := Color(1.0, 0.45, 0.15, 0.6 + 0.4 * pulso(t, 2.5))
+	if gelo:
+		pedra = Color(0.42, 0.52, 0.78)
+		brasa = Color(0.7, 0.95, 1.0, 0.7 + 0.3 * pulso(t, 2.5))
 	if lava:
 		# calor saindo do corpo
 		ci.draw_circle(Vector2.ZERO, 30 * e, Color(1, 0.35, 0.1, 0.08 + 0.05 * pulso(t, 3.0)))
@@ -1151,7 +1178,7 @@ static func _aranha(ci: CanvasItem, anim: Dictionary) -> void:
 static func _minotauro(ci: CanvasItem, anim: Dictionary) -> void:
 	var e: float = float(anim.get("raio", 22.0)) / 22.0
 	var t: float = anim.get("t", 0.0)
-	var pelo := Color(0.28, 0.2, 0.16)
+	var pelo := Color(0.28, 0.2, 0.16) if not gelo else Color(0.45, 0.58, 0.75)
 	var p := sin(float(anim.get("passo", 0.0))) * 5.0
 	# cascos
 	oval(ci, Vector2(p + 2, 10) * e, 6 * e, 4.5 * e, Color(0.12, 0.1, 0.1))
@@ -1183,7 +1210,7 @@ static func _minotauro(ci: CanvasItem, anim: Dictionary) -> void:
 static func _gargula(ci: CanvasItem, anim: Dictionary) -> void:
 	var e: float = float(anim.get("raio", 22.0)) / 22.0
 	var t: float = anim.get("t", 0.0)
-	var pedra := Color(0.42, 0.42, 0.45)
+	var pedra := Color(0.42, 0.42, 0.45) if not gelo else Color(0.55, 0.66, 0.8)
 	# asas de pedra que batem devagar
 	var bate := sin(t * 4.0) * 0.15
 	for lado: float in [-1.0, 1.0]:
@@ -1253,7 +1280,7 @@ static func _javali(ci: CanvasItem, anim: Dictionary) -> void:
 
 static func _urso(ci: CanvasItem, anim: Dictionary) -> void:
 	var e: float = float(anim.get("raio", 22.0)) / 22.0
-	var cor := Color(0.32, 0.22, 0.15)
+	var cor := Color(0.32, 0.22, 0.15) if not gelo else Color(0.86, 0.88, 0.93)  # gelo = yeti
 	var p := sin(float(anim.get("passo", 0.0))) * 5.0
 	for pata: Vector2 in [Vector2(10 + p, 12), Vector2(10 - p, -12), Vector2(-10 - p, 12), Vector2(-10 + p, -12)]:
 		oval(ci, pata * e, 6 * e, 5 * e, cor.darkened(0.2))
@@ -1466,8 +1493,8 @@ static func _vigia(ci: CanvasItem, anim: Dictionary) -> void:
 static func _dragao(ci: CanvasItem, anim: Dictionary) -> void:
 	var e: float = float(anim.get("raio", 30.0)) / 30.0
 	var t: float = anim.get("t", 0.0)
-	var cor := Color(0.6, 0.18, 0.12)
-	var barriga := Color(0.95, 0.7, 0.35)
+	var cor := Color(0.6, 0.18, 0.12) if not gelo else Color(0.3, 0.5, 0.78)
+	var barriga := Color(0.95, 0.7, 0.35) if not gelo else Color(0.85, 0.95, 1.0)
 	# asas grandes batendo
 	var bate := sin(t * 3.0) * 0.18
 	for lado: float in [-1.0, 1.0]:
@@ -1508,9 +1535,9 @@ static func _dragao(ci: CanvasItem, anim: Dictionary) -> void:
 static func _lich(ci: CanvasItem, anim: Dictionary) -> void:
 	var e: float = float(anim.get("raio", 18.0)) / 18.0
 	var t: float = anim.get("t", 0.0)
-	var manto := Color(0.25, 0.15, 0.38)
-	var osso := Color(0.88, 0.86, 0.78)
-	var magia := Color(0.75, 0.45, 1.0)
+	var manto := Color(0.25, 0.15, 0.38) if not gelo else Color(0.16, 0.28, 0.48)
+	var osso := Color(0.88, 0.86, 0.78) if not gelo else Color(0.85, 0.93, 1.0)
+	var magia := Color(0.75, 0.45, 1.0) if not gelo else Color(0.55, 0.9, 1.0)
 	# manto rasgado flutuando
 	var pts := PackedVector2Array()
 	for k in 14:

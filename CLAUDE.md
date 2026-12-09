@@ -8,7 +8,11 @@
 - Mapa 10800x9000: original em x 0–6000, y 3000–9000; Terras Sombrias x 0–6000, y 0–3000;
   leste (bosque/costa/mar) x 6000–10800, y 3000–9000; montanhas bloqueadas no canto nordeste.
   Ilha Esquecida além do mar: andar 0 = `world.ILHA`, andar de cima = `world.ANDAR_CIMA` (lado a lado no mapa,
-  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar`). Mapa total 16800x9000.
+  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar_para("ilha"/"ilha3"/"porto")`). Mapa total 22800x9000.
+  Ilha Gélida (ilha 3) = `world.ILHA3` (x 17400–22400), partes por `world.parte_ilha3()` (sul/geleira/cristal/trono), spawns em `main._gerar_spawns_ilha3()`.
+  Polígonos pequenos longe da origem (x > 14000) perdem precisão: `_disco` desenha em volta do zero com draw_set_transform.
+  Chão: textura com `world.SUB` (2) pixels por célula, filtro linear; o mapa do HUD usa `origem * w.SUB`. Brilho da água em `scripts/brilho_agua.gd`.
+  Mapa aberto interativo no hud (`_mapa_inteiro`, `_input_mapa`, `_marcas_mapa`, `_icone_mapa`, `destino_mapa`).
   `Visual.economico` pula contornos quando há mais de 14 monstros na tela (hordas).
   As sementes do mapa antigo usam LARGURA_ANTIGA (6000): não troque, senão árvores e monstros mudam de lugar.
   Save versão 5 (posição, construções, tarefas, skills); saves < 3 têm o renascer movido 3000 px para baixo.
@@ -26,7 +30,8 @@
   Balanço de lure: `godot --headless -s res://tests/lure.gd -- tanque` (demora ~5 min).
 - Tasks automáticas: `main.tasks` (tipo -> {etapa, feitos}), `Data.etapa_task()`/`premio_task()`. Não há mais NPC de tarefas.
 - Raridade: `Data.RARIDADE_ITEM` (0 branco … 4 laranja). 12 sets, 3 por cor (guerreiro/arqueiro/mago), atributos = base × 1,5/2,5/3,5/5;
-  o item é pintado na cor da raridade. Itens com `guardado: true` não caem nem aparecem na wiki. Continente até azul, Ilha Esquecida verde/azul/roxo; laranja = ilha 3.
+  o item é pintado na cor da raridade. Itens com `guardado: true` não caem nem aparecem na wiki. Continente até azul, Ilha Esquecida verde/azul/roxo; Ilha Gélida roxo/laranja
+  (laranja: sets solar, fênix e astral). Monstros de gelo reaproveitam os desenhos com `Visual.gelo`.
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium()`. `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
 - Single: `Data.MULT_SINGLE` (+25%). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).

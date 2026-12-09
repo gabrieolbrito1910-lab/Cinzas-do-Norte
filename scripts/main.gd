@@ -234,6 +234,66 @@ func _gerar_spawns() -> void:
 	_gerar_spawns_sombrios()
 	_gerar_spawns_leste()
 	_gerar_spawns_ilha()
+	_gerar_spawns_ilha3()
+
+
+## Ilha Gélida (ilha 3).
+##  - sul (planície de neve): lobos glaciais e yetis em grupinhos de 2–3, para aquecer;
+##  - oeste (geleira): hordas de 5–7 para lurar (yeti, minotauro de gelo, golem de cristal), até 10 mil XP;
+##  - leste (bosque de cristal) e norte (trono do inverno): monstros fortes espalhados para matar
+##    um por um (gárgula, feiticeira, lich do inverno, dragão de gelo), de 12 a 20 mil XP.
+func _gerar_spawns_ilha3() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 30303
+	var ilha: Rect2 = world.ILHA3.grow(-450.0)
+	# sul
+	var criados := 0
+	var tentativas := 0
+	while criados < 26 and tentativas < 2000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(world.SUL_ILHA3 + 100.0, ilha.end.y - 350.0))
+		if not _lugar_livre_ilha(p):
+			continue
+		var tipo := _sortear([["lobo_glacial", 3], ["yeti", 2]], rng.randf())
+		for i in rng.randi_range(2, 3):
+			spawns.append({"tipo": tipo, "pos": p + Vector2.from_angle(i * 2.1) * 60.0, "no": null})
+		criados += 1
+	# geleira (oeste): hordas
+	tentativas = 0
+	var hordas := 0
+	while hordas < 30 and tentativas < 3000:
+		tentativas += 1
+		var c := Vector2(rng.randf_range(ilha.position.x + 100, world.MEIO_ILHA3 - 250.0), rng.randf_range(world.NORTE_ILHA3 + 200.0, world.SUL_ILHA3 - 200.0))
+		if not _lugar_livre_ilha(c):
+			continue
+		var tipo := _sortear([["yeti", 3], ["minotauro_gelo", 3], ["lobo_glacial", 2], ["golem_cristal", 2]], rng.randf())
+		var quantidade := rng.randi_range(5, 7)
+		for i in quantidade:
+			var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
+			if world.is_agua(p):
+				continue
+			spawns.append({"tipo": tipo, "pos": p, "no": null})
+		hordas += 1
+	# bosque de cristal (leste) e trono do inverno (norte): um por um, espalhados
+	tentativas = 0
+	criados = 0
+	while criados < 75 and tentativas < 4000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(ilha.position.y, world.SUL_ILHA3 - 150.0))
+		var parte: String = world.parte_ilha3(p)
+		if parte == "geleira" or not _lugar_livre_ilha(p):
+			continue
+		var perto := false
+		for s2 in spawns:
+			if s2["pos"].distance_to(p) < 360.0:
+				perto = true
+				break
+		if perto:
+			continue
+		var tipo := _sortear([["gargula_gelo", 4], ["feiticeira_gelo", 3], ["lich_gelo", 1]], rng.randf()) if parte == "cristal" \
+			else _sortear([["lich_gelo", 3], ["dragao_gelo", 3], ["feiticeira_gelo", 1]], rng.randf())
+		spawns.append({"tipo": tipo, "pos": p, "no": null})
+		criados += 1
 
 
 ## Ilha Esquecida. Andar 0: corpo a corpo; no norte, infestações (hordas grandes) para
@@ -614,7 +674,17 @@ func foi_explorado(pos: Vector2) -> bool:
 
 func _aplicar_explorado(dados: PackedByteArray) -> void:
 	if dados.size() != explorado.size():
-		return
+		# o mapa cresceu para a direita (ilha 3): copia linha por linha o que já estava explorado
+		if dados.size() == 0 or dados.size() % world.linhas != 0:
+			return
+		var colunas_antigas: int = dados.size() / world.linhas
+		var novo := PackedByteArray()
+		novo.resize(explorado.size())
+		novo.fill(0)
+		for y in world.linhas:
+			for x in mini(colunas_antigas, world.colunas):
+				novo[y * world.colunas + x] = dados[y * colunas_antigas + x]
+		dados = novo
 	explorado = dados
 	for y in world.linhas:
 		for x in world.colunas:
@@ -1003,20 +1073,62 @@ func comprar(id: String) -> String:
 
 ## Leva o jogador entre o Porto e a Ilha Esquecida. Retorna o erro ou "".
 func viajar(para_ilha: bool) -> String:
-	var preco: int = Data.PRECO_BARCO_IDA if para_ilha else Data.PRECO_BARCO_VOLTA
+	return viajar_para("ilha" if para_ilha else "porto")
+
+
+## Preço do barco até o destino ("porto", "ilha" ou "ilha3"), saindo de onde o jogador está.
+func preco_barco(destino: String) -> int:
+	match destino:
+		"ilha3":
+			return Data.PRECO_BARCO_ILHA3
+		"ilha":
+			return Data.PRECO_BARCO_VOLTA if world.na_ilha3(player.global_position) else Data.PRECO_BARCO_IDA
+	return Data.PRECO_BARCO_VOLTA
+
+
+func cais_de(destino: String) -> Vector2:
+	match destino:
+		"ilha":
+			return world.CAIS_ILHA
+		"ilha3":
+			return world.CAIS_ILHA3
+	return world.CAIS_PORTO
+
+
+## Onde o jogador está, em termos de barco: "porto" (continente), "ilha" ou "ilha3".
+func lugar_barco() -> String:
+	var pos: Vector2 = player.global_position
+	if world.na_ilha3(pos):
+		return "ilha3"
+	if world.na_ilha(pos) or world.no_andar_cima(pos):
+		return "ilha"
+	return "porto"
+
+
+func viajar_para(destino: String) -> String:
+	var preco := preco_barco(destino)
 	if int(player.mochila.get("moedas", 0)) < preco:
 		return "A viagem custa %d moedas." % preco
 	player.remover_item("moedas", preco)
-	player.global_position = world.CAIS_ILHA if para_ilha else world.CAIS_PORTO
+	player.global_position = cais_de(destino)
 	player.entrada = Vector2.ZERO
 	bot.desligar()
 	camera_reset()
 	salvar()
-	hud.mensagem("Você chegou %s." % ("à Ilha Esquecida" if para_ilha else "ao Porto"), Color(0.6, 0.85, 1.0))
+	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida"}[destino], Color(0.6, 0.85, 1.0))
 	return ""
 
 
-## Teleporte rápido (só premium): do continente vai direto para a Ilha Esquecida; na ilha, volta ao Porto. Grátis.
+## Teleporte rápido (só premium), grátis: continente -> Ilha Esquecida -> Ilha Gélida -> Porto.
+func destino_teleporte() -> String:
+	match lugar_barco():
+		"porto":
+			return "ilha"
+		"ilha":
+			return "ilha3"
+	return "porto"
+
+
 func teleporte_premium() -> String:
 	if not premium:
 		return "O teleporte rápido é só para conta premium."
@@ -1024,14 +1136,14 @@ func teleporte_premium() -> String:
 		return "Você está morto."
 	if player.t_combate > 0.0:
 		return "Saia do combate para se teleportar (%d s)." % int(ceil(player.t_combate))
-	var na_ilha: bool = world.na_ilha(player.global_position) or world.no_andar_cima(player.global_position)
-	player.global_position = world.CAIS_PORTO if na_ilha else world.CAIS_ILHA
+	var destino := destino_teleporte()
+	player.global_position = cais_de(destino)
 	player.entrada = Vector2.ZERO
 	bot.desligar()
 	camera_reset()
 	efeito_teleporte()
 	salvar()
-	hud.mensagem("Teleporte premium: você está %s." % ("no Porto" if na_ilha else "na Ilha Esquecida"), Color(0.75, 0.6, 1.0))
+	hud.mensagem("Teleporte premium: você está %s." % {"porto": "no Porto", "ilha": "na Ilha Esquecida", "ilha3": "na Ilha Gélida"}[destino], Color(0.75, 0.6, 1.0))
 	return ""
 
 

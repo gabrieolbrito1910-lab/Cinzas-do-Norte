@@ -9,6 +9,7 @@ var tanque := false  # monstros imortais: mede só se o guerreiro aguenta segura
 
 const LOW := ["esqueleto", "troll", "espectro", "lobo_sombrio"]
 const ILHA := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes"]
+const ILHA3 := ["lobo_glacial", "yeti", "minotauro_gelo", "golem_cristal"]
 const CASOS := [
 	# [nível, quantidade, monstros, set, nome, vocação]
 	[40, 15, LOW, "barbaro", "40 guerreiro · 15 low", "guerreiro"],
@@ -18,6 +19,12 @@ const CASOS := [
 	[60, 12, ILHA, "sombrio", "60 guerreiro · 12 ilha (sofre)", "guerreiro"],
 	[80, 15, ILHA, "draconico", "80 guerreiro · 15 ilha", "guerreiro"],
 	[80, 15, ILHA, "vento", "80 arqueiro · 15 ilha (morre)", "arqueiro"],
+	[100, 8, ILHA3, "draconico", "ilha3 100 guerreiro roxo · 8", "guerreiro"],
+	[100, 8, ILHA3, "draconico4", "ilha3 100 guerreiro roxo★4 · 8", "guerreiro"],
+	[110, 12, ILHA3, "draconico4", "ilha3 110 guerreiro roxo★4 · 12", "guerreiro"],
+	[110, 15, ILHA3, "draconico4", "ilha3 110 guerreiro roxo★4 · 15", "guerreiro"],
+	[90, 8, ILHA3, "draconico", "ilha3 90 guerreiro roxo · 8", "guerreiro"],
+	[120, 12, ILHA3, "solar", "ilha3 120 guerreiro laranja · 12", "guerreiro"],
 ]
 
 const SETS := {
@@ -25,6 +32,8 @@ const SETS := {
 	"sombrio": ["espada_sombria", "capuz_sombrio", "armadura_sombria", "calca_sombria", "botas_sombrias", "capa_sombria", "escudo_sombrio"],
 	"mago": ["cajado_runico", "chapeu_mago", "manto_mago", "calca_mago", "botas_mago", "capa_mago"],
 	"vento": ["arco_vento", "elmo_vento", "armadura_vento", "calca_vento", "botas_vento", "capa_vento"],
+	"draconico4": ["espada_draconica#4", "elmo_draconico#4", "armadura_draconica#4", "calca_draconica#4", "botas_draconicas#4", "capa_draconica#4", "escudo_draconico#4"],
+	"solar": ["espada_solar", "elmo_solar", "armadura_solar", "calca_solar", "botas_solares", "capa_solar", "escudo_solar"],
 	"draconico": ["espada_draconica", "elmo_draconico", "armadura_draconica", "calca_draconica", "botas_draconicas", "capa_draconica", "escudo_draconico"],
 }
 

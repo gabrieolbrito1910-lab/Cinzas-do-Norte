@@ -222,4 +222,35 @@ func _rodar() -> void:
 		p.vida = p.vida_max()
 		await physics_frame
 	await _foto("16_ruinas")
+	# Ilha Gélida (ilha 3)
+	p.mochila["moedas"] = 5000
+	main.viajar_para("ilha3")
+	for i in 60:
+		p.vida = p.vida_max()
+		await physics_frame
+	await _foto("17_ilha3_cais")
+	for lugar in [["18_geleira", Vector2(18600, 5200)], ["19_cristal", Vector2(21000, 5000)], ["20_trono", Vector2(19900, 2500)]]:
+		p.global_position = lugar[1]
+		main.camera_reset()
+		for i in 60:
+			p.vida = p.vida_max()
+			await physics_frame
+		await _foto(lugar[0])
+	# mapa interativo: zoom na ilha 3 com destino marcado
+	main.hud.alternar_mapa()
+	main.hud.mapa_centro = Vector2(19900, 5000)
+	main.hud.mapa_zoom = 12.0
+	main.hud.destino_mapa = Vector2(19900, 2500)
+	main.hud.queue_redraw()
+	await _foto("21_mapa_ilha3")
+	main.hud.mapa_centro = Vector2(3000, 7800)
+	main.hud.mapa_zoom = 3.0
+	main.hud.queue_redraw()
+	await _foto("22_mapa_vila")
+	main.hud.alternar_mapa()
+	p.global_position = Vector2(19900, 7200)
+	main.camera_reset()
+	for i in 30:
+		await physics_frame
+	await _foto("23_destino")
 	quit()
