@@ -11,7 +11,7 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 20 mil XP para monstros de single target e 10 mil para os de lurar; entrar e já ficar um pouco difícil; uns 2 dias lá forjando
 até aparecer item laranja; criar itens laranja.
 
-**Feito** (commit COMMIT):
+**Feito** (commit 76f3fbf):
 - Mapa cresceu para 22800 de largura. Ilha Gélida (`world.ILHA3`, x 17400–22400) só de barco (3000 moedas; volta 100).
   Partes: Planície de Neve (sul, lobos glaciais e yetis em grupinhos), Geleira das Hordas (oeste, 30 hordas de 5–7 para lurar),
   Bosque de Cristal (leste) e Trono do Inverno (norte) com 75 monstros espalhados para matar um por um.
