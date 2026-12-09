@@ -25,6 +25,9 @@
   dano em área por `main.dano_area()` e efeito `main.efeito()` (efeito.gd). Testes desligam o painel inicial com `main.pedir_vocacao = false`.
   Balanço de lure: `godot --headless -s res://tests/lure.gd -- tanque` (demora ~5 min).
 - Tasks automáticas: `main.tasks` (tipo -> {etapa, feitos}), `Data.etapa_task()`/`premio_task()`. Não há mais NPC de tarefas.
+- Raridade: `Data.RARIDADE_ITEM` (0 branco … 4 laranja). Continente até azul, Ilha Esquecida verde/azul/roxo; laranja = ilha 3.
+  Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
+  Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium()`. `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
 - Monstros humanoides (cavaleiro, necromante, bruxa) usam `Visual.personagem` com o `equip` definido em data.gd.
 - Scripts se referenciam por `preload` (sem `class_name`). O autoload `Data` guarda itens, inimigos e a fórmula de XP.

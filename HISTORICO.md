@@ -6,6 +6,29 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 tarde (3) — raridade, item melhor, vida no modo área, teleporte premium
+**Pedido:** aviso na tela de novo melhor item; toda classe no modo área usar 1 ou 2 itens de vida para tankar mais waves;
+botão de teleporte fácil para a ilha 2 só para premium (premium infinito no personagem dele); tempo do boss correr com o jogo fechado;
+tirar os itens laranjas dos níveis baixos: ilha 1 até azul, ilha 2 verde/azul/roxo, laranja só na ilha 3; roxo é o mais forte por enquanto.
+
+**Feito** (commit bf6c457):
+- Raridade em `Data.RARIDADES`/`RARIDADE_ITEM`: branco (comum), verde, azul, roxo, laranja (reservado). Moldura do ícone e nome na mochila
+  na cor da raridade; wiki mostra a raridade. A moldura laranja antiga (cinzas e arco espectral) acabou: viraram azul.
+  Continente: no máximo azul (cinzas, sombrio, necromante, raros do leste). Ilha Esquecida: sets dracônico, arcano e do vento = roxo;
+  2–3 drops novos verde/azul em cada um dos 8 monstros da ilha. Nenhum laranja existe.
+- Aviso "NOVO MELHOR ITEM" no alto da tela por 10 s ao pegar loot ou comprar um item com nota maior que o equipado (pela vocação);
+  tocar no aviso equipa.
+- Modo área: depois do melhor set, troca até 2 peças (nunca a arma) pelas de mais vida, se ganharem pelo menos 10 de vida.
+  Trocar Single/Área agora refaz o set. Teste: mago com arcano + dracônico vai de 142 para 322 de vida no modo área.
+- Botão ILHA 2 (premium): teleporte grátis do continente para o cais da Ilha Esquecida; na ilha vira PORTO. Bloqueado em combate.
+- Premium ligado por padrão e religado em saves antigos (campo `premium_v6`); o interruptor do painel premium continua.
+- Relógio real: o save grava a hora (`relogio`) e ao carregar soma o tempo fechado; com o app minimizado também soma. O Guardião
+  (30 min) e os monstros (3 min) voltam no horário mesmo sem jogar.
+- Testes: 21 checagens novas, todas passaram.
+
+**Decisões (minhas):** cinzas e arco espectral viraram azul (ilha 1 só até azul), roxo ficou com os sets da ilha 2;
+o desenho dos itens das Cinzas continua com detalhes cor de brasa, só a moldura mudou; teleporte não funciona com 5 s de combate.
+
 ## 09/12 tarde (2) — barra rápida de vocação no topo
 **Pedido:** 4 botões na própria tela do jogo (no topo, como os de comer), sem abrir painel: tocar numa classe
 veste o melhor set dela que estiver na mochila e já vira essa classe; aí aparecem 2 botões, Single e Área.
