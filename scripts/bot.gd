@@ -10,6 +10,9 @@ extends Node
 ##  4. Escolhe o monstro mais perto dentro da área de caça (não puxa chefes).
 ##     Guerreiro encosta e bate; arqueiro e mago mantêm distância.
 ##  5. Sem monstros: pega o loot por perto e volta ao centro da área.
+## Lurar: com `lurar` > 1, antes de bater o bot junta essa quantidade de monstros atrás dele
+## (vai até o próximo monstro quieto da área sem atacar). Começa a lutar antes se a vida cair
+## abaixo de 50%, se não houver mais monstros para puxar ou se passar 45 s juntando.
 ## Se o jogador mexer no joystick, o bot devolve o controle enquanto o dedo estiver lá.
 
 const RAIO_AREA := 2000.0      # não se afasta mais que isso de onde foi ligado
@@ -23,6 +26,15 @@ var t_decisao := 0.0
 var t_desvio := 0.0
 var recarregando := false     # fôlego acabou: espera encher até 100% para atacar de novo
 
+const OPCOES_LURAR := [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20]
+const RAIO_GRUPO := 450.0      # monstros atrás do jogador até essa distância contam no grupo
+const TEMPO_MAX_JUNTAR := 45.0
+const VIDA_PARAR_JUNTAR := 0.5
+var lurar := 1                 # quantos monstros juntar antes de matar (1 = mata um por um)
+var juntando := false
+var t_juntando := 0.0
+var ultimo_motivo := ""
+
 const VIDA_CURA := 0.7         # magia de cura abaixo disso
 const VIDA_POCAO := 0.4        # poção abaixo disso
 
@@ -32,8 +44,31 @@ func ligar() -> void:
 	centro = main.player.global_position
 	alvo = null
 	recarregando = false
+	juntando = lurar > 1
+	t_juntando = 0.0
 	main.player.usar_arma_da_melhor_skill()
-	main.hud.mensagem("Caça automática ligada. A área de caça é aqui.", Color(0.6, 1, 0.6))
+	var extra := "" if lurar <= 1 else " Junta %d monstros antes de matar." % lurar
+	main.hud.mensagem("Caça automática ligada. A área de caça é aqui.%s" % extra, Color(0.6, 1, 0.6))
+
+
+## Troca a quantidade de monstros para lurar (próxima opção da lista, em ciclo).
+func proximo_lurar() -> void:
+	var i := OPCOES_LURAR.find(lurar)
+	lurar = OPCOES_LURAR[(i + 1) % OPCOES_LURAR.size()]
+	juntando = ativo and lurar > 1
+	t_juntando = 0.0
+
+
+## Quantos monstros estão atrás do jogador (perseguindo/atacando, perto).
+func tamanho_grupo() -> int:
+	var p: Node = main.player
+	var n := 0
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if not e.visible or e.eh_chefe or e.estado in ["parado", "voltar"]:
+			continue
+		if e.global_position.distance_to(p.global_position) < RAIO_GRUPO:
+			n += 1
+	return n
 
 
 func desligar(motivo: String = "") -> void:
@@ -104,7 +139,51 @@ func _physics_process(delta: float) -> void:
 				t_desvio = 0.5
 				return
 
-	# 4. escolher alvo
+	# 4. lurar: junta o grupo antes de bater
+	if lurar > 1:
+		var grupo := tamanho_grupo()
+		if juntando:
+			t_juntando += delta
+			var puxar: Node2D = null
+			if grupo < lurar:
+				puxar = _proximo_quieto()
+			var motivo := ""
+			if grupo >= lurar:
+				motivo = "Juntou %d monstros: atacando!" % grupo
+			elif p.vida < p.vida_max() * VIDA_PARAR_JUNTAR:
+				motivo = "Vida baixa: atacando os %d que juntou." % grupo
+			elif puxar == null and grupo > 0:
+				motivo = "Sem mais monstros por perto: atacando os %d." % grupo
+			elif t_juntando > TEMPO_MAX_JUNTAR and grupo > 0:
+				motivo = "Demorou para juntar: atacando os %d." % grupo
+			if motivo != "":
+				juntando = false
+				ultimo_motivo = motivo
+				main.hud.mensagem(motivo, Color(1, 0.75, 0.4))
+			else:
+				p.alvo_preferido = null
+				var ir := Vector2.ZERO
+				var saco_j := _loot_proximo(260.0)
+				if saco_j and grupo == 0:
+					ir = (saco_j.global_position - p.global_position).normalized()
+				elif puxar:
+					ir = (puxar.global_position - p.global_position).normalized()
+				else:
+					var destino_j := _proximo_da_area()
+					if destino_j != Vector2.INF:
+						ir = (destino_j - p.global_position).normalized()
+					elif p.global_position.distance_to(centro) > 120.0:
+						ir = (centro - p.global_position).normalized()
+				if not dedo_no_joystick:
+					p.entrada = ir
+				return
+		elif grupo == 0 and not _monstro_encostado(p, 300.0):
+			# grupo morto: pega o loot e volta a juntar
+			if _loot_proximo(700.0) == null:
+				juntando = true
+				t_juntando = 0.0
+
+	# 5. escolher alvo
 	if alvo == null or not is_instance_valid(alvo) or alvo.is_queued_for_deletion() or alvo.global_position.distance_to(centro) > RAIO_AREA + 200.0:
 		alvo = _escolher_alvo()
 	var classe: String = p.classe_ataque()
@@ -136,7 +215,7 @@ func _physics_process(delta: float) -> void:
 			if dist < 60.0:
 				_atacar(p)
 	else:
-		# 5. voltar ao centro
+		# 6. voltar ao centro
 		# patrulha: vai até o monstro mais perto que mora dentro da área
 		var destino := _proximo_da_area()
 		if destino != Vector2.INF:
@@ -213,6 +292,23 @@ func _proximo_da_area() -> Vector2:
 		if d < melhor_d:
 			melhor_d = d
 			melhor = casa
+	return melhor
+
+
+## Monstro mais perto do jogador, dentro da área, que ainda não está atrás dele (para puxar).
+func _proximo_quieto() -> Node2D:
+	var p: Node = main.player
+	var melhor: Node2D = null
+	var melhor_d := 1400.0
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if e.eh_chefe or e.is_queued_for_deletion() or e.estado != "parado":
+			continue
+		if e.global_position.distance_to(centro) > RAIO_AREA:
+			continue
+		var d: float = e.global_position.distance_to(p.global_position)
+		if d < melhor_d:
+			melhor_d = d
+			melhor = e
 	return melhor
 
 

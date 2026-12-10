@@ -37,6 +37,14 @@ var investindo := false
 var acertou_investida := false
 var contorno := Vector2.ZERO   # lado para onde contorna uma árvore/pedra
 var t_contorno := 0.0
+var afastar := Vector2.ZERO    # empurrãozinho para não ficar todo mundo no mesmo ponto
+
+# Monstros não se bloqueiam (atravessam uns aos outros), mas se espalham de leve.
+# Grade de vizinhos: cada monstro acordado se anota na grade do quadro; a leitura usa a do quadro anterior.
+const CELULA := 64.0
+static var grade_lida := {}
+static var grade_nova := {}
+static var quadro_grade := -1
 
 
 func configurar(tipo_: String, posicao: Vector2) -> void:
@@ -56,7 +64,7 @@ func configurar(tipo_: String, posicao: Vector2) -> void:
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 4
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2   # não bate em outros monstros: agrupa sem travar
 	var forma := CollisionShape2D.new()
 	var circulo := CircleShape2D.new()
 	circulo.radius = raio
@@ -153,6 +161,7 @@ func _physics_process(delta: float) -> void:
 		t_contorno -= delta
 		if desejo != Vector2.ZERO:
 			velocity = (desejo.normalized() * 0.35 + contorno).normalized() * desejo.length()
+	_espalhar(desejo)
 	velocity += empurrao
 	empurrao = empurrao.move_toward(Vector2.ZERO, 1100.0 * delta)
 	if velocity == Vector2.ZERO and not na_tela:
@@ -169,6 +178,52 @@ func _physics_process(delta: float) -> void:
 	quadro += 1
 	if na_tela and (estado == "preparar" or flash > -0.05 or (quadro + id_desenho) % 3 == 0):
 		queue_redraw()
+
+
+## Monstros se sobrepõem um pouco, mas quem anda se afasta dos vizinhos encostados.
+## Barato: só a grade de 3x3 células em volta, e a conta é refeita a cada 2 quadros.
+func _espalhar(desejo: Vector2) -> void:
+	var q := Engine.get_physics_frames()
+	if q != quadro_grade:
+		quadro_grade = q
+		grade_lida = grade_nova
+		grade_nova = {}
+	var cx := int(floor(global_position.x / CELULA))
+	var cy := int(floor(global_position.y / CELULA))
+	var chave := Vector2i(cx, cy)
+	if grade_nova.has(chave):
+		grade_nova[chave].append(self)
+	else:
+		grade_nova[chave] = [self]
+	# parado batendo no jogador também se ajeita, devagar (forma uma roda em volta, não uma pilha)
+	var forca := desejo.length() * 0.7
+	if forca == 0.0 and estado == "perseguir":
+		forca = float(def["vel"]) * 0.3
+	if forca == 0.0 or estado == "voltar":
+		afastar = Vector2.ZERO
+		return
+	if (q + id_desenho) % 2 == 0:
+		var soma := Vector2.ZERO
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var lista = grade_lida.get(Vector2i(cx + dx, cy + dy))
+				if lista == null:
+					continue
+				for o in lista:
+					if o == self or not is_instance_valid(o):
+						continue
+					var rel: Vector2 = global_position - o.global_position
+					var junto: float = (raio + o.raio) * 0.85
+					var d := rel.length()
+					if d >= junto:
+						continue
+					if d < 0.5:
+						rel = Vector2.RIGHT.rotated(float(get_instance_id() % 628) / 100.0)
+						d = 1.0
+					soma += rel / d * (1.0 - d / junto)
+		afastar = soma.limit_length(1.0)
+	if afastar != Vector2.ZERO:
+		velocity += afastar * forca
 
 
 ## Bateu numa árvore/pedra/parede: escolhe o lado (o que menos volta para trás) e contorna.

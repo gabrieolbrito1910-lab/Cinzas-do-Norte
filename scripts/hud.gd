@@ -62,6 +62,7 @@ var botao_camera: Button
 var botao_graficos: Button
 var botao_bencao: Button
 var botao_auto_mana: Button
+var botao_lurar: Button
 const RAIO_MINIMAPA := 1400.0
 
 
@@ -1643,7 +1644,8 @@ func _criar_mochila() -> void:
 	topo_mochila.add_child(titulo2)
 	botao_bencao = Button.new()
 	botao_auto_mana = Button.new()
-	for par in [[botao_bencao, abrir_bencao], ["O que vender", abrir_venda], [botao_auto_mana, _alternar_auto_mana]]:
+	botao_lurar = Button.new()
+	for par in [[botao_bencao, abrir_bencao], ["O que vender", abrir_venda], [botao_auto_mana, _alternar_auto_mana], [botao_lurar, _trocar_lurar]]:
 		var b: Button = par[0] if par[0] is Button else Button.new()
 		if not (par[0] is Button):
 			b.text = par[0]
@@ -1705,7 +1707,18 @@ func _alternar_auto_mana() -> void:
 	mensagem("Auto poção de mana %s." % ("ligada (bebe abaixo de 50%)" if main.player.auto_mana else "desligada"), Color(0.55, 0.7, 1.0))
 
 
+## AUTO: quantos monstros juntar antes de matar (1 = um por um).
+func _trocar_lurar() -> void:
+	main.bot.proximo_lurar()
+	main.salvar()
+	_texto_botoes_extras()
+	var n: int = main.bot.lurar
+	mensagem("Caça automática: %s." % ("mata um por um" if n <= 1 else "junta %d monstros antes de matar" % n), Color(0.6, 1, 0.6))
+
+
 func _texto_botoes_extras() -> void:
+	if botao_lurar:
+		botao_lurar.text = "Lurar: %s" % ("não" if main.bot.lurar <= 1 else str(main.bot.lurar))
 	if botao_bencao:
 		botao_bencao.text = "Bênção ✓" if main.player.bencao else "Bênção"
 	if botao_auto_mana:

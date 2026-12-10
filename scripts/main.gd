@@ -1351,6 +1351,7 @@ func salvar() -> void:
 		"premium_v6": true,
 		"bencao": player.bencao,
 		"auto_mana": player.auto_mana,
+		"bot_lurar": bot.lurar,
 		"venda_regras": venda_regras,
 		"venda_v2": true,
 		"vocacao": player.vocacao,
@@ -1434,6 +1435,7 @@ func _carregar() -> void:
 	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
 	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
 	player.auto_mana = bool(dados.get("auto_mana", true))
+	bot.lurar = int(dados.get("bot_lurar", 1))
 	venda_regras = Data.VENDA_PADRAO.duplicate()
 	var regras = dados.get("venda_regras", []) if dados.has("venda_v2") else []
 	if regras is Array:

@@ -633,6 +633,59 @@ func _rodar() -> void:
 	checar(viu_vazio and esperou_encher and not bateu_antes_de_encher, "bot espera o fôlego encher antes de atacar de novo")
 	main.bot.desligar()
 
+	# bot lurando: junta 3 monstros antes de bater
+	reviver(p)
+	p.mochila = {"pocao_vida": 5}
+	if is_instance_valid(lobo_bot):
+		p.global_position = lobo_bot.global_position + Vector2(0, 220)
+	main.bot.lurar = 3
+	main.bot.ligar()
+	checar(main.bot.juntando, "bot com lurar 3 começa juntando")
+	var bateu_cedo := false
+	var juntou := 0
+	var parou_de_juntar := false
+	for i in 60 * 40:
+		var vidas := {}
+		for e in get_nodes_in_group("inimigos"):
+			if e.visible:
+				vidas[e] = e.vida
+		await physics_frame
+		p.vida = p.vida_max()
+		if main.bot.juntando:
+			for e in vidas:
+				if is_instance_valid(e) and e.vida < vidas[e] - 0.5:
+					bateu_cedo = true
+			juntou = maxi(juntou, main.bot.tamanho_grupo())
+		else:
+			parou_de_juntar = true
+			break
+	checar(parou_de_juntar and juntou >= 2, "bot lurando junta o grupo e depois ataca (%d monstros, %s)" % [juntou, main.bot.ultimo_motivo])
+	checar(not bateu_cedo, "bot não bate enquanto junta")
+	var xp_lure: int = p.xp
+	for i in 60 * 20:
+		await physics_frame
+		p.vida = p.vida_max()
+		if p.xp > xp_lure:
+			break
+	checar(p.xp > xp_lure, "bot mata o grupo que juntou")
+	main.bot.desligar()
+	main.bot.lurar = 1
+
+	# monstros agrupáveis: atravessam uns aos outros, mas se espalham de leve
+	var dupla: Array = []
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "lobo" and not e.is_queued_for_deletion() and e != lobo_bot:
+			dupla.append(e)
+			if dupla.size() == 2:
+				break
+	checar(dupla[0].collision_mask & 4 == 0, "monstro não colide com monstro")
+	reviver(p)
+	p.global_position = dupla[0].global_position + Vector2(300, 0)
+	dupla[1].global_position = dupla[0].global_position
+	await esperar(90)
+	p.vida = p.vida_max()
+	checar(dupla[0].global_position.distance_to(dupla[1].global_position) > 4.0, "monstros no mesmo ponto se espalham (%.0f px)" % dupla[0].global_position.distance_to(dupla[1].global_position))
+
 	# ===== Ilha Esquecida =====
 	reviver(p)
 	p.vida = p.vida_max()
