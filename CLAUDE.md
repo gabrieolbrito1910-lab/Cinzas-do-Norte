@@ -49,6 +49,8 @@
 - HUD: ícones do alto habilidades/bot/bencao/wiki → painéis "habilidades" e "bot" (`_painel_habilidades`, `_painel_bot`);
   a mochila ficou só com equipamento, itens, vender e construir. Nível/XP/moedas ficam embaixo das barras.
   Loja compra em quantidade (`hud.qtd_compra`, `main.comprar(id, qtd)`, `main.comprados`).
+- Caça minimizada: `scripts/caca_fora.gd` (`main.caca_fora`) mede o ritmo do bot (ganchos em `inimigo_morreu`, loot_bag, `usar_item`,
+  `_auto_pocao_mana`, `treinar`) e credita o tempo sem quadros (`_process` acha o buraco no relógio; `ao_carregar` no load). Painel "fora" no hud.
 - Bot lurando: `bot.lurar` (salvo como `bot_lurar`), `bot.juntando`, `bot.tamanho_grupo()`; botão "Lurar" na mochila. Print: `tests/captura_lure.gd`.
 - Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola; arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
 - Botões do HUD têm ícone em `hud._icone_botao()`.

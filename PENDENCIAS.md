@@ -3,6 +3,7 @@
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
 ## Feito (10/12, manhã)
+- [x] Bot continua upando com o jogo minimizado ou fechado (até 12 h, gastando as poções da mochila).
 - [x] Mochila separada: ícones SKILLS, BOT, BÊNÇÃO e WIKI; auto mana dentro do bot; vender tudo na mochila.
 - [x] Bot: tamanho do círculo de caça e ficar no mesmo bioma.
 - [x] Bot não fica preso tentando lurar com monstro na frente.
@@ -11,6 +12,8 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Armadura cai na Planície de Neve e mais na ilha 2.
 
 ## A fazer
+- [ ] Testar no celular a caça minimizada: ligar o bot, esperar 1 min, minimizar e voltar; ver se o ritmo bate com o real.
+  Decidir se fica 100% do ritmo e 12 h, ou se deve render menos / ter risco de morte / ser só premium.
 - [ ] **Próxima rodada: mais monstros na ilha 2** (resposta do dono em 10/12 à nota "achei a ilha 2 pequena").
   Pôr mais spawns na Ilha Esquecida (andar 0 e de cima) e medir o FPS nas hordas (ponto 12802, 5492) depois.
 - [ ] Testar no celular o bot com círculo de 120 m e "mesmo bioma"; ver se o autoloot ainda deixa item.

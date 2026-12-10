@@ -6,6 +6,22 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 manhã (2) — Bot continua upando com o jogo minimizado
+**Pedido:** um sistema para o jogo continuar upando no bot mesmo com ele minimizado.
+
+**Feito** (commit af664c7):
+- O Android congela o jogo em segundo plano, então o bot não pode rodar de verdade minimizado. Novo `scripts/caca_fora.gd`:
+  enquanto o bot caça, mede o ritmo real dos últimos 10 min (monstros mortos por tipo, loot pego, poções/comida gastas, treino de skills).
+- Ao voltar (minimizado) ou ao abrir de novo (app fechado com o bot ligado), credita o tempo fora nesse ritmo: XP, tasks, loot,
+  skills, e desconta poções e comida da mochila. Se uma delas acabar, a caça fora para ali e o bot desliga. Máximo de 12 h por vez.
+- Precisa de 1 minuto de caça medida antes de valer. Fechado com o bot ligado: volta com o bot caçando no mesmo círculo.
+- Painel "Enquanto você estava fora" (tempo, nível antes → depois, XP, monstros, skills, loot, gastos) e seção
+  "COM O JOGO MINIMIZADO" no painel do Bot com o ritmo em XP/h. Campo novo no save: `caca_fora`.
+- Testes: 10 checagens novas (sem medir não dá nada, mede o ritmo, para quando a poção acaba, limite de 12 h, app fechado 1 h); todos passaram.
+  Prints novos: `4d_bot_minimizado`, `4e_caca_fora`.
+
+**Decisões (minhas):** 100% do ritmo medido (sem risco de morte fora), limite de 12 h, 1 minuto de medição, janela de 10 min.
+
 ## 10/12 manhã — Mochila separada em ícones, bot com círculo de caça e compra em quantidade
 **Pedido (notas coladas no chat, 09/12 tarde a 10/12 manhã):** autoloot deixando item para trás; ilha 2 pequena;
 comprar muitos itens no mercador; bot andando muito em linha reta (opção de tamanho do círculo de caça e ficar no
