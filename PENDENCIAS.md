@@ -2,10 +2,13 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (09/12, noite 3)
-- [x] Bot usa curas e magias de ataque e deixa o fôlego carregar até 100%.
+## Feito (09/12, noite 4)
+- [x] Bot lura a quantidade marcada (botão "Lurar" na mochila) antes de matar.
+- [x] Monstros agrupáveis: não se bloqueiam mais entre si, se espalham de leve.
 
 ## A fazer
+- [ ] Testar no celular o bot lurando (6–10 monstros) e ver se o limite de 50% de vida para parar de juntar está bom.
+- [ ] Ver no celular se os monstros ainda travam em algum lugar (agora só árvore, pedra e parede seguram).
 - [ ] Ver no celular se o bot com fôlego em ciclo mata mais rápido; ajustar 70%/40% de vida se precisar.
 - [ ] Jogar a ilha 3 no celular e ajustar: dano dos monstros, chance de laranja (meta: ~2 dias até o primeiro set), preço do barco.
 - [ ] Ver o FPS no celular depois do chão novo e dos detalhes (medido no PC: igual).

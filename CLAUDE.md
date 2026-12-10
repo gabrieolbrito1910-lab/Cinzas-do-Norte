@@ -43,6 +43,8 @@
 - Bênção grátis até `Data.BENCAO_GRATIS_ATE` (80): `renascer()` e `_carregar()` religam.
 - Hordas: `scripts/cache_monstros.gd` desenha cada tipo numa textura (SubViewport) e o inimigo usa no modo econômico; em headless fica desligado.
   Monstros contornam obstáculos (`enemy._escolher_contorno`); jogador escorrega ao bater de frente (`player._destravar`).
+  Monstros não colidem entre si (mask 1|2); `enemy._espalhar` afasta os encostados com uma grade estática de 64 px.
+- Bot lurando: `bot.lurar` (salvo como `bot_lurar`), `bot.juntando`, `bot.tamanho_grupo()`; botão "Lurar" na mochila. Print: `tests/captura_lure.gd`.
 - Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola; arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
 - Botões do HUD têm ícone em `hud._icone_botao()`.
 - Medir um ponto parado: `xvfb-run godot --rendering-driver opengl3 -s res://tests/desempenho.gd -- ponto X Y`.

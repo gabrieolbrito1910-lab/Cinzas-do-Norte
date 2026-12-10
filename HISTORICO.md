@@ -6,6 +6,24 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 noite (4) — Bot lurando e monstros agrupáveis
+**Pedido:** o bot lurar a quantidade de monstros que o dono marcar antes de matar; os monstros seguem travando no mapa,
+ideia de deixar os monstros agrupáveis.
+
+**Feito** (commit 82114d0):
+- Lurar no bot: botão "Lurar" na mochila (não, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20; fica salvo, campo `bot_lurar`).
+  O bot anda até o próximo monstro quieto da área sem bater, até juntar o número marcado atrás dele (monstros a até 450 px).
+  Começa a lutar antes se a vida cair abaixo de 50%, se não houver mais monstro para puxar ou depois de 45 s.
+  Quando o grupo morre, pega o loot e volta a juntar. Curas e poções seguem funcionando enquanto junta.
+- Monstros agrupáveis: não colidem mais entre si (só com árvores, pedras e o jogador), então não se trancam em fila.
+  Para não virarem uma pilha só, se afastam de leve dos vizinhos encostados (grade de 64 px, conta a cada 2 quadros).
+- Medido no ponto das hordas da ilha 2 (12802, 5492), xvfb/PC: física 5,75 → 4,28 ms; quadro 40,9 → 31,5 ms.
+- Testes: 6 checagens novas (bot junta antes de bater, não bate enquanto junta, mata o grupo, monstro não colide com monstro,
+  monstros no mesmo ponto se espalham); todas passaram. Print novo: `tests/captura_lure.gd`.
+
+**Decisões (minhas):** opções do botão, limite de 50% de vida para parar de juntar, 45 s de tempo máximo.
+O jogador continua sendo bloqueado pelos monstros (dá para ser cercado, como no Tibia).
+
 ## 09/12 noite (3) — Bot: curas, magias e fôlego
 **Pedido:** o bot não usava as curas nem as magias de ataque e spamava o ataque, gastando o fôlego sem deixar carregar;
 deixar o fôlego ir até 100% antes de gastar de novo é mais efetivo.
