@@ -1199,6 +1199,67 @@ func _painel_bot() -> void:
 		b.proximo_lurar()
 		main.salvar())
 	_linha("pocao_mana", "Auto poção de mana: %s\n(bebe sozinho abaixo de 50%% de mana)" % ("SIM" if p.auto_mana else "não"), "Trocar  ›", _alternar_auto_mana)
+	_secao("COM O JOGO MINIMIZADO")
+	var cf: Node = main.caca_fora
+	var txt_fora := ""
+	if not b.ativo:
+		txt_fora = "Ligue o bot, deixe caçar 1 minuto e pode minimizar ou fechar o jogo: ele continua upando (até %d h)." % int(cf.LIMITE_HORAS)
+	elif not cf.pronto():
+		txt_fora = "Medindo o ritmo da caça… (%d de 60 s)\nDepois disso pode minimizar." % mini(60, int(cf.t_caca))
+	else:
+		txt_fora = "Pronto: pode minimizar ou fechar.\nRitmo: %s XP/h. Poções e comida saem da mochila; se acabarem, ele para." % _numero(cf.xp_por_hora())
+	_linha("", txt_fora, "", func(): pass, false)
+
+
+func abrir_caca_fora() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("fora")
+
+
+## Resumo do que o bot fez enquanto o jogo estava minimizado ou fechado.
+func _painel_caca_fora() -> void:
+	var r: Dictionary = main.caca_fora.ultimo_resumo
+	var CF = main.caca_fora
+	titulo_npc.text = "Enquanto você estava fora"
+	var info := "O bot caçou por %s." % CF.tempo_texto(float(r.get("segundos", 0.0)))
+	var motivo := String(r.get("motivo", ""))
+	if motivo != "":
+		info += " Parou: %s (ficou fora %s)." % [motivo, CF.tempo_texto(float(r.get("fora", 0.0)))]
+	info_npc.text = info
+	var nivel_a := int(r.get("nivel_antes", 0))
+	var nivel_d := int(r.get("nivel", 0))
+	var txt_nivel := "Nível %d" % nivel_d if nivel_a == nivel_d else "Nível %d → %d" % [nivel_a, nivel_d]
+	_linha("", "%s\n+%s XP · %d monstros" % [txt_nivel, _numero(int(r.get("xp", 0))), int(r.get("mortos", 0))], "", func(): pass, false)
+	var sks: Dictionary = r.get("skills", {})
+	if not sks.is_empty():
+		var partes: Array = []
+		for sk in sks.keys():
+			partes.append("%s %d (+%d)" % [Data.NOME_SKILL[sk], main.player.skills[sk], sks[sk]])
+		_linha("", "Skills: " + ", ".join(partes), "", func(): pass, false)
+	var itens: Dictionary = r.get("itens", {})
+	if not itens.is_empty():
+		_secao("LOOT")
+		var ids: Array = itens.keys()
+		ids.sort_custom(func(a, b): return Data.raridade(a) > Data.raridade(b) or (Data.raridade(a) == Data.raridade(b) and a < b))
+		for id in ids:
+			_linha(id, "+%d %s" % [itens[id], Data.nome_item(id)], "", func(): pass, false)
+	var usados: Dictionary = r.get("usados", {})
+	if not usados.is_empty():
+		_secao("GASTOU")
+		for id in usados.keys():
+			_linha(id, "-%d %s (sobrou %d)" % [usados[id], Data.nome_item(id), int(main.player.mochila.get(id, 0))], "", func(): pass, false)
+
+
+static func _numero(n: int) -> String:
+	# 1234567 -> "1.234.567"
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "." + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
 
 
 func abrir_bencao() -> void:
@@ -1279,6 +1340,8 @@ func _atualizar_painel_npc() -> void:
 			_painel_habilidades()
 		"bot":
 			_painel_bot()
+		"fora":
+			_painel_caca_fora()
 		"tasks":
 			_painel_tasks()
 		"vocacao":

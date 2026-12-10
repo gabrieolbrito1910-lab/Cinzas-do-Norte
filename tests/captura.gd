@@ -114,6 +114,27 @@ func _rodar() -> void:
 	main.hud._acionar("bot")
 	await _foto("4c_bot")
 	main.hud.fechar_painel_npc()
+	# resumo da caça com o jogo minimizado (ritmo de exemplo: 10 lobos e 4 ossos a cada 2 min)
+	var cf = main.caca_fora
+	main.bot.ligar()
+	cf.amostras = [cf._foto()]
+	for i in 10:
+		cf.matou("lobo")
+	cf.pegou("osso", 4)
+	cf.pegou("carne", 6)
+	cf.gastou("pocao_vida", 1)
+	cf.treinou("espada", 40.0)
+	cf.t_caca += 120.0
+	cf.amostras.append(cf._foto())
+	cf._calcular_taxas()
+	p.mochila["pocao_vida"] = 50
+	main.hud._acionar("bot")
+	await _foto("4d_bot_minimizado")
+	main.hud.fechar_painel_npc()
+	cf.creditar(2 * 3600.0 + 15 * 60.0)
+	await _foto("4e_caca_fora")
+	main.hud.fechar_painel_npc()
+	main.bot.desligar()
 	p.receber_dano(99999, p.global_position)
 	for i in 120:
 		await process_frame

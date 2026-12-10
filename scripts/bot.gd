@@ -62,6 +62,8 @@ func ligar() -> void:
 	recarregando = false
 	juntando = lurar > 1
 	t_juntando = 0.0
+	if main.caca_fora:
+		main.caca_fora.zerar()
 	main.player.usar_arma_da_melhor_skill()
 	var extra := "" if lurar <= 1 else " Junta %d monstros antes de matar." % lurar
 	var onde := " (só em %s)" % regiao if mesmo_bioma and regiao != "" else ""

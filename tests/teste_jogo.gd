@@ -1152,5 +1152,59 @@ func _rodar() -> void:
 	await esperar(3)
 	checar(main.hud.destino_mapa == Vector2.INF, "chegou: destino some")
 
+	# ===== caça com o jogo minimizado =====
+	var cf = main.caca_fora
+	reviver(p)
+	p.global_position = W3.inicio
+	main.bot.ligar()
+	checar(not cf.pronto(), "minimizado: antes de 1 minuto o bot ainda não conta")
+	var resumo0: Dictionary = cf.creditar(600.0)
+	checar(resumo0.is_empty(), "minimizado sem medir não dá nada")
+	var xp_lobo := int(D0.INIMIGOS["lobo"]["xp"])
+	var preparar_ritmo := func():
+		cf.amostras = [cf._foto()]
+		for i in 10:
+			cf.matou("lobo")
+		cf.pegou("osso", 4)
+		cf.gastou("pocao_vida", 2)
+		cf.treinou("espada", 30.0)
+		cf.t_caca += 120.0
+		cf.amostras.append(cf._foto())
+		cf._calcular_taxas()
+	preparar_ritmo.call()
+	checar(cf.pronto() and cf.xp_por_hora() == 300 * xp_lobo, "mede o ritmo do bot (%d XP/h)" % cf.xp_por_hora())
+	p.mochila["pocao_vida"] = 10
+	var xp_f: int = p.xp
+	var couro_f := int(p.mochila.get("osso", 0))
+	var r1: Dictionary = cf.creditar(3600.0)
+	checar(absf(float(r1.get("segundos", 0)) - 600.0) < 1.0 and String(r1.get("motivo", "")).begins_with("acabou"), "poções acabam: caça fora para em 10 min (%s)" % r1.get("motivo", ""))
+	checar(p.xp - xp_f >= 45 * xp_lobo and p.xp - xp_f <= 55 * xp_lobo, "ganha XP do tempo fora (+%d)" % (p.xp - xp_f))
+	checar(int(p.mochila.get("osso", 0)) - couro_f == 20 and not p.mochila.has("pocao_vida"), "ganha o loot e gasta as poções")
+	checar(not main.bot.ativo, "sem poção o bot desliga")
+	checar(main.hud.modo_painel == "fora" and main.hud.lista_npc.get_child_count() >= 3, "abre o resumo de quando estava fora")
+	main.hud.fechar_painel_npc()
+	main.bot.ligar()
+	preparar_ritmo.call()
+	p.mochila["pocao_vida"] = 100000
+	var r2: Dictionary = cf.creditar(20 * 3600.0)
+	checar(absf(float(r2.get("segundos", 0)) - 12 * 3600.0) < 1.0 and main.bot.ativo, "limite de 12 h e o bot continua ligado")
+	main.hud.fechar_painel_npc()
+	# app fechado com o bot ligado: volta caçando e credita o tempo fechado
+	main.salvar()
+	var dados_cf = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+	dados_cf["relogio"] = float(dados_cf["relogio"]) - 3600.0
+	var arq_cf := FileAccess.open("user://save.json", FileAccess.WRITE)
+	arq_cf.store_string(JSON.stringify(dados_cf))
+	arq_cf.close()
+	main.bot.desligar()
+	cf.zerar()
+	var xp_l: int = p.xp
+	main._carregar()
+	await process_frame
+	await process_frame
+	checar(main.bot.ativo and absf(float(cf.ultimo_resumo.get("fora", 0)) - 3600.0) < 5.0 and p.xp > xp_l, "fechado 1 h com o bot: volta caçando e ganha (+%d XP)" % (p.xp - xp_l))
+	main.hud.fechar_painel_npc()
+	main.bot.desligar()
+
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

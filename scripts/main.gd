@@ -13,6 +13,7 @@ const Hud = preload("res://scripts/hud.gd")
 const Building = preload("res://scripts/building.gd")
 const Npc = preload("res://scripts/npc.gd")
 const Bot = preload("res://scripts/bot.gd")
+const CacaFora = preload("res://scripts/caca_fora.gd")
 const CacheMonstros = preload("res://scripts/cache_monstros.gd")
 const Visual = preload("res://scripts/visual.gd")
 const Efeito = preload("res://scripts/efeito.gd")
@@ -74,6 +75,7 @@ var vocacao_escolhida := false   # false = abre a escolha de vocação ao começ
 var pedir_vocacao := true        # os testes desligam para não pausar o jogo
 var t_rebrotar := 0.0
 var bot: Node
+var caca_fora: Node   # caça com o jogo minimizado (caca_fora.gd)
 var cache_monstros: Node
 var t_autosave := 60.0
 var t_economia := 0.0
@@ -131,6 +133,10 @@ func _ready() -> void:
 	bot.name = "Bot"
 	bot.main = self
 	add_child(bot)
+	caca_fora = CacaFora.new()
+	caca_fora.name = "CacaFora"
+	caca_fora.main = self
+	add_child(caca_fora)
 
 	var camada := CanvasLayer.new()
 	camada.layer = 10
@@ -1253,6 +1259,7 @@ func tremer_camera(forca: float) -> void:
 func inimigo_morreu(e: Node2D) -> void:
 	var def: Dictionary = e.def
 	player.ganhar_xp(int(def["xp"]))
+	caca_fora.matou(e.tipo)
 	_contar_task(e.tipo)
 	texto_flutuante("+%d XP" % int(def["xp"]), e.global_position + Vector2(0, -40), Color(0.6, 1, 0.6))
 	var itens := {}
@@ -1363,6 +1370,7 @@ func salvar() -> void:
 		"bot_lurar": bot.lurar,
 		"bot_area": bot.raio_area,
 		"bot_bioma": bot.mesmo_bioma,
+		"caca_fora": caca_fora.para_salvar(),
 		"venda_regras": venda_regras,
 		"venda_v2": true,
 		"vocacao": player.vocacao,
@@ -1485,3 +1493,5 @@ func _carregar() -> void:
 	if texto_explorado != "":
 		var bruto := Marshalls.base64_to_raw(texto_explorado)
 		_aplicar_explorado(bruto.decompress(explorado.size(), FileAccess.COMPRESSION_DEFLATE))
+	# fechado com o bot caçando: volta caçando e credita o tempo fechado
+	caca_fora.ao_carregar(dados.get("caca_fora", {}), maxf(0.0, Time.get_unix_time_from_system() - relogio) if relogio > 0.0 else 0.0)

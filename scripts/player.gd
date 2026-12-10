@@ -284,6 +284,8 @@ func treinar(sk: String, quantidade: float = 1.0) -> void:
 	if sk == "":
 		return
 	tentativas[sk] = float(tentativas.get(sk, 0)) + quantidade
+	if main and main.caca_fora:
+		main.caca_fora.treinou(sk, quantidade)
 	var precisa := Data.tentativas_skill(sk, int(skills[sk]))
 	if float(tentativas[sk]) >= precisa:
 		tentativas[sk] = float(tentativas[sk]) - precisa
@@ -857,11 +859,13 @@ func usar_item(id: String) -> void:
 			fome = minf(100.0, fome + float(item["fome"]))
 			sede = minf(sede_max(), sede + float(item["sede"]))
 			remover_item(id)
+			main.caca_fora.gastou(id)
 			main.hud.mensagem("Você comeu: %s." % item["nome"])
 		"pocao":
 			vida = minf(vida_max(), vida + float(item.get("vida", 0)))
 			mana = minf(mana_max(), mana + float(item.get("mana", 0)))
 			remover_item(id)
+			main.caca_fora.gastou(id)
 			main.hud.mensagem("Você bebeu: %s." % item["nome"])
 		_:
 			main.hud.mensagem("%s não tem uso ainda." % item["nome"])
@@ -876,6 +880,7 @@ func _auto_pocao_mana() -> void:
 	t_auto_mana = Data.AUTO_MANA_INTERVALO
 	mana = minf(mana_max(), mana + float(Data.ITENS["pocao_mana"].get("mana", 0)))
 	remover_item("pocao_mana")
+	main.caca_fora.gastou("pocao_mana")
 	main.texto_flutuante("+mana", global_position + Vector2(0, -34), Color(0.45, 0.6, 1.0))
 
 
