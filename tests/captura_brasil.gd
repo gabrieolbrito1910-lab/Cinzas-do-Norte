@@ -81,7 +81,7 @@ func _rodar() -> void:
 		await _ir(alvo + Vector2(-300, 0), 30)
 		await _foto(par[1])
 	await _ir(w.pontos_fogueira[25] + Vector2(0, 120), 30)
-	await _foto("br_4d_trilha")
+	await _foto("br_4d_entre_partes")
 	# mapa aberto: formato do Brasil com Pernambuco
 	main.explorado.fill(1)
 	main.hud.alternar_mapa()

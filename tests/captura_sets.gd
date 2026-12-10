@@ -51,4 +51,12 @@ func _rodar() -> void:
 		if filho is Label and String(filho.text).begins_with("DESMANCHAR"):
 			rol.scroll_vertical = int(filho.position.y) - 10
 	await _foto("sets_3_desmanchar")
+	main.hud.fechar_painel_npc()
+	# painel do bot: lurar, começar a bater e voltar a lurar
+	main.bot.lurar = 10
+	main.bot.bater = 4
+	main.bot.voltar = 2
+	main.hud.npc_aberto = null
+	main.hud._abrir_painel("bot")
+	await _foto("sets_4_bot")
 	quit()

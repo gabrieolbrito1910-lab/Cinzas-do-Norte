@@ -1525,6 +1525,25 @@ func inimigo_morreu(e: Node2D) -> void:
 		salvar()
 
 
+## Um monstro travado quebrou uma árvore ou pedra: a madeira/pedra fica no chão num saco.
+var obstaculos_quebrados := 0
+
+
+func monstro_quebrou(corpo: Object, e: Node2D) -> void:
+	var pos: Vector2 = (corpo as Node2D).global_position
+	var itens: Dictionary = world.quebrar_obstaculo(corpo)
+	if itens.is_empty():
+		return
+	obstaculos_quebrados += 1
+	var saco := LootBag.new()
+	saco.main = self
+	saco.itens = itens
+	saco.position = pos
+	entidades.add_child.call_deferred(saco)
+	if pos.distance_to(player.global_position) < 900.0:
+		texto_flutuante("CRAC!", pos + Vector2(0, -30), Color(0.9, 0.75, 0.5))
+
+
 ## Saco de loot só com um item (peça dourada do Rei), um pouco ao lado do saco normal.
 func _saco_extra(pos: Vector2, id: String) -> void:
 	var saco := LootBag.new()
@@ -1621,6 +1640,8 @@ func salvar() -> void:
 		"auto_mana": player.auto_mana,
 		"auto_comer": player.auto_comer,
 		"bot_lurar": bot.lurar,
+		"bot_bater": bot.bater,
+		"bot_voltar": bot.voltar,
 		"bot_area": bot.raio_area,
 		"bot_bioma": bot.mesmo_bioma,
 		"caca_fora": caca_fora.para_salvar(),
@@ -1727,6 +1748,8 @@ func _carregar() -> void:
 	player.auto_mana = bool(dados.get("auto_mana", true))
 	player.auto_comer = bool(dados.get("auto_comer", true))
 	bot.lurar = int(dados.get("bot_lurar", 1))
+	bot.bater = int(dados.get("bot_bater", 0))
+	bot.voltar = int(dados.get("bot_voltar", 0))
 	bot.raio_area = float(dados.get("bot_area", 1200.0))
 	bot.mesmo_bioma = bool(dados.get("bot_bioma", true))
 	venda_regras = Data.VENDA_PADRAO.duplicate()

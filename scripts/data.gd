@@ -325,6 +325,7 @@ const ITENS_BASE := {
 	"osso": {"nome": "Osso", "tipo": "material", "preco": 3, "cor": Color(0.9, 0.88, 0.8)},
 	"cinza_guardiao": {"nome": "Cinza do Guardião", "tipo": "material", "preco": 250, "cor": Color(1.0, 0.6, 0.3)},
 	"madeira": {"nome": "Madeira", "tipo": "material", "preco": 2, "cor": Color(0.6, 0.42, 0.24)},
+	"pedra": {"nome": "Pedra", "tipo": "material", "preco": 1, "cor": Color(0.55, 0.55, 0.58)},
 	"pele_urso": {"nome": "Pele de urso", "tipo": "material", "preco": 30, "cor": Color(0.4, 0.28, 0.18)},
 	"escama": {"nome": "Escama", "tipo": "material", "preco": 18, "cor": Color(0.4, 0.75, 0.75)},
 	# ----- forja (não entram no "vender tudo") -----

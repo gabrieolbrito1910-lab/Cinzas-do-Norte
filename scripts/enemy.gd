@@ -36,6 +36,14 @@ var a_distancia := false
 var investindo := false
 var acertou_investida := false
 var contorno := Vector2.ZERO   # lado para onde contorna uma árvore/pedra
+## Travado na mesma árvore/pedra por TEMPO_QUEBRAR: o monstro quebra o obstáculo (cai madeira ou pedra).
+## Travado = batendo em árvore/pedra e sem sair de um raio de 40 px (mesmo deslizando de um lado para o outro).
+const TEMPO_QUEBRAR := 1.2
+var t_travado := 0.0
+var t_bateu := 0.0
+var t_janela := 0.0
+var pos_janela := Vector2.ZERO
+var corpo_travado: Object = null
 var t_contorno := 0.0
 var afastar := Vector2.ZERO    # empurrãozinho para não ficar todo mundo no mesmo ponto
 
@@ -174,6 +182,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if desejo.length() > 20.0 and get_real_velocity().length() < desejo.length() * 0.5:
 		_escolher_contorno(desejo)
+	_checar_travado(desejo, delta)
 	tempo += delta
 	passo += get_real_velocity().length() * delta * 0.12
 	# andar não precisa redesenhar (o nó só muda de lugar); a pose é atualizada ~20x por segundo,
@@ -249,6 +258,34 @@ func _escolher_contorno(desejo: Vector2) -> void:
 			contorno = lado
 		t_contorno = 0.45
 		return
+
+
+## Conta o tempo batendo em árvore/pedra sem sair do lugar; passou de TEMPO_QUEBRAR, quebra a última em que bateu.
+func _checar_travado(desejo: Vector2, delta: float) -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i).get_collider()
+		if c is StaticBody2D and (c.has_meta("arvore") or c.has_meta("rocha")):
+			corpo_travado = c
+			t_bateu = 0.4
+			break
+	t_bateu -= delta
+	if t_bateu <= 0.0 or desejo.length() < 20.0 or estado == "parado":
+		t_travado = 0.0
+		t_janela = 0.0
+		pos_janela = global_position
+		return
+	t_travado += delta
+	t_janela += delta
+	if t_janela >= 0.6:
+		if global_position.distance_to(pos_janela) > 40.0:
+			t_travado = 0.0   # está saindo do lugar: só contornando
+		pos_janela = global_position
+		t_janela = 0.0
+	if t_travado >= TEMPO_QUEBRAR and corpo_travado != null and is_instance_valid(corpo_travado):
+		var c2: Object = corpo_travado
+		t_travado = 0.0
+		corpo_travado = null
+		main.monstro_quebrou(c2, self)
 
 
 func raio_pancada() -> float:

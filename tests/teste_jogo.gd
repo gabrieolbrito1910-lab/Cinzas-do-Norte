@@ -1440,7 +1440,7 @@ func _rodar() -> void:
 	checar(perto_pe, "Pernambuco: todos corpo a corpo")
 	checar(D.INIMIGOS["perna_cabeluda"]["xp"] == 25000 and D.INIMIGOS["caranguejo_rei"]["xp"] == 35000, "um por um: 25 e 35 mil XP")
 	checar(Wb.nome_regiao(Wb.geo(-36.0, -8.45)) == "Mangue do Capibaribe" and Wb.nome_regiao(Wb.geo(-38.45, -8.5)) == "Lagoa dos Jacarés" \
-		and Wb.nome_regiao(Wb.geo(-40.95, -7.8)) == "Mata da Perna Cabeluda" and Wb.nome_regiao(Wb.geo(-37.85, -8.5)) == "Trilha do Mangue", "nomes das partes de Pernambuco")
+		and Wb.nome_regiao(Wb.geo(-40.95, -7.8)) == "Mata da Perna Cabeluda" and Wb.nome_regiao(Wb.geo(-37.85, -8.5)) == "Mangue Aberto", "nomes das partes de Pernambuco")
 	# barco e teleporte
 	main.bot.desligar()
 	p.global_position = Wb.CAIS_PORTO
@@ -1585,14 +1585,16 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 	checar(Wb.estado_em(Wb.converter_escala_br(antigo, 1400.0)) == "pe" and Wb.converter_escala_br(Vector2(3000, 8600), 1400.0) == Vector2(3000, 8600),
 		"save antigo em Pernambuco vai para o mesmo lugar no mapa maior")
 
-	# ----- bot de longe: kite em círculo, sem rolar -----
+	# ----- bot de longe: lurar 10 e bater a partir de 4, puxando em linha reta sem rolar -----
 	reviver(p)
 	p.trocar_vocacao("arqueiro", "single")
 	p.mochila = {"pocao_vida": 20}
 	p.nivel = 150
 	p.xp = 0
 	main.bot.desligar()
-	main.bot.lurar = 1
+	main.bot.lurar = 10
+	main.bot.bater = 4
+	checar(main.bot.limite_bater() == 4, "bater a partir de 4 com lurar 10")
 	main.bot.raio_area = 2000.0
 	var horda_c := Vector2.ZERO
 	for s6 in main.spawns:
@@ -1604,42 +1606,140 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 	await esperar(5)
 	main.bot.ligar()
 	main.bot.rolagens = 0
-	var quadros := 0
-	var andando := 0
+	var bateu_antes := false
+	var bateu_entre := false
+	var maior_grupo := 0
+	var viradas := 0
+	var dir_antes := Vector2.ZERO
 	var soma_dist := 0.0
 	var n_dist := 0
-	var com_grupo := 0
-	for i in 60 * 20:
+	for i in 60 * 25:
+		var vidas := {}
+		for e in get_nodes_in_group("inimigos"):
+			if e.visible and e.global_position.distance_to(p.global_position) < 900.0:
+				vidas[e] = e.vida
+		var g0: int = main.bot.tamanho_grupo()
 		await physics_frame
 		p.vida = p.vida_max()
 		p.stamina = maxf(p.stamina, 30.0)
+		var acertou := false
+		for e in vidas:
+			if is_instance_valid(e) and e.vida < vidas[e] - 0.5:
+				acertou = true
+		if acertou and g0 < 3:
+			bateu_antes = true
+		if acertou and g0 >= 4 and g0 < 10:
+			bateu_entre = true
+		maior_grupo = maxi(maior_grupo, main.bot.tamanho_grupo())
+		if i % 15 == 0:
+			var d: Vector2 = p.entrada
+			if d.length() > 0.5 and dir_antes.length() > 0.5 and d.normalized().dot(dir_antes.normalized()) < -0.5:
+				viradas += 1
+			dir_antes = d
 		var perto: Array = main.bot._perseguidores(p, 520.0)
 		if perto.size() >= 2:
-			com_grupo += 1
-			quadros += 1
-			if p.get_real_velocity().length() > 90.0:
-				andando += 1
 			var menor6 := INF
 			for e in perto:
 				menor6 = minf(menor6, e.global_position.distance_to(p.global_position) - float(e.raio))
 			soma_dist += menor6
 			n_dist += 1
-	var frac := float(andando) / maxf(1.0, float(quadros))
-	checar(com_grupo > 120, "arqueiro no bot puxa um grupo (%d quadros com 2+ atrás)" % com_grupo)
-	checar(frac > 0.75, "arqueiro no bot anda em círculo atirando (andando em %d%% do tempo com grupo)" % int(frac * 100))
-	checar(n_dist > 0 and soma_dist / n_dist > 60.0, "fica fora do círculo dos monstros (distância média %d px)" % int(soma_dist / maxf(1, n_dist)))
+	checar(not bateu_antes, "não bate antes de juntar 4")
+	checar(bateu_entre, "começa a bater com 4 ou mais, antes de juntar os 10")
+	checar(maior_grupo >= 6, "continua puxando depois de começar a bater (grupo chegou a %d)" % maior_grupo)
+	checar(viradas <= 6, "não fica virando de um lado para o outro (%d viradas em 25 s)" % viradas)
+	checar(n_dist > 0 and soma_dist / n_dist > 70.0, "fica longe dos monstros (distância média %d px)" % int(soma_dist / maxf(1, n_dist)))
 	checar(main.bot.rolagens <= 2, "arqueiro no bot quase não rola (%d)" % main.bot.rolagens)
 	main.bot.desligar()
+	main.bot.lurar = 1
+	main.bot.bater = 0
+	# guerreiro: lurar 8, volta a lurar quando sobrarem 2
+	reviver(p)
+	p.trocar_vocacao("guerreiro", "area")
+	main.bot.lurar = 8
+	main.bot.voltar = 2
+	checar(main.bot.limite_voltar() == 2, "volta a lurar com 2 (lurar 8)")
+	main.bot.bater = 2
+	checar(main.bot.limite_voltar() == 0, "volta a lurar nunca passa do bater a partir de")
+	main.bot.bater = 0
+	for s7 in main.spawns:
+		if s7["tipo"] == "jacare_papo":
+			horda_c = s7["pos"]
+			break
+	p.global_position = horda_c + Vector2(0, 360)
+	main.camera_reset()
+	await esperar(5)
+	main.bot.ligar()
+	var lutou := false
+	var voltou := false
+	for i in 60 * 50:
+		await physics_frame
+		p.vida = p.vida_max()
+		if not main.bot.juntando:
+			lutou = true
+		elif lutou and main.bot.tamanho_grupo() > 0 and main.bot.ultimo_motivo.begins_with("Sobraram"):
+			voltou = true
+			break
+	checar(voltou, "guerreiro volta a lurar quando sobram poucos (%s)" % main.bot.ultimo_motivo)
+	main.bot.desligar()
+	main.bot.lurar = 1
+	main.bot.voltar = 0
+	# monstro travado numa árvore quebra a árvore e deixa madeira no chão
+	reviver(p)
+	var corpo_arv: StaticBody2D = null
+	for filho in Wb.get_children():
+		if filho is StaticBody2D and filho.has_meta("arvore") and filho.global_position.distance_to(Wb.inicio) > 1500.0 \
+				and filho.global_position.distance_to(Wb.inicio) < 3000.0 and filho.global_position.y > 4000.0:
+			corpo_arv = filho
+			break
+	var arv: Dictionary = corpo_arv.get_meta("arvore")
+	var lobo_t: Node2D = null
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo in ["lobo", "caranguejo_uca", "jacare_papo"] and is_instance_valid(e) and not e.is_queued_for_deletion():
+			lobo_t = e
+			break
+	var quebrados0: int = main.obstaculos_quebrados
+	p.global_position = arv["pos"] + Vector2(0, -60)
+	lobo_t.global_position = arv["pos"] + Vector2(0, 40)
+	lobo_t.estado = "perseguir"
+	lobo_t.contorno = Vector2.ZERO
+	for i in 60 * 3:
+		p.global_position = arv["pos"] + Vector2(0, -60)
+		p.vida = p.vida_max()
+		lobo_t.global_position.x = arv["pos"].x   # empurra de frente contra a árvore (sem conseguir contornar)
+		await physics_frame
+		if main.obstaculos_quebrados > quebrados0:
+			break
+	await esperar(2)
+	var saco_madeira := false
+	for f in main.entidades.get_children():
+		if "itens" in f and f.itens.has("madeira") and f.global_position.distance_to(arv["pos"]) < 5.0:
+			saco_madeira = true
+	checar(main.obstaculos_quebrados > quebrados0 and float(arv["toco_ate"]) >= Wb.QUEBRADA and corpo_arv.collision_layer == 0, "monstro travado quebra a árvore")
+	checar(saco_madeira, "a madeira da árvore quebrada fica no chão")
+	var corpo_rocha: StaticBody2D = null
+	for filho in Wb.get_children():
+		if filho is StaticBody2D and filho.has_meta("rocha"):
+			corpo_rocha = filho
+			break
+	var itens_r: Dictionary = Wb.quebrar_obstaculo(corpo_rocha)
+	checar(itens_r.has("pedra") and Wb.quebrar_obstaculo(corpo_rocha).is_empty(), "pedra também quebra (cai pedra) e só uma vez")
+	var casa_ok := true
+	for filho in main.entidades.get_children():
+		if filho is StaticBody2D and not Wb.quebrar_obstaculo(filho).is_empty():
+			casa_ok = false
+	checar(casa_ok and Wb.quebrar_obstaculo(null).is_empty(), "casas, cercas e bordas não quebram")
+
 	# cercado: rola para sair
 	reviver(p)
 	await esperar(2)
 	var cerco: Array = []
 	for e in get_nodes_in_group("inimigos"):
-		if e.visible and not e.eh_chefe and cerco.size() < 4:
+		if not e.eh_chefe and is_instance_valid(e) and not e.is_queued_for_deletion() and cerco.size() < 4:
 			cerco.append(e)
 	for k in cerco.size():
 		cerco[k].global_position = p.global_position + Vector2.from_angle(k * TAU / 4.0) * (float(cerco[k].raio) + 20.0)
 		cerco[k].estado = "perseguir"
+		cerco[k].visible = true
 	checar(main.bot._saida_do_cerco(p) != Vector2.ZERO, "cercado por 4: o bot acha a saída e rola")
 	for e in cerco:
 		e.estado = "parado"

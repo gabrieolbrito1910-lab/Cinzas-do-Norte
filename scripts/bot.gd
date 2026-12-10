@@ -48,16 +48,18 @@ var juntando := false
 var t_juntando := 0.0
 var ultimo_motivo := ""
 
-# Kite (arqueiro, mago, curandeiro): com monstros atrás, anda num círculo de raio KITE_RAIO em volta de um centro
-# que acompanha o grupo devagar. Mais rápido que eles, o jogador fica do lado de fora e os monstros se juntam
-# no meio, atrás dele; ele atira para dentro andando. Só rola quando fica cercado (sem saída).
-const KITE_RAIO := 300.0
-const KITE_PERTO := 520.0      # monstros perseguindo até essa distância ligam o kite
-var kite_ativo := false
-var kite_centro := Vector2.ZERO
-var kite_sentido := 1.0
-var t_virar := 0.0
+# De longe (arqueiro, mago, curandeiro): com monstros atrás, puxa em linha reta e atira andando; com o grupo
+# completo, fica parado atirando e só se afasta quando chegam perto. Só rola quando fica cercado (sem saída).
+const KITE_PERTO := 520.0      # monstros perseguindo até essa distância contam como "atrás"
+var fugindo := false
+var dir_suave := Vector2.ZERO
+const RECARGA_LONGE := 0.5     # de longe volta a atirar com metade do fôlego (andando, não precisa esperar encher)
 var rolagens := 0              # quantas vezes rolou para sair do cerco (teste)
+# Bater a partir de: com o lurar ligado, começa a atacar quando o grupo chega nisso (0 = só quando juntar o limite).
+# Quem luta de longe continua puxando até o limite do lurar enquanto ataca.
+var bater := 0
+# Volta a lurar: quando o grupo cai para isso (ou menos), volta a puxar levando os que sobraram (0 = só com o grupo morto).
+var voltar := 0
 
 const VIDA_CURA := 0.7         # magia de cura abaixo disso
 const VIDA_POCAO := 0.4        # poção abaixo disso
@@ -96,10 +98,38 @@ func na_area(pos: Vector2) -> bool:
 	return true
 
 
+## A partir de quantos monstros no grupo o bot começa a bater (nunca mais que o limite do lurar).
+func limite_bater() -> int:
+	return lurar if bater <= 0 or bater >= lurar else bater
+
+
+## Com quantos monstros no grupo o bot volta a puxar (0 = desligado; sempre menos que o "bater a partir de").
+func limite_voltar() -> int:
+	return voltar if voltar > 0 and voltar < limite_bater() else 0
+
+
+func proximo_voltar() -> void:
+	var opcoes: Array = [0]
+	for n in range(1, mini(limite_bater(), 9)):
+		opcoes.append(n)
+	var i := opcoes.find(voltar)
+	voltar = opcoes[(i + 1) % opcoes.size()]
+
+
+## Troca o "bater a partir de" (opções até o limite do lurar; depois do limite volta para "só com todos").
+func proximo_bater() -> void:
+	var opcoes: Array = OPCOES_LURAR.filter(func(n): return n >= 2 and n < lurar)
+	opcoes.append(0)
+	var i := opcoes.find(bater)
+	bater = opcoes[(i + 1) % opcoes.size()]
+
+
 ## Troca a quantidade de monstros para lurar (próxima opção da lista, em ciclo).
 func proximo_lurar() -> void:
 	var i := OPCOES_LURAR.find(lurar)
 	lurar = OPCOES_LURAR[(i + 1) % OPCOES_LURAR.size()]
+	if bater >= lurar:
+		bater = 0
 	juntando = ativo and lurar > 1
 	t_juntando = 0.0
 
@@ -155,7 +185,7 @@ func _physics_process(delta: float) -> void:
 	# fôlego: gasta tudo, depois carrega até o fim
 	if p.stamina < p.custo_ataque():
 		recarregando = true
-	elif recarregando and p.stamina >= p.stamina_max() - 0.5:
+	elif recarregando and p.stamina >= (p.stamina_max() * RECARGA_LONGE if p.classe_ataque() in ["arco", "cajado"] else p.stamina_max() - 0.5):
 		recarregando = false
 	# 2. necessidades
 	# comer: o auto comer do jogador cuida disso; se ele estiver desligado, o bot come mesmo assim
@@ -176,7 +206,6 @@ func _physics_process(delta: float) -> void:
 			p.esquivar()
 			if p.estado == "esquiva":
 				rolagens += 1
-				kite_ativo = false
 			t_desvio = 1.0
 			return
 
@@ -191,6 +220,8 @@ func _physics_process(delta: float) -> void:
 			var motivo := ""
 			if grupo >= lurar:
 				motivo = "Juntou %d monstros: atacando!" % grupo
+			elif grupo >= limite_bater():
+				motivo = ("Já são %d: atacando e puxando até %d." % [grupo, lurar]) if not corpo_a_corpo else ("Já são %d: atacando!" % grupo)
 			elif p.vida < p.vida_max() * VIDA_PARAR_JUNTAR:
 				motivo = "Vida baixa: atacando os %d que juntou." % grupo
 			elif puxar == null and grupo > 0:
@@ -211,11 +242,6 @@ func _physics_process(delta: float) -> void:
 				elif puxar:
 					puxando = puxar
 					ir = (puxar.global_position - p.global_position).normalized()
-					# de longe: com o grupo encostando, anda em círculo (eles se juntam no meio) em vez de parar
-					if not corpo_a_corpo and grupo > 0 and _monstro_encostado(p, 110.0):
-						var k := _kite(p, delta)
-						if k != Vector2.INF:
-							ir = (k * 2.0 + ir * 0.5).normalized()
 				else:
 					ir = _patrulha(p)
 				_andar(p, ir, dedo_no_joystick, delta)
@@ -231,6 +257,12 @@ func _physics_process(delta: float) -> void:
 			if _loot_proximo(700.0) == null:
 				juntando = true
 				t_juntando = 0.0
+		elif grupo > 0 and grupo <= limite_voltar():
+			# sobraram poucos: volta a puxar levando esses junto (não perde tempo matando um só)
+			juntando = true
+			t_juntando = 0.0
+			ultimo_motivo = "Sobraram %d: puxando mais." % grupo
+			main.hud.mensagem(ultimo_motivo, Color(1, 0.75, 0.4))
 
 	puxando = null
 	# 5. escolher alvo
@@ -255,9 +287,23 @@ func _physics_process(delta: float) -> void:
 			# fica perto o bastante para o tiro chegar antes de o monstro sair do caminho
 			var alcance: float = 380.0 if classe == "cajado" else p.alcance_arco()
 			var longe := minf(alcance * 0.62, 300.0)
-			var k := _kite(p, delta)
+			# com monstros atrás, mira sempre no mais perto deles (o alvo antigo pode ter ficado para trás)
+			var perto_mim := _perseguidores(p, KITE_PERTO)
+			if not perto_mim.is_empty():
+				var melhor_e: Node2D = null
+				var melhor_d := INF
+				for e in perto_mim:
+					var d_e: float = e.global_position.distance_to(p.global_position)
+					if d_e < melhor_d:
+						melhor_d = d_e
+						melhor_e = e
+				alvo = melhor_e
+				p.alvo_preferido = alvo
+				ate = alvo.global_position - p.global_position
+				dist = ate.length() - float(alvo.raio)
+			var k := _mover_de_longe(p, delta, alcance)
 			if k != Vector2.INF:
-				mover = k   # monstros atrás: anda em círculo em volta deles, atirando para dentro
+				mover = k   # monstros atrás: puxa em linha reta / se afasta atirando
 			elif dist > longe:
 				mover = ate.normalized()
 			if dist < alcance * 0.85:
@@ -291,52 +337,78 @@ func _perseguidores(p: Node, raio: float) -> Array:
 	return lista
 
 
-## Direção do kite (ou Vector2.INF se não há monstro atrás). Anda tangente ao círculo em volta de kite_centro,
-## corrigindo para ficar no raio; o centro segue o meio do grupo devagar e não sai da área de caça.
-func _kite(p: Node, delta: float) -> Vector2:
-	var grupo := _perseguidores(p, KITE_PERTO)
-	if grupo.is_empty():
-		kite_ativo = false
+## Movimento de quem luta de longe com monstros atrás (ou Vector2.INF se não há nenhum).
+##  - ainda não juntou o limite do lurar: segue em linha reta até o próximo monstro quieto, atirando para trás
+##    (se já passou do "bater a partir de");
+##  - juntou tudo (ou não há mais monstro para puxar): fica parado atirando enquanto o mais perto está longe
+##    (PARAR); quando ele chega perto (ANDAR), anda para longe do grupo, atirando. Perto da borda do círculo de
+##    caça faz uma curva larga para dentro. A direção muda devagar (sem ficar virando de um lado para o outro).
+func _mover_de_longe(p: Node, delta: float, alcance: float) -> Vector2:
+	var grupo := _perseguidores(p, 900.0)   # inclui os que ficaram para trás (para esperar por eles)
+	if grupo.is_empty() or _perseguidores(p, KITE_PERTO).is_empty():
+		fugindo = false
 		return Vector2.INF
-	t_virar -= delta
+	var pos: Vector2 = p.global_position
 	var meio := Vector2.ZERO
+	var ancora := Vector2.ZERO   # meio das casas do grupo: longe delas (~950 px) eles desistem
+	var mais_perto := INF
+	var mais_longe := 0.0
 	for e in grupo:
 		meio += e.global_position
+		ancora += e.casa
+		var d_e: float = e.global_position.distance_to(pos) - float(e.raio)
+		mais_perto = minf(mais_perto, d_e)
+		mais_longe = maxf(mais_longe, d_e)
 	meio /= grupo.size()
-	var pos: Vector2 = p.global_position
-	var para_grupo := meio - pos
-	if para_grupo.length() < 1.0:
-		para_grupo = Vector2.RIGHT
-	if not kite_ativo or kite_centro.distance_to(pos) > KITE_RAIO * 2.0:
-		# centro ao lado, para o primeiro passo ser para longe do grupo; escolhe o lado que fica mais dentro da área
-		var lado := para_grupo.normalized().orthogonal()
-		var c1 := pos + lado * KITE_RAIO
-		var c2 := pos - lado * KITE_RAIO
-		kite_centro = c1 if c1.distance_to(centro) <= c2.distance_to(centro) else c2
-		var rel0 := pos - kite_centro
-		kite_sentido = 1.0 if rel0.orthogonal().dot(para_grupo) < 0.0 else -1.0
-		kite_ativo = true
-	# o centro acompanha o grupo devagar (eles ficam dentro do círculo) e não sai da área
-	kite_centro = kite_centro.lerp(meio, minf(1.0, 0.35 * delta))
-	var fora := kite_centro.distance_to(centro) - maxf(raio_area - KITE_RAIO - 100.0, 0.0)
-	if fora > 0.0:
-		kite_centro += (centro - kite_centro).normalized() * minf(fora, 200.0 * delta)
-	var rel := pos - kite_centro
-	if rel.length() < 1.0:
-		rel = -para_grupo
-	var r := rel.length()
-	var tangente := rel.normalized().orthogonal() * kite_sentido
-	var dir := tangente + rel.normalized() * clampf((KITE_RAIO - r) / 120.0, -1.0, 1.0)
-	# monstro no caminho (chegou de fora): abre o círculo para passar por fora dele
+	ancora /= grupo.size()
+	var desejo := Vector2.ZERO
+	var puxar: Node2D = null
+	if lurar > 1 and grupo.size() < lurar:
+		puxar = _proximo_quieto(650.0)   # só puxa o que está perto (longe, o grupo desiste e volta para casa)
+	if puxar:
+		puxando = puxar
+		desejo = (puxar.global_position - pos).normalized()
+		fugindo = true
+	else:
+		puxando = null
+		# fica numa faixa de distância: perto o bastante para eles não desistirem (aggro ~300), longe dos golpes
+		var parar := minf(alcance * 0.55, 230.0)
+		if mais_perto > parar:
+			fugindo = false
+		elif mais_perto < parar * 0.65:
+			fugindo = true
+		if not fugindo:
+			dir_suave = Vector2.ZERO
+			return Vector2.ZERO   # longe o bastante: fica parado atirando
+		desejo = (pos - meio).normalized() if pos.distance_to(meio) > 1.0 else Vector2.RIGHT
+		# longe das casas do grupo (ou da borda do círculo de caça): curva larga para dentro, sempre para o
+		# mesmo lado em que já está andando (não fica virando de um lado para o outro)
+		var ref := ancora if ancora.distance_to(centro) < raio_area else centro
+		var rel := pos - ref
+		var limite := minf(420.0, raio_area * 0.5)
+		if rel.length() > limite:
+			var tang := rel.normalized().orthogonal()
+			var base := dir_suave if dir_suave != Vector2.ZERO else desejo
+			if tang.dot(base) < 0.0:
+				tang = -tang
+			var peso := clampf((rel.length() - limite) / 200.0, 0.0, 1.0)
+			desejo = (desejo * (1.0 - peso) + (tang - rel.normalized() * 0.7) * peso).normalized()
+	# não entra no meio do grupo: se o caminho passa por um monstro perto, desvia pelo lado
 	for e in grupo:
 		var ate: Vector2 = e.global_position - pos
-		if ate.length() < 120.0 + float(e.raio) and ate.normalized().dot(dir.normalized()) > 0.5:
-			dir += rel.normalized() * 1.3 - ate.normalized() * 0.6
-	# preso (árvore, pedra, água): inverte o sentido
-	if vezes_preso >= 2 and t_virar <= 0.0:
-		kite_sentido = -kite_sentido
-		t_virar = 1.5
-	return dir.normalized()
+		if ate.length() < 110.0 + float(e.raio) and ate.normalized().dot(desejo) > 0.6:
+			desejo = (desejo - ate.normalized() * 1.2).normalized()
+	if dir_suave == Vector2.ZERO:
+		dir_suave = desejo
+	else:
+		dir_suave = dir_suave.lerp(desejo, minf(1.0, 4.0 * delta)).normalized()
+	# não deixa o grupo para trás (longe demais eles desistem e voltam para casa): anda mais devagar
+	var ritmo := 1.0
+	if mais_longe > 260.0:
+		ritmo = clampf(1.0 - (mais_longe - 260.0) / 120.0, 0.35, 1.0)
+	if mais_perto < 90.0:
+		ritmo = 1.0   # encostando: sai na velocidade toda
+	return dir_suave * ritmo
 
 
 ## Cercado: monstros encostados de quase todos os lados, ou preso com monstro encostado.
@@ -494,10 +566,10 @@ func _proximo_da_area() -> Vector2:
 
 
 ## Monstro mais perto do jogador, dentro da área, que ainda não está atrás dele (para puxar).
-func _proximo_quieto() -> Node2D:
+func _proximo_quieto(max_d: float = 1400.0) -> Node2D:
 	var p: Node = main.player
 	var melhor: Node2D = null
-	var melhor_d := 1400.0
+	var melhor_d := max_d
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		if e.eh_chefe or e.is_queued_for_deletion() or e.estado != "parado":
 			continue

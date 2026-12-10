@@ -967,6 +967,12 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 				poligono(ci, PackedVector2Array([c + Vector2(-14, -10) * s, c + Vector2(-6, -15) * s, c + Vector2(6, -15) * s, c + Vector2(14, -10) * s, c + Vector2(12, 4) * s, c + Vector2(16, 14) * s, c + Vector2(4, 10) * s, c + Vector2(-4, 10) * s, c + Vector2(-16, 14) * s, c + Vector2(-12, 4) * s]), cor)
 				ci.draw_circle(c + Vector2(0, -5) * s, 4 * s, cor.lightened(0.15))
 				return
+			if id == "pedra":
+				for k in 3:
+					var o := c + Vector2(-7 + k * 7, 4 - (k % 2) * 9) * s
+					circulo(ci, o, 7 * s, cor.darkened(0.15 * k))
+					ci.draw_circle(o + Vector2(-2, -2) * s, 2.5 * s, cor.lightened(0.25))
+				return
 			if id == "escama":
 				for k in 3:
 					var o := c + Vector2(-6 + k * 6, -2 + (k % 2) * 6) * s

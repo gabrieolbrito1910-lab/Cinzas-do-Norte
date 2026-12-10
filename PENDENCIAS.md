@@ -5,14 +5,19 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 ## Feito (10/12, noite)
 - [x] 3 sets travados no boneco (um por classe), atualizando sozinhos com o loot; só o da classe escolhida fica vestido.
 - [x] Ferreiro: desmanchar tudo de uma vez, escolhendo as cores.
-- [x] Bot de longe sem rolar (só quando cercado) e com kite em círculo.
-- [x] Pernambuco maior, uma parte por monstro (canto só de jacaré etc.), separadas por mata.
+- [x] Bot de longe sem rolar (só quando cercado); lurar em linha reta (o círculo foi tirado a pedido).
+- [x] Opções do bot: limite do lurar, começa a bater com N, volta a lurar com N.
+- [x] Pernambuco maior, uma parte por monstro, sem paredes de árvore (Lagoa dos Jacarés mais verde).
+- [x] Monstro travado quebra árvore/pedra e deixa madeira/pedra no chão.
 
 ## A fazer
-- [ ] Testar no celular o kite do arqueiro e do mago (círculo de 300 px, atirar andando a 80%). Ver se o manual ficou bom andando e atirando.
+- [ ] Testar no celular o lurar do arqueiro e do mago (linha reta, para a 230 px, atirar andando a 80%) e as opções bater/voltar.
+  O arqueiro no teste mata devagar com grupo grande (passa perto de outros e o grupo cresce além do limite): ver no celular.
+- [ ] Ver se os monstros quebrando árvore/pedra resolveu o travamento; se quebrar demais, subir `enemy.TEMPO_QUEBRAR` (1,2 s).
+- [ ] Decidir se árvore/pedra quebrada por monstro volta depois de um tempo (hoje só volta ao reabrir o jogo).
 - [ ] Ver se o dono quer que os sets travados não caiam na morte (hoje caem com a mesma chance do equipamento vestido).
 - [ ] Forjar peça de um set travado: hoje só dá vestindo a classe dele. Ver se precisa de forja direto do set.
-- [ ] Jogar Pernambuco maior: tamanho das partes, número de hordas (13–14 por parte) e a mata entre elas.
+- [ ] Jogar Pernambuco maior: tamanho das partes e número de hordas (13–14 por parte).
 - [ ] **Brasil: próximo estado** (o dono escolhe qual e o bioma). Regra: corpo a corpo e de longe em partes separadas, com folga.
 - [ ] Jogar Pernambuco no celular: dano das hordas (840–1180), Perna Cabeluda e Caranguejo-rei, chance de laranja, preço do barco (6000).
 - [ ] Ver se o modo defesa (20%) está bom no celular, e se deve desligar já ao atacar ou só com o fôlego cheio.

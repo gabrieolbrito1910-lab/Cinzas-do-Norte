@@ -6,6 +6,28 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 noite (2) — Lurar com limite, bater e voltar; sem paredes de árvore; monstro quebra árvore e pedra
+**Pedido:** o kite em círculo não ficou fluido (virava de um lado para o outro e não atacava); pode lurar em linha reta.
+Opções: limite de monstros para lurar, a partir de quantos já começa a bater (ex.: mago lura 10 e bate com 4–5) e, para o guerreiro,
+com quantos ele volta a lurar (não perder tempo matando um só). Tirar as árvores que separavam as partes de Pernambuco (só não misturar
+os monstros; jacaré no mais verdão). Monstro travado em árvore/pedra quebra o obstáculo e deixa madeira (pedra etc.) no chão.
+
+**Feito** (commit no fim da rodada):
+- Painel do Bot: "Lurar (limite)", "Começa a bater" (2 até o limite, ou só com todos) e "Volta a lurar" (quando sobrarem 1–8, ou só com o grupo morto).
+  Salvos (`bot_bater`, `bot_voltar`). Arqueiro e mago continuam puxando até o limite enquanto batem.
+- Bot de longe sem círculo: puxa em linha reta atirando; com o grupo completo fica parado atirando e só se afasta quando chegam perto;
+  faz curva larga em volta das casas do grupo (senão eles desistem e voltam curados); espera quem ficou para trás; mira sempre no mais perto;
+  com o fôlego no fim volta a atirar com 50% (antes esperava encher). Medido (uçá, 45 s): mago lurar 10/bater 5: 18 mortes, 0 golpes, 0 rolagens;
+  no teste do arqueiro, 0 viradas de direção em 25 s.
+- Pernambuco: tiradas as paredes de árvore e a trilha; a faixa entre as partes vira "Mangue Aberto" (sem monstros, chão normal).
+  Lagoa dos Jacarés bem mais verde. Árvores do mundo 5053 → ~3460.
+- Monstro preso numa árvore ou pedra por 1,2 s (sem sair de 40 px) quebra: a árvore vira toco e a pedra vira cascalho, e cai madeira ou pedra
+  (item novo, vende por 1) num saco no chão. Não cresce de novo até fechar o jogo. Casas, cercas, NPCs, bordas e pilares das ruínas não quebram.
+- Testes: 12 checagens novas (bater a partir de, voltar a lurar, sem viradas, árvore/pedra quebrando, casa não quebra); todas as 312 passaram.
+
+**Decisões (minhas):** opções do bater/voltar, distâncias do arqueiro/mago (para a 230 px, anda abaixo de ~150), 50% de fôlego,
+1,2 s para quebrar, pedra como item novo, obstáculo quebrado não volta na sessão, pilares das ruínas fora.
+
 ## 10/12 noite — Sets travados por vocação, desmanchar tudo por cor, kite do bot de longe e Pernambuco maior
 **Pedido:** os 3 sets (um por classe) ficarem travados no boneco, atualizando sozinhos a cada item novo, e só ficar ativo
 o da classe escolhida; no ferreiro, desmanchar todos os itens de uma vez escolhendo a cor; tirar o rolar do bot das

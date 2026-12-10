@@ -22,7 +22,7 @@
   árvores/rochas no `gerar`, spawns em `main._gerar_spawns_<estado>`, nomes em `nome_regiao`, barco/teleporte. `estado_em(pos)`,
   `distancia_borda_estado`. Só os estados entram na textura do chão; o resto do Brasil é o polígono `partes_apagadas()`.
   Borda do estado = CollisionPolygon2D em segmentos. Pernambuco: faixas `world.ZONAS_PE`, uma por monstro (capibaribe uçá, beberibe guaiamum, jacare, manguetown homem-caranguejo,
-  fundo = perna/rei), separadas por mata "trilha" de 0,3 grau; `parte_pe`, `folga_parte_pe`, `y_trilha_pe`; spawns `main.HORDAS_PE`/`FORTES_PE`
+  fundo = perna/rei), separadas por uma faixa sem monstros ("trilha"/"Mangue Aberto", 0,3 grau, SEM árvores a mais: o dono não quer parede de árvore); `parte_pe`, `folga_parte_pe`; spawns `main.HORDAS_PE`/`FORTES_PE`
   a `FOLGA_PE` da divisa (monstros de partes vizinhas a >1000 px). Acampamento `world.RECIFE`, `CAIS_PE`. Fogueiras de PE nas trilhas.
   Coordenadas grandes: desenhe com draw_set_transform e pontos locais (árvore "mangue", terra apagada).
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
@@ -31,8 +31,14 @@
   `checar_melhor_item` → `atualizar_sets()` + veste sozinho se for melhor; `_trocar_set_travado` ao mudar de família; salvo como `sets_voc`.
   Modo área pode emprestar peça de vida de outro set (volta ao trocar de vocação). Mochila mostra os 3 (`hud.caixa_sets`). Print: `tests/captura_sets.gd`.
 - Ferreiro: desmanchar tudo por cor (`hud.desmanche_cores`, `main.desmanchar_tudo(cores)`/`contar_desmanche`); forjado (com estrela) não entra.
-- Bot de longe (arco/cajado): não rola; kite em círculo (`bot._kite`, `KITE_RAIO`, `kite_centro`); rola só cercado (`_saida_do_cerco`).
-  Arco e cajado atiram andando a `player.ANDAR_ATIRANDO` (80%). Medir: `godot -s res://tests/captura_kite.gd -- /tmp arqueiro 6`.
+- Bot lurar: `bot.lurar` (limite), `bot.bater` (começa a bater com N; `limite_bater()`), `bot.voltar` (volta a puxar quando sobram N;
+  `limite_voltar()`), salvos `bot_lurar`/`bot_bater`/`bot_voltar`, painel do Bot. O dono NÃO quer círculo forçado.
+- Bot de longe (arco/cajado): não rola (só cercado, `_saida_do_cerco`). `bot._mover_de_longe`: puxa em linha reta até o limite atirando,
+  depois fica parado atirando e se afasta quando chegam perto; curva larga em volta da casa do grupo (longe ~950 px eles desistem);
+  anda mais devagar se o grupo ficar para trás; direção suavizada. Mira sempre no perseguidor mais perto. Fôlego volta com 50% (`RECARGA_LONGE`).
+  Arco e cajado atiram andando a `player.ANDAR_ATIRANDO` (80%). Medir: `godot -s res://tests/captura_kite.gd -- /tmp mago 10 5 0` (voc, lurar, bater, voltar).
+- Monstro travado em árvore/pedra por `enemy.TEMPO_QUEBRAR` sem sair de 40 px quebra o obstáculo (`world.quebrar_obstaculo`, meta "arvore"/"rocha"
+  no StaticBody2D) e cai madeira/pedra num saco (`main.monstro_quebrou`). Não volta a crescer na sessão. Casas, cercas, bordas e pilares não quebram.
 - Modo defesa do guerreiro: `player.em_defesa`/`_checar_defesa()`, `DANO_DEFESA`. Peça de cada vocação: `Data.familia_item()`;
   `nota_item` multiplica por `FATOR_OUTRA_VOCACAO`. Save guarda `explorado_colunas`. Print: `tests/captura_brasil.gd`.
 - Câmera própria em main.gd (`canvas_transform`), sem Camera2D. Visão inclinada = escala Y menor no desenho;

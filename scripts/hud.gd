@@ -1101,7 +1101,7 @@ func _painel_wiki() -> void:
 					["Ilha Esquecida — chão", "Hordas melee de 1800 a 3200 XP. Ao norte, infestações: o melhor lugar para o guerreiro em área."],
 					["Ruínas Altas — andar de cima", "Monstros que atacam de longe, 3400 a 5000 XP. Bom para arqueiro e mago."],
 					["Ilha Gélida (ilha 3)", "Barco por %d moedas. Planície de Neve no sul; Geleira das Hordas (oeste) para lurar, 5 a 10 mil XP; Bosque de Cristal (leste) e Trono do Inverno (norte), monstros de 12 a 20 mil XP para matar um por um. Só aqui cai item laranja." % Data.PRECO_BARCO_ILHA3],
-					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Cada parte tem um monstro só, separada por mata fechada. Hordas para lurar, de leste a oeste: Mangue do Capibaribe (caranguejo-uçá, 9 mil XP), Lamaçal do Beberibe (guaiamum, 11 mil), Lagoa dos Jacarés (13 mil) e Manguetown (homem-caranguejo, 15 mil). Mangue Profundo (oeste), um por um: Mata da Perna Cabeluda (25 mil) e Toca do Caranguejo-rei (35 mil). O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
+					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Cada parte tem um monstro só, com o chão do bioma dele (a Lagoa dos Jacarés é a mais verde). Hordas para lurar, de leste a oeste: Mangue do Capibaribe (caranguejo-uçá, 9 mil XP), Lamaçal do Beberibe (guaiamum, 11 mil), Lagoa dos Jacarés (13 mil) e Manguetown (homem-caranguejo, 15 mil). Mangue Profundo (oeste), um por um: Mata da Perna Cabeluda (25 mil) e Toca do Caranguejo-rei (35 mil). O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
 					["Mapa", "Toque no minimapa para abrir. Arraste, use pinça ou +/− para zoom, toque num ícone para ver o nome e no chão para marcar um destino (aparece uma seta na tela)."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"sistemas":
@@ -1317,9 +1317,19 @@ func _painel_bot() -> void:
 		b.mesmo_bioma = not b.mesmo_bioma
 		main.salvar())
 	_secao("COMO CAÇA")
-	_linha("", "Lurar: %s" % ("não (mata um por um)" if b.lurar <= 1 else "junta %d monstros antes de matar" % b.lurar), "Trocar  ›", func():
+	_linha("", "Lurar (limite): %s" % ("não (mata um por um)" if b.lurar <= 1 else "junta até %d monstros" % b.lurar), "Trocar  ›", func():
 		b.proximo_lurar()
 		main.salvar())
+	if b.lurar > 1:
+		var txt_bater := "só quando juntar os %d" % b.lurar if b.limite_bater() >= b.lurar else "com %d no grupo" % b.limite_bater()
+		var obs := "\n(arqueiro e mago continuam puxando até %d enquanto batem)" % b.lurar if b.limite_bater() < b.lurar else ""
+		_linha("", "Começa a bater: %s%s" % [txt_bater, obs], "Trocar  ›", func():
+			b.proximo_bater()
+			main.salvar())
+		var txt_voltar := "só quando o grupo morrer" if b.limite_voltar() == 0 else "quando sobrarem %d (puxa mais levando eles junto)" % b.limite_voltar()
+		_linha("", "Volta a lurar: %s" % txt_voltar, "Trocar  ›", func():
+			b.proximo_voltar()
+			main.salvar())
 	_linha("carne", "Comer sozinho: %s\n(come abaixo de 60 de fome ou com sede; avisa quando a comida acaba)" % ("SIM" if p.auto_comer else "não"), "Trocar  ›", func():
 		p.auto_comer = not p.auto_comer
 		main.salvar())

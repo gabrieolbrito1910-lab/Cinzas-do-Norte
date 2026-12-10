@@ -16,7 +16,7 @@ extends Node2D
 ##  - Brasil (BR_*), a leste da ilha 3, montado estado por estado. Cada estado é o polígono de verdade
 ##    (longitude, latitude) na escala BR_PX_GRAU, então quando todos existirem o mapa tem o formato do Brasil.
 ##    A parte do Brasil ainda não criada aparece como terra apagada (dentro do contorno) e não dá para entrar.
-##    Pernambuco (pe): mangue, em faixas separadas por mata fechada, uma por monstro (ZONAS_PE): Capibaribe (uçá),
+##    Pernambuco (pe): mangue, em faixas, uma por monstro e com o chão do bioma dele (ZONAS_PE): Capibaribe (uçá),
 ##    Beberibe (guaiamum), Lagoa dos Jacarés, Manguetown (homem-caranguejo) e Mangue Profundo (os dois fortes, um por um).
 
 const TAMANHO := Vector2(106400, 83000)
@@ -63,7 +63,8 @@ const ESTADOS := {
 		[-40.6, -7.4], [-41.2, -7.6], [-41.35, -8.3], [-40.9, -8.9], [-40.4, -9.45], [-39.7, -9.3], [-38.9, -9.0],
 		[-38.2, -9.3], [-37.5, -9.2], [-36.6, -9.3], [-35.9, -9.0], [-35.33, -8.9], [-34.9, -8.1]]},
 }
-## Pernambuco em faixas (longitude), uma por monstro, separadas por mata fechada ("trilha", sem monstros, 0,3 grau).
+## Pernambuco em faixas (longitude), uma por monstro, cada uma com o chão do bioma dela. Entre elas fica uma faixa
+## sem monstros ("trilha", "Mangue Aberto", 0,3 grau) só para não misturar; sem árvores a mais (pedido do dono).
 ## Leste → oeste, do mais fraco ao mais forte. [id, longitude oeste, longitude leste, nome]
 const ZONAS_PE := [
 	["capibaribe", -36.5, -35.6, "Mangue do Capibaribe"],   # hordas de caranguejo-uçá
@@ -142,7 +143,7 @@ var pontos_fogueira: Array = [
 	Vector2(18450, 3700),  # beira da geleira
 	Vector2(21350, 3700),  # beira do bosque de cristal
 	Vector2(19900, 1700),  # trono do inverno
-	# Brasil · Pernambuco (as fogueiras ficam nas trilhas entre as partes)
+	# Brasil · Pernambuco (as fogueiras ficam nas faixas sem monstros entre as partes)
 	RECIFE + Vector2(0, -190),   # acampamento do Recife
 	geo(-37.85, -8.5),           # trilha Beberibe / Jacarés
 	geo(-40.25, -8.45),          # trilha Manguetown / Mangue Profundo
@@ -294,7 +295,7 @@ static func converter_escala_br(pos: Vector2, escala_antiga: float) -> Vector2:
 
 
 ## Parte de Pernambuco: "recife" (acampamento e praia), uma das ZONAS_PE ("capibaribe", "beberibe", "jacare",
-## "manguetown"), "perna" ou "rei" (as duas metades do Mangue Profundo) ou "trilha" (mata entre as partes).
+## "manguetown"), "perna" ou "rei" (as duas metades do Mangue Profundo) ou "trilha" (faixa sem monstros entre as partes).
 func parte_pe(pos: Vector2) -> String:
 	var lon := lon_de(pos.x)
 	if lon > PE_RECIFE_LON:
@@ -324,11 +325,6 @@ func folga_parte_pe(pos: Vector2) -> float:
 			return d
 	return 0.0
 
-
-## Trilha que corta Pernambuco de leste a oeste (sem árvores em cima dela).
-func y_trilha_pe(x: float) -> float:
-	var lon := lon_de(x)
-	return BR_ORIGEM.y + (BR_LAT0 + 8.45 + 0.08 * sin(lon * 3.0)) * BR_PX_GRAU
 
 
 ## Leito do rio Capibaribe: y do meio do rio para um x (de RIO_INICIO até o mar). Desce do agreste
@@ -378,7 +374,7 @@ func nome_regiao(pos: Vector2) -> String:
 					"rei":
 						return "Toca do Caranguejo-rei"
 					"trilha":
-						return "Trilha do Mangue"
+						return "Mangue Aberto"
 				for z in ZONAS_PE:
 					if z[0] == parte:
 						return z[3]
@@ -621,27 +617,12 @@ func gerar(semente: int) -> void:
 			continue
 		var beira_rio := p.x > RIO_INICIO and absf(p.y - y_rio_capibaribe(p.x)) < 320.0
 		var parte := parte_pe(p)
-		if parte == "trilha":
-			# mata fechada entre as partes, com a trilha livre no meio
-			if absf(p.y - y_trilha_pe(p.x)) < 150.0:
-				continue
-		elif parte in ["perna", "rei"]:
+		if parte in ["perna", "rei"]:
 			if rng6.randf() < 0.45:
 				continue
 		elif not beira_rio and rng6.randf() < 0.82:
 			continue  # lama aberta para juntar as hordas
 		_tentar_arvore(p, rng6.randf_range(20, 30))
-	# mata fechada nas trilhas entre as partes (uma "parede" de mangue; só a trilha do meio fica livre)
-	for z in range(ZONAS_PE.size() - 1):
-		var x0 := geo(float(ZONAS_PE[z + 1][2]), 0.0).x
-		var x1 := geo(float(ZONAS_PE[z][1]), 0.0).x
-		for _i in 600:
-			var p := Vector2(rng6.randf_range(x0, x1), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
-			if estado_em(p) != "pe" or parte_pe(p) != "trilha" or absf(p.y - y_trilha_pe(p.x)) < 150.0:
-				continue
-			if p.x > RIO_INICIO and absf(p.y - y_rio_capibaribe(p.x)) < 140.0:
-				continue
-			_tentar_arvore(p, rng6.randf_range(22, 32))
 	for _i in 360:
 		var p := Vector2(rng6.randf_range(caixa_pe.position.x, caixa_pe.end.x), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
 		if estado_em(p) == "pe":
@@ -760,15 +741,11 @@ func _celula_estado(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dict
 		"beberibe":
 			cor = cor.lerp(Color(0.26, 0.22, 0.16), 0.35)   # mais lama
 		"jacare":
-			cor = cor.lerp(Color(0.16, 0.27, 0.14), 0.35)   # verde de lagoa
+			cor = cor.lerp(Color(0.14, 0.36, 0.12), 0.65)   # verdão de lagoa (bioma do jacaré)
 		"manguetown":
 			cor = cor.lerp(Color(0.3, 0.29, 0.26), 0.4)     # lama cinzenta
 		"perna", "rei":
 			cor = cor.darkened(0.25).lerp(Color(0.08, 0.16, 0.11), 0.3)  # mangue fechado e escuro
-		"trilha":
-			cor = cor.lerp(Color(0.1, 0.2, 0.11), 0.55)     # mata fechada entre as partes
-	if parte == "trilha" and absf(centro.y - y_trilha_pe(centro.x)) < 70.0:
-		cor = Color(0.4, 0.34, 0.24)                    # trilha de terra batida
 	# praia de lama perto do mar (o mar é o que fica fora do contorno do Brasil)
 	if lon_de(centro.x) > -36.0 and _perto_do_oceano(centro, faixas_brasil, 3):
 		cor = Color(0.5, 0.45, 0.34)
@@ -777,8 +754,7 @@ func _celula_estado(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dict
 	var no_rio := centro.x > RIO_INICIO and absf(centro.y - y_rio_capibaribe(centro.x)) < 90.0
 	# na Lagoa dos Jacarés há bem mais água (lagoas); na trilha, nenhuma em cima do caminho
 	var limite_agua := -0.32 if parte == "jacare" else -0.5
-	var gamboa := na < limite_agua and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0) \
-		and not (parte == "trilha" and absf(centro.y - y_trilha_pe(centro.x)) < 120.0)
+	var gamboa := na < limite_agua and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0)
 	if (no_rio or gamboa) and not centro.distance_to(CAIS_PE) < 400.0:
 		agua[i] = 1
 
@@ -874,7 +850,7 @@ func _tentar_arvore(p: Vector2, r: float) -> void:
 	if not arvores_por_pedaco.has(chave):
 		arvores_por_pedaco[chave] = []
 	arvores_por_pedaco[chave].append(arvore)
-	_criar_colisor(p, r * 0.5)
+	_criar_colisor(p, r * 0.5).set_meta("arvore", arvore)
 
 
 func _tentar_rocha(p: Vector2, r: float) -> void:
@@ -889,11 +865,12 @@ func _tentar_rocha(p: Vector2, r: float) -> void:
 		cor = Color(0.62, 0.7, 0.8)
 	elif p.x >= BR_INICIO:
 		cor = Color(0.36, 0.29, 0.21)  # monte de lama
-	rochas.append([p, r, cor])
-	_criar_colisor(p, r)
+	var rocha := [p, r, cor]
+	rochas.append(rocha)
+	_criar_colisor(p, r).set_meta("rocha", rocha)
 
 
-func _criar_colisor(pos: Vector2, raio: float) -> void:
+func _criar_colisor(pos: Vector2, raio: float) -> StaticBody2D:
 	var corpo := StaticBody2D.new()
 	corpo.position = pos
 	corpo.collision_layer = 1
@@ -904,6 +881,7 @@ func _criar_colisor(pos: Vector2, raio: float) -> void:
 	forma.shape = circulo
 	corpo.add_child(forma)
 	add_child(corpo)
+	return corpo
 
 
 func _criar_retangulo(ret: Rect2) -> void:
@@ -995,6 +973,37 @@ func cortar(arvore: Dictionary, tempo_jogo: float) -> int:
 		return 3 + int(float(arvore["raio"]) / 10.0)
 	_redesenhar_pedaco(arvore["pos"])
 	return 0
+
+
+## Monstro travado quebrou uma árvore ou pedra (enfeite do mapa): some o colisor (não volta a crescer
+## enquanto o jogo estiver aberto) e devolve o que cai no chão ({} se não era árvore/pedra ou já estava quebrada).
+## Casas, cercas, NPCs, bordas e pilares das ruínas não têm a marca e nunca quebram.
+const QUEBRADA := 1.0e12
+
+
+func quebrar_obstaculo(corpo: Object) -> Dictionary:
+	if corpo == null or not is_instance_valid(corpo):
+		return {}
+	var itens := {}
+	var pos := Vector2.ZERO
+	if corpo.has_meta("arvore"):
+		var a: Dictionary = corpo.get_meta("arvore")
+		pos = a["pos"]
+		if float(a["toco_ate"]) <= 0.0:
+			itens = {"madeira": 3 + int(float(a["raio"]) / 10.0)}
+		a["toco_ate"] = QUEBRADA
+		corpo.remove_meta("arvore")
+	elif corpo.has_meta("rocha"):
+		var r: Array = corpo.get_meta("rocha")
+		pos = r[0]
+		r.append(true)   # quebrada: o desenho vira cascalho
+		itens = {"pedra": 2 + int(float(r[1]) / 10.0)}
+		corpo.remove_meta("rocha")
+	else:
+		return {}
+	corpo.set_deferred("collision_layer", 0)
+	_redesenhar_pedaco(pos)
+	return itens
 
 
 ## Faz os tocos voltarem a ser árvores depois do tempo.
@@ -1322,6 +1331,11 @@ func _desenhar_pedaco(no: Node2D, coisas: Array, lista_arvores: Array) -> void:
 				var p: Vector2 = coisa[1][0]
 				var r: float = coisa[1][1]
 				var pedra: Color = coisa[1][2]
+				if coisa[1].size() > 3:
+					# quebrada por um monstro: só cascalho
+					for k in 4:
+						_disco(no, p + Vector2.from_angle(k * 1.7) * r * 0.5, r * 0.18, pedra.darkened(0.1))
+					continue
 				_disco(no, p + Vector2(4, 5), r, Color(0, 0, 0, 0.25))
 				_disco(no, p, r, pedra.darkened(0.15))
 				_disco(no, p + Vector2(-1, -1), r * 0.88, pedra)
