@@ -6,6 +6,42 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 noite — Sets travados por vocação, desmanchar tudo por cor, kite do bot de longe e Pernambuco maior
+**Pedido:** os 3 sets (um por classe) ficarem travados no boneco, atualizando sozinhos a cada item novo, e só ficar ativo
+o da classe escolhida; no ferreiro, desmanchar todos os itens de uma vez escolhendo a cor; tirar o rolar do bot das
+classes de longe (só rolar quando ficar trapado), com o lure fluido: juntar os monstros em círculo e atacar de fora;
+Pernambuco pequeno: caves mais separadas, um canto só com jacaré etc.
+
+**Feito** (commit 55615d2):
+- Sets travados (`player.sets_voc`): guerreiro, arqueiro e mago (o curandeiro usa o do mago). O da classe atual é o que está no corpo;
+  os outros ficam fora da mochila (não são vendidos nem desmanchados). Cada item que cai, é comprado ou trocado vai sozinho
+  para o set da vocação dele se for melhor (a peça velha volta para a mochila). Peça melhor da classe atual veste sozinha
+  (texto "Equipou: …"). Trocar de classe guarda o set do corpo e veste o da nova. Morte: as peças travadas têm a mesma chance
+  de cair que as vestidas (a bênção protege). Mochila mostra os 3 sets ("SETS TRAVADOS", a ativa com ▶). Salvo como `sets_voc`.
+  O modo área pode emprestar peça de vida de outro set; ela volta ao trocar de classe.
+- Ferreiro: botões de cor (Branco, Verde, Azul ligados por padrão; Roxo, Laranja, Dourado desligados) e a linha
+  "DESMANCHAR TUDO: N itens" com o total de moedas de forja. Item forjado (com estrela) não entra.
+- Bot de longe (arqueiro, mago, curandeiro): não rola mais para desviar. Com monstros atrás, anda num círculo de 300 px
+  em volta deles atirando para dentro; eles se juntam no meio. Só rola se ficar cercado (3+ encostados sem saída, ou preso
+  com monstro encostado). Arco e cajado agora atiram andando a 80% da velocidade (antes o arqueiro parava a cada tiro).
+  Medido numa horda de caranguejo-uçá, lurando 6, 45 s: arqueiro 0 golpes levados, 0 rolagens, andando 97% do tempo;
+  mago 2 golpes, 0 rolagens, 96%.
+- Pernambuco maior: o Brasil passou de 1400 para 2100 px por grau (mapa 106400 x 83000). Pernambuco ~13660 x 4515 (2,25x a área).
+  Uma parte por monstro, de leste a oeste, separadas por mata fechada com uma trilha de terra no meio ("Trilha do Mangue", sem monstros):
+  Mangue do Capibaribe (só caranguejo-uçá), Lamaçal do Beberibe (só guaiamum), Lagoa dos Jacarés (só jacaré, com mais lagoas),
+  Manguetown (só homem-caranguejo) e Mangue Profundo dividido em Mata da Perna Cabeluda (norte) e Toca do Caranguejo-rei (sul).
+  54 hordas (~330 monstros) e 46 fortes. Monstros de partes diferentes ficam a 1188 px ou mais. Recife sem monstros.
+  Fogueiras de PE nas trilhas (2 novas no fim da lista). Save antigo: posição, renascer, construções e centro do bot no Brasil
+  vão para a mesma longitude/latitude (campo novo `br_px_grau`).
+- Desempenho (xvfb/PC): hordas de jacaré 43,9 ms (antes 46,1), de uçá 39,6 ms (antes 41,6). Árvores do mundo 2889 → 5053.
+- Testes: 27 checagens novas (sets, desmanche, Pernambuco separado, kite, cerco); 3 antigas ajustadas ao comportamento novo
+  (o aviso de item melhor virou vestir sozinho). Todos passaram. Prints novos: `tests/captura_sets.gd`, `tests/captura_kite.gd`
+  e mais 3 páginas em `tests/captura_brasil.gd` (jacarés, Manguetown, trilha).
+
+**Decisões (minhas):** escala 2100 px/grau, nomes Lagoa dos Jacarés/Manguetown/Mata da Perna Cabeluda/Toca do Caranguejo-rei,
+mata de 0,3 grau entre as partes, sets travados podem cair na morte como o equipamento, item melhor da classe atual veste sozinho,
+cores padrão do desmanche, forjado fora do desmanche, raio do círculo 300 px, atirar andando a 80% também no jogo manual.
+
 ## 10/12 tarde (2) — Modo defesa, melhor set por vocação, ilha 3 separada e Brasil: Pernambuco
 **Pedido:** guerreiro sem fôlego entrar no modo defesa (uns 20% menos de dano e sem ser empurrado); ao trocar de vocação
 não estava vestindo o melhor set; na ilha 3 os monstros corpo a corpo não podem ficar no mesmo ambiente que os de longe

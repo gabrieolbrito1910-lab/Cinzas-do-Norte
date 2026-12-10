@@ -2,15 +2,17 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (10/12, tarde)
-- [x] Set novo dourado (opção A: ouro + marfim + safira) com 3 visuais: Rei Dourado, Falcão Dourado, Sol Eterno.
-- [x] Boss diário Rei Dourado no trono da Ilha Gélida, que dropa o set dourado.
-- [x] Modo defesa do guerreiro sem fôlego (-20% de dano, sem empurrão).
-- [x] Trocar de vocação veste o set da própria vocação.
-- [x] Ilha 3: corpo a corpo e de longe separados.
-- [x] Brasil com formato do país; Pernambuco (mangue) com 6 monstros.
+## Feito (10/12, noite)
+- [x] 3 sets travados no boneco (um por classe), atualizando sozinhos com o loot; só o da classe escolhida fica vestido.
+- [x] Ferreiro: desmanchar tudo de uma vez, escolhendo as cores.
+- [x] Bot de longe sem rolar (só quando cercado) e com kite em círculo.
+- [x] Pernambuco maior, uma parte por monstro (canto só de jacaré etc.), separadas por mata.
 
 ## A fazer
+- [ ] Testar no celular o kite do arqueiro e do mago (círculo de 300 px, atirar andando a 80%). Ver se o manual ficou bom andando e atirando.
+- [ ] Ver se o dono quer que os sets travados não caiam na morte (hoje caem com a mesma chance do equipamento vestido).
+- [ ] Forjar peça de um set travado: hoje só dá vestindo a classe dele. Ver se precisa de forja direto do set.
+- [ ] Jogar Pernambuco maior: tamanho das partes, número de hordas (13–14 por parte) e a mata entre elas.
 - [ ] **Brasil: próximo estado** (o dono escolhe qual e o bioma). Regra: corpo a corpo e de longe em partes separadas, com folga.
 - [ ] Jogar Pernambuco no celular: dano das hordas (840–1180), Perna Cabeluda e Caranguejo-rei, chance de laranja, preço do barco (6000).
 - [ ] Ver se o modo defesa (20%) está bom no celular, e se deve desligar já ao atacar ou só com o fôlego cheio.
