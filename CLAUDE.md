@@ -8,7 +8,7 @@
 - Mapa 10800x9000: original em x 0–6000, y 3000–9000; Terras Sombrias x 0–6000, y 0–3000;
   leste (bosque/costa/mar) x 6000–10800, y 3000–9000; montanhas bloqueadas no canto nordeste.
   Ilha Esquecida além do mar: andar 0 = `world.ILHA`, andar de cima = `world.ANDAR_CIMA` (lado a lado no mapa,
-  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar_para("ilha"/"ilha3"/"porto")`). Mapa total 22800x9000.
+  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar_para("ilha"/"ilha3"/"porto")`). Mapa total 78800x55200 (o Brasil aumentou; continente e ilhas continuam em y < `ALTURA_ANTIGA` 9000).
   Ilha Gélida (ilha 3) = `world.ILHA3` (x 17400–22400), partes por `world.parte_ilha3()` (sul/geleira/cristal/trono), spawns em `main._gerar_spawns_ilha3()`.
   Polígonos pequenos longe da origem (x > 14000) perdem precisão: `_disco` desenha em volta do zero com draw_set_transform.
   Chão: textura com `world.SUB` (2) pixels por célula, filtro linear; o mapa do HUD usa `origem * w.SUB`. Brilho da água em `scripts/brilho_agua.gd`.
@@ -17,6 +17,16 @@
   As sementes do mapa antigo usam LARGURA_ANTIGA (6000): não troque, senão árvores e monstros mudam de lugar.
   Save versão 5 (posição, construções, tarefas, skills); saves < 3 têm o renascer movido 3000 px para baixo.
   Novas fogueiras vão sempre no FIM de `pontos_fogueira` (o save guarda as acesas pela posição na lista).
+- Brasil (`world.BR_*`): estado por estado, polígonos em longitude/latitude (`CONTORNO_BRASIL`, `ESTADOS`), `world.geo(lon, lat)`,
+  1400 px por grau. Novo estado = entrada em `ESTADOS` (costa com os mesmos pontos do contorno do Brasil), cores em `_celula_estado`,
+  árvores/rochas no `gerar`, spawns em `main._gerar_spawns_<estado>`, nomes em `nome_regiao`, barco/teleporte. `estado_em(pos)`,
+  `distancia_borda_estado`. Só os estados entram na textura do chão; o resto do Brasil é o polígono `partes_apagadas()`.
+  Borda do estado = CollisionPolygon2D em segmentos. Pernambuco: `parte_pe` (capibaribe/beberibe/fundo), acampamento Recife, `CAIS_PE`.
+  Coordenadas grandes: desenhe com draw_set_transform e pontos locais (árvore "mangue", terra apagada).
+- Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
+  os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".
+- Modo defesa do guerreiro: `player.em_defesa`/`_checar_defesa()`, `DANO_DEFESA`. Peça de cada vocação: `Data.familia_item()`;
+  `nota_item` multiplica por `FATOR_OUTRA_VOCACAO`. Save guarda `explorado_colunas`. Print: `tests/captura_brasil.gd`.
 - Câmera própria em main.gd (`canvas_transform`), sem Camera2D. Visão inclinada = escala Y menor no desenho;
   a física continua plana. Tudo que fica "em pé" (personagem, monstros) desenha com `main.matriz_em_pe()`.
 - Pedidos do dono ainda não feitos ficam em `PENDENCIAS.md`; atualize ao terminar cada um.

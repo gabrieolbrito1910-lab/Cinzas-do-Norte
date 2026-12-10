@@ -6,6 +6,40 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 tarde (2) — Modo defesa, melhor set por vocação, ilha 3 separada e Brasil: Pernambuco
+**Pedido:** guerreiro sem fôlego entrar no modo defesa (uns 20% menos de dano e sem ser empurrado); ao trocar de vocação
+não estava vestindo o melhor set; na ilha 3 os monstros corpo a corpo não podem ficar no mesmo ambiente que os de longe
+(bugam o bot do guerreiro) e atualizar a skill para não repetir; a ilha 3 está acabando: a próxima "ilha" é o **Brasil**,
+estado por estado, com monstros do bioma de cada estado, e no fim o mapa tem o formato do Brasil. Começar por
+**Pernambuco, mangue**. Teto de XP: 15 mil para lurar; só 2 monstros de matar um por um, 25 mil e 35 mil.
+No meio, o dono avisou que outra conversa tinha feito o set dourado e o Rei Dourado: juntei por cima, nada foi apagado.
+
+**Feito** (commit b4af64d):
+- Modo defesa (`player.em_defesa`, `DANO_DEFESA` 0,8): só o guerreiro. Liga quando o fôlego não dá para atacar e desliga com o fôlego cheio
+  (ou ao atacar/rolar). Toma 20% menos de dano e não é empurrado. Escudo azul em volta, "DEFESA" no alto e a barra vira "FÔLEGO · DEFESA -20%".
+- Melhor set: a nota do item dava ao arqueiro a armadura solar do guerreiro (mais vida/defesa que a da fênix). Agora cada peça tem dona
+  (`Data.familia_item`: guerreiro, arqueiro ou mago/curandeiro) e peça de outra vocação vale 40% (`FATOR_OUTRA_VOCACAO`).
+  Guerreiro → solar, arqueiro → fênix, mago → astral, e volta. O modo área continua trocando até 2 peças por vida (decisão antiga).
+- Ilha 3: bosque de cristal e trono só com os de longe (feiticeira, lich, dragão); gárgula de gelo (corpo a corpo) foi para a geleira,
+  solta entre as hordas. Os de longe nascem a 600 px da divisa e os corpo a corpo a 300 px: o mais perto entre os dois tipos ficou a 1057 px.
+- Brasil: mapa 78800 x 55200. Contorno do Brasil e de cada estado em longitude/latitude (`world.CONTORNO_BRASIL`, `ESTADOS`), 1400 px por grau.
+  O Brasil ainda não criado aparece como terra apagada (não dá para entrar; borda com névoa). No mapa aberto: contorno do Brasil e nome dos estados.
+- Pernambuco (~9100 x 3000, 20 milhões de px², metade da ilha 3), mangue: lama, mangue verde, gamboas, rio Capibaribe chegando ao mar,
+  árvores de mangue com raízes, tocas de caranguejo. Partes: Mangue do Capibaribe (leste, hordas), Lamaçal do Beberibe (meio, hordas)
+  e Mangue Profundo (oeste, um por um). Acampamento **Recife** com barqueiro, mercador, ferreiro e 3 fogueiras novas (no fim da lista).
+  Barco 6000 moedas; teleporte premium tem Pernambuco.
+- 6 monstros, todos corpo a corpo, sprites novos: caranguejo-uçá 9000 XP, guaiamum 11000, jacaré-de-papo-amarelo 13000 (investida),
+  homem-caranguejo 15000 (chapéu de palha); um por um: Perna Cabeluda 25000 (chute) e Caranguejo-rei do mangue 35000 (pancada).
+  ~28 hordas (~160 monstros) e 37 fortes. Só dropam laranja (0,4–0,5% nas hordas, 1–1,5% nos fortes; mais que na ilha 3).
+- Save antigo: a exploração do mapa é copiada para o mapa maior (o save agora guarda `explorado_colunas`).
+- Desempenho (xvfb/PC): gerar o mundo 186 → ~320 ms; hordas de Pernambuco 37–38 ms por quadro (geleira da ilha 3: 50–58 ms).
+- Testes: 26 checagens novas (defesa, set por vocação, separação na ilha 3, Pernambuco, barco, borda, save antigo); todos os 276 passaram.
+  Prints novos: `tests/captura_brasil.gd` e página "mangue" na vitrine.
+
+**Decisões (minhas):** escala 1400 px por grau (Pernambuco fica com metade da ilha 3; menor que isso ficava pequeno demais),
+Pernambuco todo de mangue, monstros/nomes (lendas do Recife: Perna Cabeluda; Chico Science: homem-caranguejo), preço do barco 6000,
+defesa até o fôlego encher, folgas de 600/300 px.
+
 ## 10/12 tarde — Set dourado e boss diário Rei Dourado
 **Pedido:** um set novo, amarelo (de ouro), mais difícil de conseguir, dropado por um boss diário.
 Mostrei 3 conceitos (um por papel) em 2 opções de cor; o dono escolheu a **opção A** (ouro + marfim + gema safira)

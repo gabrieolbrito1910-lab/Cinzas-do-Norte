@@ -5,8 +5,17 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 ## Feito (10/12, tarde)
 - [x] Set novo dourado (opção A: ouro + marfim + safira) com 3 visuais: Rei Dourado, Falcão Dourado, Sol Eterno.
 - [x] Boss diário Rei Dourado no trono da Ilha Gélida, que dropa o set dourado.
+- [x] Modo defesa do guerreiro sem fôlego (-20% de dano, sem empurrão).
+- [x] Trocar de vocação veste o set da própria vocação.
+- [x] Ilha 3: corpo a corpo e de longe separados.
+- [x] Brasil com formato do país; Pernambuco (mangue) com 6 monstros.
 
 ## A fazer
+- [ ] **Brasil: próximo estado** (o dono escolhe qual e o bioma). Regra: corpo a corpo e de longe em partes separadas, com folga.
+- [ ] Jogar Pernambuco no celular: dano das hordas (840–1180), Perna Cabeluda e Caranguejo-rei, chance de laranja, preço do barco (6000).
+- [ ] Ver se o modo defesa (20%) está bom no celular, e se deve desligar já ao atacar ou só com o fôlego cheio.
+- [ ] Ver no celular o tempo para abrir o jogo com o mapa maior (no PC o mundo leva ~0,3 s).
+- [ ] Rei Dourado fica no trono (monstros de longe a ~800 px da arena): ver se atrapalham a luta.
 - [ ] Lutar com o Rei Dourado no celular e ajustar: vida 100 mil, golpe 1100, raios 520 x3 (5 quando furioso), XP 80 mil.
   Meta: luta de uns 5 minutos no nível do set laranja. Ver se arqueiro/mago conseguem sem só correr em volta.
 - [ ] Ritmo do set dourado: 2 fragmentos por dia + 20% de peça (da vocação). Peça escolhida = 5 dias; set de 6 peças ≈ 3–4 semanas.
