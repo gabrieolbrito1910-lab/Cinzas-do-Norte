@@ -2,13 +2,11 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (09/12, noite 2)
-- [x] Ilha Gélida (ilha 3) com tetos de 10 mil (lurar) e 20 mil XP (um por um).
-- [x] Itens laranja (3 sets, 21 itens).
-- [x] Mapa mais bonito (bordas suaves, detalhes no chão, água com brilho, praças e placas, nome da região).
-- [x] Mapa aberto interativo com ícones e destino.
+## Feito (09/12, noite 3)
+- [x] Bot usa curas e magias de ataque e deixa o fôlego carregar até 100%.
 
 ## A fazer
+- [ ] Ver no celular se o bot com fôlego em ciclo mata mais rápido; ajustar 70%/40% de vida se precisar.
 - [ ] Jogar a ilha 3 no celular e ajustar: dano dos monstros, chance de laranja (meta: ~2 dias até o primeiro set), preço do barco.
 - [ ] Ver o FPS no celular depois do chão novo e dos detalhes (medido no PC: igual).
 - [ ] Sprites mais claros: ver no celular se os ícones novos dos botões agradaram; depois personagem e monstros.

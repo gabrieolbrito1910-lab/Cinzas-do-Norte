@@ -6,6 +6,20 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 09/12 noite (3) — Bot: curas, magias e fôlego
+**Pedido:** o bot não usava as curas nem as magias de ataque e spamava o ataque, gastando o fôlego sem deixar carregar;
+deixar o fôlego ir até 100% antes de gastar de novo é mais efetivo.
+
+**Feito** (commit 513cee9):
+- Causa: o bot atacava antes de tentar a magia, e a magia só sai com o personagem parado; o ataque sem parar zerava a espera do fôlego.
+- Magias antes do ataque comum (`bot._atacar`, `bot._tentar_magia`), sem mensagens de "sem mana"/"vida cheia".
+- Cura com magia abaixo de 70% de vida; poção abaixo de 40% (antes: só abaixo de 40% e só sem poção).
+- Fôlego em ciclo: ataca até acabar, depois só magias e posicionamento até encher 100% (`bot.recarregando`).
+- Mago/curandeiro: orbe sempre deixa mana para uma cura; tirada a regra de só usar magia acima de 50–60% de mana.
+- Testes: 3 checagens novas (cura com 60% de vida, magia de ataque, espera o fôlego encher); todos passaram.
+
+**Decisões (minhas):** limites de 70% (cura) e 40% (poção).
+
 ## 09/12 noite (2) — Ilha Gélida (ilha 3), itens laranja, mapa mais bonito e mapa interativo
 **Pedido:** aplicar todas as sugestões de mapa; minimapa interativo e aberto; criar a ilha 3 (região 2 ficou fraca) com teto de
 20 mil XP para monstros de single target e 10 mil para os de lurar; entrar e já ficar um pouco difícil; uns 2 dias lá forjando
