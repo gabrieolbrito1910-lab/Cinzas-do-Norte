@@ -12,7 +12,7 @@ Opções: limite de monstros para lurar, a partir de quantos já começa a bater
 com quantos ele volta a lurar (não perder tempo matando um só). Tirar as árvores que separavam as partes de Pernambuco (só não misturar
 os monstros; jacaré no mais verdão). Monstro travado em árvore/pedra quebra o obstáculo e deixa madeira (pedra etc.) no chão.
 
-**Feito** (commit no fim da rodada):
+**Feito** (commit 41adac3):
 - Painel do Bot: "Lurar (limite)", "Começa a bater" (2 até o limite, ou só com todos) e "Volta a lurar" (quando sobrarem 1–8, ou só com o grupo morto).
   Salvos (`bot_bater`, `bot_voltar`). Arqueiro e mago continuam puxando até o limite enquanto batem.
 - Bot de longe sem círculo: puxa em linha reta atirando; com o grupo completo fica parado atirando e só se afasta quando chegam perto;
