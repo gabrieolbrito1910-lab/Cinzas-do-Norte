@@ -8,7 +8,7 @@
 - Mapa 10800x9000: original em x 0–6000, y 3000–9000; Terras Sombrias x 0–6000, y 0–3000;
   leste (bosque/costa/mar) x 6000–10800, y 3000–9000; montanhas bloqueadas no canto nordeste.
   Ilha Esquecida além do mar: andar 0 = `world.ILHA`, andar de cima = `world.ANDAR_CIMA` (lado a lado no mapa,
-  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar_para("ilha"/"ilha3"/"porto")`). Mapa total 78800x55200 (o Brasil aumentou; continente e ilhas continuam em y < `ALTURA_ANTIGA` 9000).
+  ligados por `world.ESCADAS`). Só se chega de barco (`main.viajar_para("ilha"/"ilha3"/"porto")`). Mapa total 106400x83000 (o Brasil aumentou; continente e ilhas continuam em y < `ALTURA_ANTIGA` 9000).
   Ilha Gélida (ilha 3) = `world.ILHA3` (x 17400–22400), partes por `world.parte_ilha3()` (sul/geleira/cristal/trono), spawns em `main._gerar_spawns_ilha3()`.
   Polígonos pequenos longe da origem (x > 14000) perdem precisão: `_disco` desenha em volta do zero com draw_set_transform.
   Chão: textura com `world.SUB` (2) pixels por célula, filtro linear; o mapa do HUD usa `origem * w.SUB`. Brilho da água em `scripts/brilho_agua.gd`.
@@ -18,13 +18,21 @@
   Save versão 5 (posição, construções, tarefas, skills); saves < 3 têm o renascer movido 3000 px para baixo.
   Novas fogueiras vão sempre no FIM de `pontos_fogueira` (o save guarda as acesas pela posição na lista).
 - Brasil (`world.BR_*`): estado por estado, polígonos em longitude/latitude (`CONTORNO_BRASIL`, `ESTADOS`), `world.geo(lon, lat)`,
-  1400 px por grau. Novo estado = entrada em `ESTADOS` (costa com os mesmos pontos do contorno do Brasil), cores em `_celula_estado`,
+  2100 px por grau (era 1400 até 10/12 noite; saves antigos: `br_px_grau` no save e `world.converter_escala_br`). Novo estado = entrada em `ESTADOS` (costa com os mesmos pontos do contorno do Brasil), cores em `_celula_estado`,
   árvores/rochas no `gerar`, spawns em `main._gerar_spawns_<estado>`, nomes em `nome_regiao`, barco/teleporte. `estado_em(pos)`,
   `distancia_borda_estado`. Só os estados entram na textura do chão; o resto do Brasil é o polígono `partes_apagadas()`.
-  Borda do estado = CollisionPolygon2D em segmentos. Pernambuco: `parte_pe` (capibaribe/beberibe/fundo), acampamento Recife, `CAIS_PE`.
+  Borda do estado = CollisionPolygon2D em segmentos. Pernambuco: faixas `world.ZONAS_PE`, uma por monstro (capibaribe uçá, beberibe guaiamum, jacare, manguetown homem-caranguejo,
+  fundo = perna/rei), separadas por mata "trilha" de 0,3 grau; `parte_pe`, `folga_parte_pe`, `y_trilha_pe`; spawns `main.HORDAS_PE`/`FORTES_PE`
+  a `FOLGA_PE` da divisa (monstros de partes vizinhas a >1000 px). Acampamento `world.RECIFE`, `CAIS_PE`. Fogueiras de PE nas trilhas.
   Coordenadas grandes: desenhe com draw_set_transform e pontos locais (árvore "mangue", terra apagada).
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".
+- Sets travados: `player.sets_voc` (guerreiro/arqueiro/mago; curandeiro usa o do mago), fora da mochila. O da vocação atual é o `equip`.
+  `checar_melhor_item` → `atualizar_sets()` + veste sozinho se for melhor; `_trocar_set_travado` ao mudar de família; salvo como `sets_voc`.
+  Modo área pode emprestar peça de vida de outro set (volta ao trocar de vocação). Mochila mostra os 3 (`hud.caixa_sets`). Print: `tests/captura_sets.gd`.
+- Ferreiro: desmanchar tudo por cor (`hud.desmanche_cores`, `main.desmanchar_tudo(cores)`/`contar_desmanche`); forjado (com estrela) não entra.
+- Bot de longe (arco/cajado): não rola; kite em círculo (`bot._kite`, `KITE_RAIO`, `kite_centro`); rola só cercado (`_saida_do_cerco`).
+  Arco e cajado atiram andando a `player.ANDAR_ATIRANDO` (80%). Medir: `godot -s res://tests/captura_kite.gd -- /tmp arqueiro 6`.
 - Modo defesa do guerreiro: `player.em_defesa`/`_checar_defesa()`, `DANO_DEFESA`. Peça de cada vocação: `Data.familia_item()`;
   `nota_item` multiplica por `FATOR_OUTRA_VOCACAO`. Save guarda `explorado_colunas`. Print: `tests/captura_brasil.gd`.
 - Câmera própria em main.gd (`canvas_transform`), sem Camera2D. Visão inclinada = escala Y menor no desenho;
@@ -66,7 +74,7 @@
 - Caça minimizada: `scripts/caca_fora.gd` (`main.caca_fora`) mede o ritmo do bot (ganchos em `inimigo_morreu`, loot_bag, `usar_item`,
   `_auto_pocao_mana`, `treinar`) e credita o tempo sem quadros (`_process` acha o buraco no relógio; `ao_carregar` no load). Painel "fora" no hud.
 - Bot lurando: `bot.lurar` (salvo como `bot_lurar`), `bot.juntando`, `bot.tamanho_grupo()`; botão "Lurar" na mochila. Print: `tests/captura_lure.gd`.
-- Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola; arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
+- Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola (os de longe só cercados); arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
 - Botões do HUD têm ícone em `hud._icone_botao()`.
 - Loot pego vai para `hud.loot()` (lista à esquerda), não para `hud.mensagem()`. Comer sozinho: `player._auto_comer()` (`auto_comer`, salvo). Print do HUD: `tests/captura_hud.gd`.
 - Medir um ponto parado: `xvfb-run godot --rendering-driver opengl3 -s res://tests/desempenho.gd -- ponto X Y`.

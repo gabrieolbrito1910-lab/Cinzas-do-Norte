@@ -6,9 +6,9 @@ extends Node
 ##  Magias vêm antes do ataque comum. O fôlego é gasto até acabar e depois
 ##  carrega até 100% antes de atacar de novo (enquanto isso, só magias).
 ##  2. Come quando tem fome; acende a luz no escuro.
-##  3. Rola para escapar quando um monstro perto termina o aviso de ataque.
+##  3. De longe: só rola quando fica cercado (sem saída). No resto, anda em círculo (kite) em volta do grupo.
 ##  4. Escolhe o monstro mais perto dentro da área de caça (não puxa chefes).
-##     Guerreiro encosta e bate; arqueiro e mago mantêm distância.
+##     Guerreiro encosta e bate; arqueiro e mago andam em círculo em volta dos monstros, atirando para dentro.
 ##  5. Sem monstros: pega o loot por perto e volta ao centro da área.
 ## Lurar: com `lurar` > 1, antes de bater o bot junta essa quantidade de monstros atrás dele
 ## (vai até o próximo monstro quieto da área sem atacar). Começa a lutar antes se a vida cair
@@ -47,6 +47,17 @@ var lurar := 1                 # quantos monstros juntar antes de matar (1 = mat
 var juntando := false
 var t_juntando := 0.0
 var ultimo_motivo := ""
+
+# Kite (arqueiro, mago, curandeiro): com monstros atrás, anda num círculo de raio KITE_RAIO em volta de um centro
+# que acompanha o grupo devagar. Mais rápido que eles, o jogador fica do lado de fora e os monstros se juntam
+# no meio, atrás dele; ele atira para dentro andando. Só rola quando fica cercado (sem saída).
+const KITE_RAIO := 300.0
+const KITE_PERTO := 520.0      # monstros perseguindo até essa distância ligam o kite
+var kite_ativo := false
+var kite_centro := Vector2.ZERO
+var kite_sentido := 1.0
+var t_virar := 0.0
+var rolagens := 0              # quantas vezes rolou para sair do cerco (teste)
 
 const VIDA_CURA := 0.7         # magia de cura abaixo disso
 const VIDA_POCAO := 0.4        # poção abaixo disso
@@ -154,25 +165,20 @@ func _physics_process(delta: float) -> void:
 	if main.nivel_escuro > 0.3 and p.luz_restante <= 0.0 and p.mana >= p.custo_magia("luz") + 10.0:
 		p.lancar_luz()
 
-	# 3. desviar de golpes que vão acertar (o guerreiro aguenta o golpe e não rola: fica batendo)
+	# 3. de longe (arqueiro, mago, curandeiro): não rola à toa; só rola para sair quando fica cercado (trapado)
+	#    (o guerreiro aguenta o golpe e não rola: fica batendo)
 	var corpo_a_corpo: bool = not p.classe_ataque() in ["arco", "cajado"]
-	if t_desvio <= 0.0 and p.estado == "normal" and not corpo_a_corpo:
-		for e in get_tree().get_nodes_in_group("inimigos"):
-			if not e.visible or e.estado != "preparar":
-				continue
-			var falta: float = e.t
-			var ate: Vector2 = p.global_position - e.global_position
-			var alcance: float = float(e.def["alcance"]) + e.raio + 30.0
-			if e.ataque_atual == "pancada":
-				alcance = e.raio_pancada() + 20.0
-			if falta < 0.22 and ate.length() < alcance:
-				var fuga := ate.normalized().orthogonal()
-				if randf() < 0.5:
-					fuga = -fuga
-				p.entrada = (fuga + ate.normalized() * 0.6).normalized()
-				p.esquivar()
-				t_desvio = 0.5
-				return
+	if not corpo_a_corpo and t_desvio <= 0.0 and p.estado == "normal" and not dedo_no_joystick:
+		var fuga := _saida_do_cerco(p)
+		if fuga != Vector2.ZERO:
+			p.entrada = fuga
+			p.direcao = fuga
+			p.esquivar()
+			if p.estado == "esquiva":
+				rolagens += 1
+				kite_ativo = false
+			t_desvio = 1.0
+			return
 
 	# 4. lurar: junta o grupo antes de bater
 	if lurar > 1:
@@ -205,6 +211,11 @@ func _physics_process(delta: float) -> void:
 				elif puxar:
 					puxando = puxar
 					ir = (puxar.global_position - p.global_position).normalized()
+					# de longe: com o grupo encostando, anda em círculo (eles se juntam no meio) em vez de parar
+					if not corpo_a_corpo and grupo > 0 and _monstro_encostado(p, 110.0):
+						var k := _kite(p, delta)
+						if k != Vector2.INF:
+							ir = (k * 2.0 + ir * 0.5).normalized()
 				else:
 					ir = _patrulha(p)
 				_andar(p, ir, dedo_no_joystick, delta)
@@ -233,6 +244,8 @@ func _physics_process(delta: float) -> void:
 	var saco := _loot_proximo(700.0)
 	if saco and alvo and _monstro_encostado(p, 150.0):
 		saco = _loot_proximo(120.0)
+	elif saco and (classe == "arco" or classe == "cajado") and _perseguidores(p, KITE_PERTO).size() > 0:
+		saco = _loot_proximo(120.0)  # kitando: não sai do círculo para buscar loot longe
 	if saco:
 		mover = (saco.global_position - p.global_position).normalized()
 	elif alvo:
@@ -242,11 +255,11 @@ func _physics_process(delta: float) -> void:
 			# fica perto o bastante para o tiro chegar antes de o monstro sair do caminho
 			var alcance: float = 380.0 if classe == "cajado" else p.alcance_arco()
 			var longe := minf(alcance * 0.62, 300.0)
-			var perto := longe * 0.55
-			if dist > longe:
+			var k := _kite(p, delta)
+			if k != Vector2.INF:
+				mover = k   # monstros atrás: anda em círculo em volta deles, atirando para dentro
+			elif dist > longe:
 				mover = ate.normalized()
-			elif dist < perto:
-				mover = -ate.normalized()
 			if dist < alcance * 0.85:
 				_atacar(p)
 		else:
@@ -265,6 +278,97 @@ func _physics_process(delta: float) -> void:
 			alvo = bloqueio
 			vezes_preso = 0
 	_andar(p, mover, dedo_no_joystick, delta)
+
+
+## Monstros acordados (perseguindo/atacando) até `raio` do jogador.
+func _perseguidores(p: Node, raio: float) -> Array:
+	var lista: Array = []
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if not e.visible or e.eh_chefe or e.is_queued_for_deletion() or e.estado in ["parado", "voltar"]:
+			continue
+		if e.global_position.distance_to(p.global_position) < raio:
+			lista.append(e)
+	return lista
+
+
+## Direção do kite (ou Vector2.INF se não há monstro atrás). Anda tangente ao círculo em volta de kite_centro,
+## corrigindo para ficar no raio; o centro segue o meio do grupo devagar e não sai da área de caça.
+func _kite(p: Node, delta: float) -> Vector2:
+	var grupo := _perseguidores(p, KITE_PERTO)
+	if grupo.is_empty():
+		kite_ativo = false
+		return Vector2.INF
+	t_virar -= delta
+	var meio := Vector2.ZERO
+	for e in grupo:
+		meio += e.global_position
+	meio /= grupo.size()
+	var pos: Vector2 = p.global_position
+	var para_grupo := meio - pos
+	if para_grupo.length() < 1.0:
+		para_grupo = Vector2.RIGHT
+	if not kite_ativo or kite_centro.distance_to(pos) > KITE_RAIO * 2.0:
+		# centro ao lado, para o primeiro passo ser para longe do grupo; escolhe o lado que fica mais dentro da área
+		var lado := para_grupo.normalized().orthogonal()
+		var c1 := pos + lado * KITE_RAIO
+		var c2 := pos - lado * KITE_RAIO
+		kite_centro = c1 if c1.distance_to(centro) <= c2.distance_to(centro) else c2
+		var rel0 := pos - kite_centro
+		kite_sentido = 1.0 if rel0.orthogonal().dot(para_grupo) < 0.0 else -1.0
+		kite_ativo = true
+	# o centro acompanha o grupo devagar (eles ficam dentro do círculo) e não sai da área
+	kite_centro = kite_centro.lerp(meio, minf(1.0, 0.35 * delta))
+	var fora := kite_centro.distance_to(centro) - maxf(raio_area - KITE_RAIO - 100.0, 0.0)
+	if fora > 0.0:
+		kite_centro += (centro - kite_centro).normalized() * minf(fora, 200.0 * delta)
+	var rel := pos - kite_centro
+	if rel.length() < 1.0:
+		rel = -para_grupo
+	var r := rel.length()
+	var tangente := rel.normalized().orthogonal() * kite_sentido
+	var dir := tangente + rel.normalized() * clampf((KITE_RAIO - r) / 120.0, -1.0, 1.0)
+	# monstro no caminho (chegou de fora): abre o círculo para passar por fora dele
+	for e in grupo:
+		var ate: Vector2 = e.global_position - pos
+		if ate.length() < 120.0 + float(e.raio) and ate.normalized().dot(dir.normalized()) > 0.5:
+			dir += rel.normalized() * 1.3 - ate.normalized() * 0.6
+	# preso (árvore, pedra, água): inverte o sentido
+	if vezes_preso >= 2 and t_virar <= 0.0:
+		kite_sentido = -kite_sentido
+		t_virar = 1.5
+	return dir.normalized()
+
+
+## Cercado: monstros encostados de quase todos os lados, ou preso com monstro encostado.
+## Devolve a direção para rolar (o rolamento atravessa os monstros) ou ZERO.
+func _saida_do_cerco(p: Node) -> Vector2:
+	var angulos: Array = []
+	var soma := Vector2.ZERO
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if not e.visible or e.estado in ["parado", "voltar"]:
+			continue
+		var ate: Vector2 = e.global_position - p.global_position
+		if ate.length() < float(e.raio) + 13.0 + 26.0:
+			angulos.append(ate.angle())
+			soma += ate.normalized()
+	if angulos.is_empty():
+		return Vector2.ZERO
+	angulos.sort()
+	var maior := 0.0
+	var meio_vao := 0.0
+	for i in angulos.size():
+		var a: float = angulos[i]
+		var b: float = angulos[(i + 1) % angulos.size()] + (TAU if i == angulos.size() - 1 else 0.0)
+		if b - a > maior:
+			maior = b - a
+			meio_vao = a + (b - a) / 2.0
+	var cercado := angulos.size() >= 3 and maior < deg_to_rad(150.0)
+	var preso := vezes_preso >= 2 and angulos.size() >= 1
+	if not cercado and not preso:
+		return Vector2.ZERO
+	if angulos.size() == 1 or maior >= deg_to_rad(90.0):
+		return Vector2.from_angle(meio_vao)
+	return -soma.normalized() if soma.length() > 0.1 else Vector2.from_angle(meio_vao)
 
 
 ## Sem monstro à vista: vai até o monstro vivo mais perto da área; se não houver, anda em volta do círculo.

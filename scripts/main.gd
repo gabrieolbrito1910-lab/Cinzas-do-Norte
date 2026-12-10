@@ -246,45 +246,49 @@ func _gerar_spawns() -> void:
 	_gerar_spawns_pe()
 
 
-## Brasil · Pernambuco (mangue). Tudo corpo a corpo.
-##  - leste (Mangue do Capibaribe): hordas de caranguejo-uçá e guaiamum (9 e 11 mil XP);
-##  - meio (Lamaçal do Beberibe): hordas de jacaré-de-papo-amarelo e homem-caranguejo (13 e 15 mil XP);
-##  - oeste (Mangue Profundo): Perna Cabeluda (25 mil) e Caranguejo-rei (35 mil), soltos, um por um.
-## As hordas ficam longe do Mangue Profundo (o bot que lura não puxa os fortes, e vice-versa).
+## Brasil · Pernambuco (mangue). Tudo corpo a corpo. Cada parte tem um monstro só, separada das outras por mata
+## fechada (world.ZONAS_PE); os spawns ficam a FOLGA_PE da divisa, então monstros de partes vizinhas ficam a
+## mais de 1300 px. Leste → oeste: Capibaribe (uçá 9 mil), Beberibe (guaiamum 11 mil), Lagoa dos Jacarés (13 mil),
+## Manguetown (homem-caranguejo 15 mil): hordas para lurar. Mangue Profundo: Perna Cabeluda (25 mil, norte) e
+## Caranguejo-rei (35 mil, sul), soltos, um por um.
+const FOLGA_PE := 350.0
+const HORDAS_PE := [["capibaribe", "caranguejo_uca", 14], ["beberibe", "guaiamum", 14], ["jacare", "jacare_papo", 13], ["manguetown", "homem_caranguejo", 13]]
+const FORTES_PE := [["perna", "perna_cabeluda", 26], ["rei", "caranguejo_rei", 20]]
+
+
 func _gerar_spawns_pe() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_MUNDO + 8181
 	var caixa: Rect2 = world.caixas_estado["pe"]
-	# hordas
-	for zona in [["capibaribe", 22, [["caranguejo_uca", 3], ["guaiamum", 1]]],
-			["beberibe", 26, [["jacare_papo", 3], ["homem_caranguejo", 2], ["guaiamum", 1]]]]:
+	for zona in HORDAS_PE:
 		var tentativas := 0
 		var hordas := 0
-		while hordas < int(zona[1]) and tentativas < 9000:
+		while hordas < int(zona[2]) and tentativas < 20000:
 			tentativas += 1
 			var c := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
-			if world.estado_em(c) != "pe" or world.parte_pe(c) != zona[0] or c.x < world.PE_OESTE + FOLGA_PERTO + 150.0:
+			if world.estado_em(c) != "pe" or world.parte_pe(c) != zona[0] or world.folga_parte_pe(c) < FOLGA_PE:
 				continue
-			if world.distancia_borda_estado(c, "pe") < 260.0 or not _lugar_livre_ilha(c) or _perto_de_spawn(c, 360.0):
+			if world.distancia_borda_estado(c, "pe") < 260.0 or not _lugar_livre_ilha(c) or _perto_de_spawn(c, 420.0):
 				continue
-			var tipo := _sortear(zona[2], rng.randf())
 			var quantidade := rng.randi_range(5, 7)
 			for i in quantidade:
 				var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
 				if world.is_agua(p) or world.estado_em(p) != "pe":
 					continue
-				spawns.append({"tipo": tipo, "pos": p, "no": null})
+				spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			hordas += 1
-	# Mangue Profundo: os dois fortes, um por um
-	var tentativas := 0
-	var criados := 0
-	while criados < 45 and tentativas < 12000:
-		tentativas += 1
-		var p := Vector2(rng.randf_range(caixa.position.x, world.PE_OESTE - FOLGA_PERTO - 100.0), rng.randf_range(caixa.position.y, caixa.end.y))
-		if world.estado_em(p) != "pe" or world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_de_spawn(p, 300.0):
-			continue
-		spawns.append({"tipo": _sortear([["perna_cabeluda", 3], ["caranguejo_rei", 2]], rng.randf()), "pos": p, "no": null})
-		criados += 1
+	for zona in FORTES_PE:
+		var tentativas := 0
+		var criados := 0
+		while criados < int(zona[2]) and tentativas < 20000:
+			tentativas += 1
+			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
+			if world.estado_em(p) != "pe" or world.parte_pe(p) != zona[0] or world.folga_parte_pe(p) < FOLGA_PE - 100.0:
+				continue
+			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_de_spawn(p, 320.0):
+				continue
+			spawns.append({"tipo": zona[1], "pos": p, "no": null})
+			criados += 1
 
 
 func _perto_de_spawn(p: Vector2, distancia: float) -> bool:
@@ -1212,6 +1216,33 @@ func desmanchar(id: String) -> int:
 	return ganho
 
 
+## Itens da mochila que o "desmanchar tudo" pega: equipamento das cores marcadas, sem estrela de forja.
+func _ids_desmanche(cores: Array) -> Array:
+	return player.mochila.keys().filter(func(id): return Data.equipavel(id) and Data.base_item(id) != "punhos" \
+		and Data.estrelas(id) == 0 and Data.raridade(id) in cores)
+
+
+## [quantidade de itens, moedas de forja] que o desmanchar tudo daria.
+func contar_desmanche(cores: Array) -> Array:
+	var qtd := 0
+	var ganho := 0
+	for id in _ids_desmanche(cores):
+		qtd += int(player.mochila[id])
+		ganho += Data.valor_desmanche(id) * int(player.mochila[id])
+	return [qtd, ganho]
+
+
+## Desmancha de uma vez todos os equipamentos da mochila das cores marcadas (0 branco … 5 dourado).
+func desmanchar_tudo(cores: Array) -> Array:
+	var conta := contar_desmanche(cores)
+	for id in _ids_desmanche(cores):
+		player.mochila.erase(id)
+	if conta[1] > 0:
+		player.adicionar_item("moeda_forja", conta[1])
+		salvar()
+	return conta
+
+
 ## Compra `qtd` do item (ou o máximo que as moedas pagam, se forem menos). Retorna o erro ou "".
 ## Em `comprados` fica quantos foram comprados de fato.
 var comprados := 0
@@ -1521,6 +1552,12 @@ func jogador_morreu() -> void:
 		if id != "" and id != "punhos" and randf() < Data.CHANCE_PERDER_EQUIPADO:
 			perdidos.append(Data.nome_item(id))
 			player.equip[slot] = "punhos" if slot == "arma" else ""
+		# os sets travados das outras vocações também estão no boneco: mesma chance de perder
+		for fam in player.sets_voc.keys():
+			var s: Dictionary = player.sets_voc[fam]
+			if s.has(slot) and randf() < Data.CHANCE_PERDER_EQUIPADO:
+				perdidos.append(Data.nome_item(s[slot]))
+				s.erase(slot)
 	var linhas: Array = ["Você perdeu %d de experiência." % perda_xp]
 	if player.nivel < nivel_antes:
 		linhas.append("Você caiu para o nível %d." % player.nivel)
@@ -1564,6 +1601,7 @@ func salvar() -> void:
 		"sede": player.sede,
 		"mochila": player.mochila,
 		"equip": player.equip,
+		"sets_voc": player.sets_voc,
 		"renascer": [player.ponto_renascer.x, player.ponto_renascer.y],
 		"pos": [player.global_position.x, player.global_position.y],
 		"mana": player.mana,
@@ -1596,6 +1634,7 @@ func salvar() -> void:
 		"graficos_rapidos": graficos_rapidos,
 		"explorado": Marshalls.raw_to_base64(explorado.compress(FileAccess.COMPRESSION_DEFLATE)),
 		"explorado_colunas": world.colunas,
+		"br_px_grau": world.BR_PX_GRAU,
 	}
 	var arq := FileAccess.open(ARQUIVO_SAVE, FileAccess.WRITE)
 	if arq:
@@ -1633,15 +1672,28 @@ func _carregar() -> void:
 		var id := String(equip_salvo.get(slot, ""))
 		if Data.ITENS.has(id) and String(Data.ITENS[id].get("slot", "")) == slot:
 			player.equip[slot] = id
+	player.sets_voc = {"guerreiro": {}, "arqueiro": {}, "mago": {}}
+	var sets_salvos = dados.get("sets_voc", {})
+	if sets_salvos is Dictionary:
+		for fam in player.sets_voc.keys():
+			var s = sets_salvos.get(fam, {})
+			if not s is Dictionary:
+				continue
+			for slot in Data.SLOTS:
+				var id := String(s.get(slot, ""))
+				if Data.ITENS.has(id) and String(Data.ITENS[id].get("slot", "")) == slot:
+					player.sets_voc[fam][slot] = id
 	var r = dados.get("renascer", [world.inicio.x, world.inicio.y])
-	player.ponto_renascer = Vector2(float(r[0]), float(r[1]))
+	# o Brasil cresceu (1400 → 2100 px por grau): posições salvas lá vão para a mesma longitude/latitude
+	var escala_br := float(dados.get("br_px_grau", world.BR_PX_GRAU_ANTIGO))
+	player.ponto_renascer = world.converter_escala_br(Vector2(float(r[0]), float(r[1])), escala_br)
 	if int(dados.get("versao", 1)) < 3:
 		# na versão 3 o mapa cresceu 3000 px para o norte: tudo que existia desceu
 		player.ponto_renascer.y += world.DESLOCAMENTO_SUL
 	player.position = player.ponto_renascer
 	var pos_salva = dados.get("pos", null)
 	if typeof(pos_salva) == TYPE_ARRAY and pos_salva.size() == 2 and int(dados.get("versao", 1)) >= 5:
-		player.position = Vector2(float(pos_salva[0]), float(pos_salva[1]))
+		player.position = world.converter_escala_br(Vector2(float(pos_salva[0]), float(pos_salva[1])), escala_br)
 	player.mana = clampf(float(dados.get("mana", player.mana_max())), 0.0, player.mana_max())
 	var acesas = dados.get("fogueiras", [])
 	for i in mini(acesas.size(), fogueiras.size()):
@@ -1658,6 +1710,9 @@ func _carregar() -> void:
 	if typeof(lista_c) == TYPE_ARRAY:
 		for c in lista_c:
 			if typeof(c) == TYPE_DICTIONARY and String(c.get("tipo", "")) in ["casa", "cerca", "fogueira"]:
+				var pc: Vector2 = world.converter_escala_br(Vector2(float(c.get("x", 0)), float(c.get("y", 0))), escala_br)
+				c["x"] = pc.x
+				c["y"] = pc.y
 				construidas.append(c)
 	tasks = {}
 	var lista_t = dados.get("tasks", {})
@@ -1713,4 +1768,14 @@ func _carregar() -> void:
 		var colunas_salvas := int(dados.get("explorado_colunas", 0))
 		_aplicar_explorado(bruto.decompress(explorado.size(), FileAccess.COMPRESSION_DEFLATE), colunas_salvas)
 	# fechado com o bot caçando: volta caçando e credita o tempo fechado
-	caca_fora.ao_carregar(dados.get("caca_fora", {}), maxf(0.0, Time.get_unix_time_from_system() - relogio) if relogio > 0.0 else 0.0)
+	# set travado da vocação atual é o do corpo; o resto da mochila completa os sets das outras vocações
+	var ativo_salvo: Dictionary = player.sets_voc[player.familia_atual()]
+	for slot in ativo_salvo.keys():
+		player.adicionar_item(ativo_salvo[slot], 1)
+	player.sets_voc[player.familia_atual()] = {}
+	player.atualizar_sets()
+	var fora = dados.get("caca_fora", {})
+	if fora is Dictionary and fora.has("centro") and fora["centro"] is Array and fora["centro"].size() == 2:
+		var cc: Vector2 = world.converter_escala_br(Vector2(float(fora["centro"][0]), float(fora["centro"][1])), escala_br)
+		fora["centro"] = [cc.x, cc.y]
+	caca_fora.ao_carregar(fora, maxf(0.0, Time.get_unix_time_from_system() - relogio) if relogio > 0.0 else 0.0)

@@ -7,6 +7,8 @@ const Visual = preload("res://scripts/visual.gd")
 const VELOCIDADE := 190.0
 const VEL_ESQUIVA := 540.0
 const CUSTO_ESQUIVA := 24.0
+## Arqueiro e mago andam enquanto atiram, a essa fração da velocidade.
+const ANDAR_ATIRANDO := 0.8
 const MAGIAS: Dictionary = preload("res://scripts/data.gd").MAGIAS
 ## Bônus do ataque básico do modo single do guerreiro (um alvo só).
 const BONUS_SINGLE_MELEE := 1.2
@@ -220,25 +222,41 @@ func _vestir_pecas_de_vida() -> int:
 		var vida_atual := int(Data.ITENS[atual].get("vida_max", 0)) if Data.ITENS.has(atual) else 0
 		var melhor := ""
 		var melhor_vida := vida_atual
+		var de_set := ""
+		# da mochila ou emprestada de um set travado de outra vocação (volta para ele ao trocar de vocação)
+		var candidatos: Array = []
 		for id in mochila.keys():
-			var it: Dictionary = Data.ITENS[id]
+			candidatos.append([id, ""])
+		for fam in sets_voc.keys():
+			if fam != familia_atual() and sets_voc[fam].has(slot):
+				candidatos.append([String(sets_voc[fam][slot]), fam])
+		for c in candidatos:
+			var it: Dictionary = Data.ITENS[c[0]]
 			if it.get("slot", "") == slot and int(it.get("vida_max", 0)) > melhor_vida:
-				melhor = id
+				melhor = c[0]
+				de_set = c[1]
 				melhor_vida = int(it.get("vida_max", 0))
 		if melhor != "" and melhor_vida - vida_atual >= VIDA_MIN_TROCA:
-			opcoes.append([melhor_vida - vida_atual, melhor])
+			opcoes.append([melhor_vida - vida_atual, melhor, de_set, slot])
 	opcoes.sort_custom(func(a, b): return a[0] > b[0])
 	var trocas := 0
 	for o in opcoes.slice(0, PECAS_VIDA_AREA):
+		if o[2] != "":
+			sets_voc[o[2]].erase(o[3])
+			adicionar_item(o[1], 1)
 		equipar(o[1], false)
 		trocas += 1
 	return trocas
 
 
-## Um item que acabou de entrar na mochila é melhor que o equipado? Se for, avisa na tela (com botão de equipar).
+## Um item novo entrou na mochila (loot, compra, troca): os sets travados das outras vocações pegam o que
+## for melhor para eles, e o set da vocação atual (o que está no corpo) veste sozinho se o item for melhor.
 func checar_melhor_item(id: String) -> void:
-	if not Data.equipavel(id) or main == null or main.hud == null:
+	if not Data.equipavel(id):
 		return
+	atualizar_sets()
+	if not mochila.has(id):
+		return  # foi para o set travado de outra vocação
 	var slot: String = Data.ITENS[id]["slot"]
 	if slot == "escudo" and classe_arma() in Data.DUAS_MAOS:
 		return
@@ -248,16 +266,127 @@ func checar_melhor_item(id: String) -> void:
 	var atual: String = equip.get(slot, "")
 	var nota_atual := nota_para_mim(atual) if atual not in ["", "punhos"] else 0.0
 	if nova > nota_atual + 0.5:
-		main.hud.avisar_melhor_item(id)
+		equipar(id, false)
+		if modo == "area":
+			_vestir_pecas_de_vida()
+		if equip.get(slot, "") == id and main != null and is_inside_tree():
+			main.texto_flutuante("Equipou: " + Data.nome_item(id), global_position + Vector2(0, -52), Data.cor_raridade(id))
+		atualizar_sets()  # a peça que saiu do corpo pode servir para outra vocação
+
+
+# ---------- sets travados (um por vocação) ----------
+## Cada vocação (guerreiro, arqueiro e mago/curandeiro) tem o próprio set guardado no boneco.
+## O set da vocação atual é o que está no corpo (equip); os outros dois ficam em `sets_voc`, fora da mochila
+## (não são vendidos nem desmanchados) e se atualizam sozinhos sempre que cai uma peça melhor da vocação deles.
+## Trocar de vocação guarda o set do corpo e veste o da vocação nova.
+const FAMILIAS := ["guerreiro", "arqueiro", "mago"]
+var sets_voc := {"guerreiro": {}, "arqueiro": {}, "mago": {}}
+
+
+func familia_atual() -> String:
+	return Data.familia_vocacao(vocacao)
+
+
+## A peça serve para o set travado da família? (peça feita para essa vocação, ou arma que ela usa)
+static func peca_da_familia(id: String, fam: String) -> bool:
+	if not Data.equipavel(id) or Data.base_item(id) == "punhos":
+		return false
+	var it: Dictionary = Data.ITENS[id]
+	if String(it.get("slot", "")) == "arma":
+		return String(it.get("classe", "")) in Data.VOCACOES[fam]["armas"]
+	return Data.familia_item(id) == fam
+
+
+static func _duas_maos(id: String) -> bool:
+	return Data.ITENS.has(id) and String(Data.ITENS[id].get("classe", "")) in Data.DUAS_MAOS
+
+
+## Põe nos sets travados das outras vocações a melhor peça da mochila de cada slot (a peça trocada volta para a mochila).
+## Devolve quantas peças entraram.
+func atualizar_sets() -> int:
+	var trocas := 0
+	var ativa := familia_atual()
+	for fam in FAMILIAS:
+		if fam == ativa:
+			continue
+		var s: Dictionary = sets_voc[fam]
+		for slot in Data.SLOTS:
+			if slot == "escudo" and _duas_maos(String(s.get("arma", ""))):
+				continue
+			var atual := String(s.get(slot, ""))
+			var melhor := atual
+			var melhor_nota := nota_item(atual, fam) if atual != "" else 0.0
+			for id in mochila.keys():
+				if String(Data.ITENS[id].get("slot", "")) != slot or not peca_da_familia(id, fam):
+					continue
+				var n := nota_item(id, fam)
+				if n > melhor_nota + 0.01:
+					melhor = id
+					melhor_nota = n
+			if melhor != atual:
+				remover_item(melhor, 1)
+				if atual != "":
+					adicionar_item(atual, 1)
+				s[slot] = melhor
+				trocas += 1
+		if _duas_maos(String(s.get("arma", ""))) and String(s.get("escudo", "")) != "":
+			adicionar_item(String(s["escudo"]), 1)
+			s.erase("escudo")
+	return trocas
+
+
+## Troca de família: o que está no corpo (da vocação antiga) fica travado; veste o set travado da nova.
+func _trocar_set_travado(antes: String, depois: String) -> void:
+	var guardado := {}
+	for slot in Data.SLOTS:
+		var id := String(equip.get(slot, ""))
+		if id == "" or id == "punhos":
+			continue
+		equip[slot] = "punhos" if slot == "arma" else ""
+		if peca_da_familia(id, antes):
+			guardado[slot] = id
+		elif peca_da_familia(id, depois) or not _devolver_emprestada(id, slot, depois):
+			adicionar_item(id, 1)
+	var novo: Dictionary = sets_voc[depois]
+	for slot in novo.keys():
+		equip[slot] = novo[slot]
+	if _duas_maos(String(equip.get("arma", ""))) and equip.get("escudo", "") != "":
+		adicionar_item(equip["escudo"], 1)
+		equip["escudo"] = ""
+	sets_voc[depois] = {}
+	sets_voc[antes] = guardado
+	mana = minf(mana, mana_max())
+
+
+## Peça de vida emprestada (modo área) volta para o set travado de onde veio, se o slot dele estiver vazio.
+func _devolver_emprestada(id: String, slot: String, nova_ativa: String) -> bool:
+	for fam in FAMILIAS:
+		if fam != nova_ativa and peca_da_familia(id, fam) and not sets_voc[fam].has(slot):
+			sets_voc[fam][slot] = id
+			return true
+	return false
+
+
+## Peças travadas (fora do corpo) de uma família, para o painel e o save.
+func set_travado(fam: String) -> Dictionary:
+	return equip.duplicate() if fam == familia_atual() else sets_voc[fam]
 
 
 ## Escolhe vocação e modo e veste o melhor set da mochila para ela.
 ## Sem arma da vocação na mochila, ganha a arma inicial (uma vez por vocação).
 func trocar_vocacao(nova: String, novo_modo: String) -> void:
+	var antes := familia_atual()
 	vocacao = nova
 	modo = novo_modo
+	var depois := familia_atual()
+	var trocou_set := antes != depois
+	if trocou_set:
+		_trocar_set_travado(antes, depois)
 	var trocas := vestir_melhor_set()
-	if trocas > 0:
+	atualizar_sets()
+	if trocou_set:
+		main.hud.mensagem("Vestiu o set travado de %s." % voc()["nome"], Color(0.9, 0.85, 0.6))
+	elif trocas > 0:
 		main.hud.mensagem("Vestiu o melhor set de %s (%d peça%s)." % [voc()["nome"], trocas, "" if trocas == 1 else "s"], Color(0.9, 0.85, 0.6))
 	if not arma_valida():
 		var melhor := ""
@@ -491,7 +620,11 @@ func _physics_process(delta: float) -> void:
 			if dir.length() > 0.15:
 				direcao = dir.normalized()
 		"ataque":
-			velocity = direcao * 40.0 if classe_arma() != "arco" else Vector2.ZERO
+			if classe_ataque() in ["arco", "cajado"]:
+				# de longe: atira andando (mais devagar), para o kite ficar fluido; a mira (direcao) não muda
+				velocity = dir * VELOCIDADE * (1.0 + bonus_velocidade()) * ANDAR_ATIRANDO * (0.55 if em_agua else 1.0)
+			else:
+				velocity = direcao * 40.0
 			t_estado -= delta
 			if t_estado <= 0.0:
 				estado = "normal"

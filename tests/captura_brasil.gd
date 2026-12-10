@@ -72,7 +72,18 @@ func _rodar() -> void:
 			break
 	await _ir(alvo + Vector2(-350, 0), 30)
 	await _foto("br_4_capibaribe")
+	# Lagoa dos Jacarés e Manguetown (cada parte com um monstro só) e a trilha de mata entre elas
+	for par in [["jacare_papo", "br_4b_lagoa_jacares"], ["homem_caranguejo", "br_4c_manguetown"]]:
+		for s in main.spawns:
+			if s["tipo"] == par[0]:
+				alvo = s["pos"]
+				break
+		await _ir(alvo + Vector2(-300, 0), 30)
+		await _foto(par[1])
+	await _ir(w.pontos_fogueira[25] + Vector2(0, 120), 30)
+	await _foto("br_4d_trilha")
 	# mapa aberto: formato do Brasil com Pernambuco
+	main.explorado.fill(1)
 	main.hud.alternar_mapa()
 	main.hud.mapa_zoom = 1000.0
 	main.hud.mapa_centro = w.geo(-54.0, -14.0)
@@ -80,8 +91,8 @@ func _rodar() -> void:
 		await process_frame
 	main.hud.queue_redraw()
 	await _foto("br_5_mapa_brasil")
-	main.hud.mapa_zoom = 9.0
-	main.hud.mapa_centro = w.geo(-37.5, -8.4)
+	main.hud.mapa_zoom = 13.0
+	main.hud.mapa_centro = w.geo(-38.1, -8.4)
 	main.hud.queue_redraw()
 	await _foto("br_6_mapa_pernambuco")
 	main.hud.alternar_mapa()

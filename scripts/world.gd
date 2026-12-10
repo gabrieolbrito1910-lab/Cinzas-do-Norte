@@ -16,10 +16,10 @@ extends Node2D
 ##  - Brasil (BR_*), a leste da ilha 3, montado estado por estado. Cada estado é o polígono de verdade
 ##    (longitude, latitude) na escala BR_PX_GRAU, então quando todos existirem o mapa tem o formato do Brasil.
 ##    A parte do Brasil ainda não criada aparece como terra apagada (dentro do contorno) e não dá para entrar.
-##    Pernambuco (pe): mangue. Leste = Mangue do Capibaribe e meio = Lamaçal do Beberibe (hordas para lurar),
-##    oeste = Mangue Profundo (dois monstros fortes para matar um por um).
+##    Pernambuco (pe): mangue, em faixas separadas por mata fechada, uma por monstro (ZONAS_PE): Capibaribe (uçá),
+##    Beberibe (guaiamum), Lagoa dos Jacarés, Manguetown (homem-caranguejo) e Mangue Profundo (os dois fortes, um por um).
 
-const TAMANHO := Vector2(78800, 55200)
+const TAMANHO := Vector2(106400, 83000)
 const ALTURA_ANTIGA := 9000.0     # altura do mapa até a ilha 3 (continente e ilhas ficam em y < 9000)
 const LARGURA_CONTINENTE := 10800.0
 const ILHA := Rect2(11300, 3250, 5100, 5500)
@@ -39,7 +39,8 @@ const ESCADAS := [
 const BR_ORIGEM := Vector2(23400, 200)   # onde fica longitude -74, latitude 5,3
 const BR_LON0 := -74.0
 const BR_LAT0 := 5.3
-const BR_PX_GRAU := 1400.0               # pixels por grau (Pernambuco fica com ~9100 x 3000)
+const BR_PX_GRAU := 2100.0               # pixels por grau (Pernambuco fica com ~13600 x 4500; era 1400 até 10/12)
+const BR_PX_GRAU_ANTIGO := 1400.0       # escala dos saves antigos (posições no Brasil são convertidas)
 const BR_INICIO := 23300.0               # daqui para a direita (ou abaixo de ALTURA_ANTIGA) é a área do Brasil
 ## Contorno do Brasil (longitude, latitude), simplificado. Só para o desenho e o mapa.
 const CONTORNO_BRASIL := [
@@ -62,9 +63,19 @@ const ESTADOS := {
 		[-40.6, -7.4], [-41.2, -7.6], [-41.35, -8.3], [-40.9, -8.9], [-40.4, -9.45], [-39.7, -9.3], [-38.9, -9.0],
 		[-38.2, -9.3], [-37.5, -9.2], [-36.6, -9.3], [-35.9, -9.0], [-35.33, -8.9], [-34.9, -8.1]]},
 }
-## Pernambuco: divisas das partes (x no mapa)
-const PE_LESTE := BR_ORIGEM.x + (-36.6 - BR_LON0) * BR_PX_GRAU   # a leste: Mangue do Capibaribe
-const PE_OESTE := BR_ORIGEM.x + (-39.3 - BR_LON0) * BR_PX_GRAU   # a oeste: Mangue Profundo; entre os dois: Lamaçal do Beberibe
+## Pernambuco em faixas (longitude), uma por monstro, separadas por mata fechada ("trilha", sem monstros, 0,3 grau).
+## Leste → oeste, do mais fraco ao mais forte. [id, longitude oeste, longitude leste, nome]
+const ZONAS_PE := [
+	["capibaribe", -36.5, -35.6, "Mangue do Capibaribe"],   # hordas de caranguejo-uçá
+	["beberibe", -37.7, -36.8, "Lamaçal do Beberibe"],      # hordas de guaiamum
+	["jacare", -38.9, -38.0, "Lagoa dos Jacarés"],          # hordas de jacaré-de-papo-amarelo
+	["manguetown", -40.1, -39.2, "Manguetown"],             # hordas de homem-caranguejo
+	["fundo", -41.5, -40.4, "Mangue Profundo"],             # um por um: Perna Cabeluda (norte) e Caranguejo-rei (sul)
+]
+const PE_RECIFE_LON := -35.6      # a leste disso: acampamento do Recife e praia (sem monstros)
+const PE_FUNDO_NORTE := -8.1      # Mangue Profundo: acima dessa latitude, Mata da Perna Cabeluda
+const PE_FUNDO_SUL := -8.4        # abaixo dessa, Toca do Caranguejo-rei; no meio, trilha
+const RECIFE := BR_ORIGEM + Vector2((-35.3 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 8.12) * BR_PX_GRAU)
 
 const COR_TERRA_APAGADA := Color(0.16, 0.18, 0.15)   # Brasil ainda não criado
 const CELULA := 80
@@ -131,10 +142,12 @@ var pontos_fogueira: Array = [
 	Vector2(18450, 3700),  # beira da geleira
 	Vector2(21350, 3700),  # beira do bosque de cristal
 	Vector2(19900, 1700),  # trono do inverno
-	# Brasil · Pernambuco
-	Vector2(77440, 18800), # acampamento do Recife
-	Vector2(74080, 19590), # lamaçal do Beberibe
-	Vector2(70580, 19450), # mangue profundo
+	# Brasil · Pernambuco (as fogueiras ficam nas trilhas entre as partes)
+	RECIFE + Vector2(0, -190),   # acampamento do Recife
+	geo(-37.85, -8.5),           # trilha Beberibe / Jacarés
+	geo(-40.25, -8.45),          # trilha Manguetown / Mangue Profundo
+	geo(-36.65, -8.6),           # trilha Capibaribe / Beberibe
+	geo(-39.05, -8.5),           # trilha Jacarés / Manguetown
 ]
 
 ## Vilas: casas de madeira prontas e moradores (NPCs).
@@ -157,16 +170,16 @@ var vilas: Array = [
 		"casas": [Vector2(19590, 8300), Vector2(20210, 8300)],
 		"npcs": [{"tipo": "barqueiro", "pos": Vector2(19900, 8400)}, {"tipo": "mercador", "pos": Vector2(20070, 8080)},
 			{"tipo": "ferreiro", "pos": Vector2(19730, 8080)}]},
-	{"nome": "Recife", "centro": Vector2(77440, 18990),
-		"casas": [Vector2(77130, 19040), Vector2(77750, 19040)],
-		"npcs": [{"tipo": "barqueiro", "pos": Vector2(77790, 19200)}, {"tipo": "mercador", "pos": Vector2(77610, 18820)},
-			{"tipo": "ferreiro", "pos": Vector2(77270, 18820)}]},
+	{"nome": "Recife", "centro": RECIFE,
+		"casas": [RECIFE + Vector2(-310, 50), RECIFE + Vector2(310, 50)],
+		"npcs": [{"tipo": "barqueiro", "pos": RECIFE + Vector2(350, 210)}, {"tipo": "mercador", "pos": RECIFE + Vector2(170, -170)},
+			{"tipo": "ferreiro", "pos": RECIFE + Vector2(-170, -170)}]},
 ]
 ## Onde o barco deixa o jogador.
 const CAIS_PORTO := Vector2(9560, 7700)
 const CAIS_ILHA := Vector2(13850, 8340)
 const CAIS_ILHA3 := Vector2(19900, 8340)
-const CAIS_PE := Vector2(77620, 19200)
+const CAIS_PE := RECIFE + Vector2(180, 210)
 
 ## Estradas (pontos de controle; são suavizadas na geração).
 const ROTAS := [
@@ -265,13 +278,57 @@ func no_brasil(pos: Vector2) -> bool:
 	return estado_em(pos) != ""
 
 
-## Parte de Pernambuco: "capibaribe" (leste, perto do mar), "beberibe" (meio) ou "fundo" (oeste).
+static func lon_de(x: float) -> float:
+	return BR_LON0 + (x - BR_ORIGEM.x) / BR_PX_GRAU
+
+
+static func lat_de(y: float) -> float:
+	return BR_LAT0 - (y - BR_ORIGEM.y) / BR_PX_GRAU
+
+
+## Posição salva com a escala antiga do Brasil (1400 px por grau) → mesma longitude/latitude na escala atual.
+static func converter_escala_br(pos: Vector2, escala_antiga: float) -> Vector2:
+	if pos.x < BR_INICIO or escala_antiga == BR_PX_GRAU:
+		return pos
+	return BR_ORIGEM + (pos - BR_ORIGEM) * (BR_PX_GRAU / escala_antiga)
+
+
+## Parte de Pernambuco: "recife" (acampamento e praia), uma das ZONAS_PE ("capibaribe", "beberibe", "jacare",
+## "manguetown"), "perna" ou "rei" (as duas metades do Mangue Profundo) ou "trilha" (mata entre as partes).
 func parte_pe(pos: Vector2) -> String:
-	if pos.x >= PE_LESTE:
-		return "capibaribe"
-	if pos.x >= PE_OESTE:
-		return "beberibe"
-	return "fundo"
+	var lon := lon_de(pos.x)
+	if lon > PE_RECIFE_LON:
+		return "recife"
+	for z in ZONAS_PE:
+		if lon >= float(z[1]) and lon <= float(z[2]):
+			if z[0] != "fundo":
+				return z[0]
+			var lat := lat_de(pos.y)
+			if lat > PE_FUNDO_NORTE:
+				return "perna"
+			if lat < PE_FUNDO_SUL:
+				return "rei"
+			return "trilha"
+	return "trilha"
+
+
+## Distância (px) até a divisa da parte de Pernambuco onde fica o ponto (para a folga dos spawns).
+func folga_parte_pe(pos: Vector2) -> float:
+	var lon := lon_de(pos.x)
+	for z in ZONAS_PE:
+		if lon >= float(z[1]) and lon <= float(z[2]):
+			var d := minf(lon - float(z[1]), float(z[2]) - lon) * BR_PX_GRAU
+			if z[0] == "fundo":
+				var lat := lat_de(pos.y)
+				d = minf(d, (lat - PE_FUNDO_NORTE) * BR_PX_GRAU if lat > PE_FUNDO_NORTE else (PE_FUNDO_SUL - lat) * BR_PX_GRAU)
+			return d
+	return 0.0
+
+
+## Trilha que corta Pernambuco de leste a oeste (sem árvores em cima dela).
+func y_trilha_pe(x: float) -> float:
+	var lon := lon_de(x)
+	return BR_ORIGEM.y + (BR_LAT0 + 8.45 + 0.08 * sin(lon * 3.0)) * BR_PX_GRAU
 
 
 ## Leito do rio Capibaribe: y do meio do rio para um x (de RIO_INICIO até o mar). Desce do agreste
@@ -312,12 +369,20 @@ func nome_regiao(pos: Vector2) -> String:
 	if pos.x >= BR_INICIO:
 		match estado_em(pos):
 			"pe":
-				match parte_pe(pos):
-					"capibaribe":
-						return "Mangue do Capibaribe"
-					"beberibe":
-						return "Lamaçal do Beberibe"
-				return "Mangue Profundo"
+				var parte := parte_pe(pos)
+				match parte:
+					"recife":
+						return "Recife"
+					"perna":
+						return "Mata da Perna Cabeluda"
+					"rei":
+						return "Toca do Caranguejo-rei"
+					"trilha":
+						return "Trilha do Mangue"
+				for z in ZONAS_PE:
+					if z[0] == parte:
+						return z[3]
+				return "Pernambuco"
 		return "Brasil"
 	if na_ilha3(pos):
 		match parte_ilha3(pos):
@@ -550,15 +615,34 @@ func gerar(semente: int) -> void:
 	var rng6 := RandomNumberGenerator.new()
 	rng6.seed = semente + 2026
 	var caixa_pe: Rect2 = caixas_estado["pe"]
-	for _i in 1100:
+	for _i in 3400:
 		var p := Vector2(rng6.randf_range(caixa_pe.position.x, caixa_pe.end.x), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
 		if estado_em(p) != "pe":
 			continue
 		var beira_rio := p.x > RIO_INICIO and absf(p.y - y_rio_capibaribe(p.x)) < 320.0
-		if parte_pe(p) != "fundo" and not beira_rio and rng6.randf() < 0.65:
+		var parte := parte_pe(p)
+		if parte == "trilha":
+			# mata fechada entre as partes, com a trilha livre no meio
+			if absf(p.y - y_trilha_pe(p.x)) < 150.0:
+				continue
+		elif parte in ["perna", "rei"]:
+			if rng6.randf() < 0.45:
+				continue
+		elif not beira_rio and rng6.randf() < 0.82:
 			continue  # lama aberta para juntar as hordas
 		_tentar_arvore(p, rng6.randf_range(20, 30))
-	for _i in 160:
+	# mata fechada nas trilhas entre as partes (uma "parede" de mangue; só a trilha do meio fica livre)
+	for z in range(ZONAS_PE.size() - 1):
+		var x0 := geo(float(ZONAS_PE[z + 1][2]), 0.0).x
+		var x1 := geo(float(ZONAS_PE[z][1]), 0.0).x
+		for _i in 600:
+			var p := Vector2(rng6.randf_range(x0, x1), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
+			if estado_em(p) != "pe" or parte_pe(p) != "trilha" or absf(p.y - y_trilha_pe(p.x)) < 150.0:
+				continue
+			if p.x > RIO_INICIO and absf(p.y - y_rio_capibaribe(p.x)) < 140.0:
+				continue
+			_tentar_arvore(p, rng6.randf_range(22, 32))
+	for _i in 360:
 		var p := Vector2(rng6.randf_range(caixa_pe.position.x, caixa_pe.end.x), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
 		if estado_em(p) == "pe":
 			_tentar_rocha(p, rng6.randf_range(14, 26))
@@ -671,18 +755,30 @@ func _celula_estado(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dict
 	var lama := Color(0.3, 0.26, 0.19)
 	var verde := Color(0.13, 0.24, 0.15)
 	var cor := lama.lerp(verde, clampf(0.5 + n * 1.2, 0.0, 1.0))
-	match parte_pe(centro):
+	var parte := parte_pe(centro)
+	match parte:
 		"beberibe":
 			cor = cor.lerp(Color(0.26, 0.22, 0.16), 0.35)   # mais lama
-		"fundo":
+		"jacare":
+			cor = cor.lerp(Color(0.16, 0.27, 0.14), 0.35)   # verde de lagoa
+		"manguetown":
+			cor = cor.lerp(Color(0.3, 0.29, 0.26), 0.4)     # lama cinzenta
+		"perna", "rei":
 			cor = cor.darkened(0.25).lerp(Color(0.08, 0.16, 0.11), 0.3)  # mangue fechado e escuro
+		"trilha":
+			cor = cor.lerp(Color(0.1, 0.2, 0.11), 0.55)     # mata fechada entre as partes
+	if parte == "trilha" and absf(centro.y - y_trilha_pe(centro.x)) < 70.0:
+		cor = Color(0.4, 0.34, 0.24)                    # trilha de terra batida
 	# praia de lama perto do mar (o mar é o que fica fora do contorno do Brasil)
-	if centro.x > PE_LESTE + 1000.0 and _perto_do_oceano(centro, faixas_brasil, 3):
+	if lon_de(centro.x) > -36.0 and _perto_do_oceano(centro, faixas_brasil, 3):
 		cor = Color(0.5, 0.45, 0.34)
 	cores[i] = cor.lightened(n * 0.05) if n > 0.0 else cor.darkened(-n * 0.07)
 	# canais do mangue (gamboas) e o rio Capibaribe, longe do acampamento
 	var no_rio := centro.x > RIO_INICIO and absf(centro.y - y_rio_capibaribe(centro.x)) < 90.0
-	var gamboa := na < -0.5 and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0)
+	# na Lagoa dos Jacarés há bem mais água (lagoas); na trilha, nenhuma em cima do caminho
+	var limite_agua := -0.32 if parte == "jacare" else -0.5
+	var gamboa := na < limite_agua and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0) \
+		and not (parte == "trilha" and absf(centro.y - y_trilha_pe(centro.x)) < 120.0)
 	if (no_rio or gamboa) and not centro.distance_to(CAIS_PE) < 400.0:
 		agua[i] = 1
 

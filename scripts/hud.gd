@@ -23,6 +23,7 @@ var painel_mochila: PanelContainer
 var lista_itens: VBoxContainer
 var rotulo_equip: Label
 var grade_slots: GridContainer
+var caixa_sets: VBoxContainer
 var texto_usar := "USAR"
 var rect_minimapa := Rect2()
 var no_minimapa: Control
@@ -884,6 +885,7 @@ func _painel_forja() -> void:
 		for id in ids:
 			_linha_forja(id, false, minerio, moedas_f)
 		_secao("DESMANCHAR (vira moedas de forja)")
+		_desmanchar_por_cor(ids)
 		for id in ids:
 			var item_id: String = id
 			_linha(id, "%dx %s" % [p.mochila[id], Data.nome_item(id)], "+%d moedas de forja" % Data.valor_desmanche(id), func():
@@ -891,6 +893,49 @@ func _painel_forja() -> void:
 				if ganho > 0:
 					mensagem("Desmanchou %s: +%d moedas de forja." % [Data.nome_item(item_id), ganho], Color(1, 0.7, 0.4)))
 	_secao_troca_dourada()
+
+
+## Desmanchar tudo de uma vez: botões de cor (liga/desliga) e uma linha que desmancha tudo das cores marcadas.
+## Item forjado (com estrela) não entra; os sets travados e o que está vestido nunca estão na mochila.
+var desmanche_cores: Array = [true, true, true, false, false, false]
+const NOMES_COR := ["Branco", "Verde", "Azul", "Roxo", "Laranja", "Dourado"]
+
+
+func _desmanchar_por_cor(ids: Array) -> void:
+	var cores := HBoxContainer.new()
+	cores.add_theme_constant_override("separation", 6)
+	for r in Data.RARIDADES.size():
+		var rar: int = r
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_pressed = desmanche_cores[r]
+		b.text = ("✓ " if desmanche_cores[r] else "") + NOMES_COR[r]
+		b.custom_minimum_size = Vector2(0, 52)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 15)
+		var cor: Color = Data.RARIDADES[r]["cor"]
+		b.add_theme_color_override("font_color", cor.darkened(0.45) if not desmanche_cores[r] else cor)
+		b.add_theme_color_override("font_pressed_color", cor)
+		b.add_theme_color_override("font_hover_pressed_color", cor)
+		b.add_theme_color_override("font_hover_color", cor)
+		b.pressed.connect(func():
+			if arrastou:
+				return
+			desmanche_cores[rar] = not desmanche_cores[rar]
+			_atualizar_painel_npc())
+		cores.add_child(b)
+	lista_npc.add_child(cores)
+	var marcadas: Array = []
+	for r in desmanche_cores.size():
+		if desmanche_cores[r]:
+			marcadas.append(r)
+	var conta: Array = main.contar_desmanche(marcadas)
+	var nomes: Array = marcadas.map(func(r): return NOMES_COR[r].to_lower())
+	_linha("moeda_forja", "DESMANCHAR TUDO: %d ite%s (%s)" % [conta[0], "m" if conta[0] == 1 else "ns", ", ".join(nomes) if not nomes.is_empty() else "nenhuma cor"],
+		"+%d moedas\nde forja" % conta[1], func():
+			var feito: Array = main.desmanchar_tudo(marcadas)
+			mensagem("Desmanchou %d ite%s: +%d moedas de forja." % [feito[0], "m" if feito[0] == 1 else "ns", feito[1]] if feito[0] > 0 else "Nada para desmanchar nessas cores.", Color(1, 0.7, 0.4)),
+		conta[0] > 0)
 
 
 ## Fragmentos dourados (do Rei Dourado) viram uma peça dourada da sua vocação.
@@ -1056,7 +1101,7 @@ func _painel_wiki() -> void:
 					["Ilha Esquecida — chão", "Hordas melee de 1800 a 3200 XP. Ao norte, infestações: o melhor lugar para o guerreiro em área."],
 					["Ruínas Altas — andar de cima", "Monstros que atacam de longe, 3400 a 5000 XP. Bom para arqueiro e mago."],
 					["Ilha Gélida (ilha 3)", "Barco por %d moedas. Planície de Neve no sul; Geleira das Hordas (oeste) para lurar, 5 a 10 mil XP; Bosque de Cristal (leste) e Trono do Inverno (norte), monstros de 12 a 20 mil XP para matar um por um. Só aqui cai item laranja." % Data.PRECO_BARCO_ILHA3],
-					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Mangue do Capibaribe (leste) e Lamaçal do Beberibe (meio): hordas para lurar, 9 a 15 mil XP. Mangue Profundo (oeste): Perna Cabeluda (25 mil) e Caranguejo-rei (35 mil), um por um. O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
+					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Cada parte tem um monstro só, separada por mata fechada. Hordas para lurar, de leste a oeste: Mangue do Capibaribe (caranguejo-uçá, 9 mil XP), Lamaçal do Beberibe (guaiamum, 11 mil), Lagoa dos Jacarés (13 mil) e Manguetown (homem-caranguejo, 15 mil). Mangue Profundo (oeste), um por um: Mata da Perna Cabeluda (25 mil) e Toca do Caranguejo-rei (35 mil). O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
 					["Mapa", "Toque no minimapa para abrir. Arraste, use pinça ou +/− para zoom, toque num ícone para ver o nome e no chão para marcar um destino (aparece uma seta na tela)."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"sistemas":
@@ -1653,7 +1698,9 @@ const REGIOES_MAPA := [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3
 	["Ilha Esquecida", Vector2(13850, 7200)], ["Infestação", Vector2(13850, 4500)], ["Ruínas Altas", Vector2(13850, 1500)],
 	["Planície de Neve", Vector2(19900, 7400)], ["Geleira das Hordas", Vector2(18600, 5200)], ["Bosque de Cristal", Vector2(21200, 5200)],
 	["Trono do Inverno", Vector2(19900, 2300)],
-	["Mangue do Capibaribe", Vector2(76880, 19450)], ["Lamaçal do Beberibe", Vector2(74080, 19300)], ["Mangue Profundo", Vector2(70720, 19300)]]
+	# Pernambuco (world.geo de cada parte, escala 2100 px por grau)
+	["Mangue do Capibaribe", Vector2(103095, 29600)], ["Lamaçal do Beberibe", Vector2(100575, 29705)], ["Lagoa dos Jacarés", Vector2(98055, 29705)],
+	["Manguetown", Vector2(95535, 29390)], ["Mata da Perna Cabeluda", Vector2(92805, 27710)], ["Toca do Caranguejo-rei", Vector2(92805, 29810)]]
 
 
 func _mapa_inteiro() -> void:
@@ -1938,6 +1985,10 @@ func _criar_mochila() -> void:
 	rotulo_equip = Label.new()
 	rotulo_equip.add_theme_font_size_override("font_size", 15)
 	esquerda.add_child(rotulo_equip)
+	# os 3 sets travados no boneco (um por vocação); só o da vocação escolhida fica vestido
+	caixa_sets = VBoxContainer.new()
+	caixa_sets.add_theme_constant_override("separation", 2)
+	esquerda.add_child(caixa_sets)
 	for par in [["Vender tudo ★", _vender_tudo_mochila], ["O que vender", abrir_venda], ["Construir", func():
 			alternar_mochila()
 			abrir_construir()]]:
@@ -2018,6 +2069,37 @@ func _alternar_auto_mana() -> void:
 	mensagem("Auto poção de mana %s." % ("ligada (bebe abaixo de 50%)" if main.player.auto_mana else "desligada"), Color(0.55, 0.7, 1.0))
 
 
+## Três linhas: Guerreiro, Arqueiro e Mago/Curandeiro, cada uma com as peças travadas (a ativa em destaque).
+func _atualizar_sets_travados(p: Node) -> void:
+	for filho in caixa_sets.get_children():
+		filho.queue_free()
+	var t := Label.new()
+	t.text = "SETS TRAVADOS (sobem sozinhos)"
+	t.add_theme_font_size_override("font_size", 14)
+	t.add_theme_color_override("font_color", Color(1, 0.8, 0.5, 0.8))
+	caixa_sets.add_child(t)
+	var nomes := {"guerreiro": "Guerreiro", "arqueiro": "Arqueiro", "mago": "Mago"}
+	for fam in p.FAMILIAS:
+		var ativo: bool = fam == p.familia_atual()
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 2)
+		var r := Label.new()
+		r.text = ("▶ " if ativo else "   ") + nomes[fam]
+		r.custom_minimum_size = Vector2(98, 0)
+		r.add_theme_font_size_override("font_size", 13)
+		r.add_theme_color_override("font_color", Color(0.6, 1, 0.6) if ativo else Color(1, 1, 1, 0.6))
+		linha.add_child(r)
+		var pecas: Dictionary = p.set_travado(fam)
+		for slot in Data.SLOTS:
+			var ic := IconItem.new()
+			ic.custom_minimum_size = Vector2(26, 26)
+			var id := String(pecas.get(slot, ""))
+			ic.id = "" if id == "punhos" else id
+			ic.modulate = Color(1, 1, 1, 1.0 if ativo else 0.75)
+			linha.add_child(ic)
+		caixa_sets.add_child(linha)
+
+
 func _atualizar_mochila() -> void:
 	var p: Node = main.player
 	rotulo_equip.text = "%s\nVida %d   Ataque %d   Defesa %d" % [p.nome_vocacao(), p.vida_max(), p.rolar_dano_medio(), p.defesa()]
@@ -2048,6 +2130,7 @@ func _atualizar_mochila() -> void:
 			_atualizar_mochila())
 		grade_slots.add_child(botao)
 
+	_atualizar_sets_travados(p)
 	for filho in lista_itens.get_children():
 		filho.queue_free()
 	if p.mochila.is_empty():

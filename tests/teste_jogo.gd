@@ -909,12 +909,10 @@ func _rodar() -> void:
 	main.hud.aviso_item = ""
 	p.adicionar_item("espada_draconica")
 	p.checar_melhor_item("espada_draconica")
-	checar(main.hud.aviso_item == "espada_draconica", "aviso de novo melhor item")
-	main.hud._equipar_aviso()
-	checar(p.equip["arma"] == "espada_draconica" and main.hud.aviso_item == "", "tocar no aviso equipa")
+	checar(p.equip["arma"] == "espada_draconica", "item melhor da vocação veste sozinho (set travado)")
 	p.adicionar_item("espada_curta")
 	p.checar_melhor_item("espada_curta")
-	checar(main.hud.aviso_item == "", "item pior não avisa")
+	checar(p.equip["arma"] == "espada_draconica", "item pior não troca")
 	# modo área: mago troca 1 ou 2 peças por vida
 	p.limpar_equipamento()
 	p.mochila = {}
@@ -1043,7 +1041,7 @@ func _rodar() -> void:
 	checar(p.bencao, "bênção continua depois de carregar")
 	var xp_bencao: int = p.xp
 	main.jogador_morreu()
-	checar(p.mochila.has("espada_draconica") and p.equip["arma"] == "espada_draconica", "bênção protege mochila e equipamento")
+	checar((p.mochila.has("espada_draconica") or p.set_travado("guerreiro").get("arma", "") == "espada_draconica") and p.mochila.has("moedas"), "bênção protege mochila e equipamento")
 	checar(not p.bencao and p.xp <= xp_bencao, "bênção some na morte e a XP cai")
 	main.jogador_morreu()
 	checar(p.mochila.is_empty(), "sem bênção a mochila cai")
@@ -1320,7 +1318,7 @@ func _rodar() -> void:
 	p.mochila["fragmento_dourado"] = 9
 	checar(main.trocar_fragmentos("arco_falcao") != "" and not p.mochila.has("arco_falcao"), "9 fragmentos não trocam")
 	p.mochila["fragmento_dourado"] = 12
-	checar(main.trocar_fragmentos("arco_falcao") == "" and int(p.mochila.get("arco_falcao", 0)) == 1 and int(p.mochila["fragmento_dourado"]) == 2, "10 fragmentos viram uma peça dourada")
+	checar(main.trocar_fragmentos("arco_falcao") == "" and (int(p.mochila.get("arco_falcao", 0)) == 1 or p.set_travado("arqueiro").get("arma", "") == "arco_falcao") and int(p.mochila["fragmento_dourado"]) == 2, "10 fragmentos viram uma peça dourada")
 	checar(main.trocar_fragmentos("arco_fenix") != "", "não troca peça que não é dourada")
 	main.hud.npc_aberto = null
 	main.hud._abrir_painel("forja")
@@ -1433,7 +1431,7 @@ func _rodar() -> void:
 		if d4.get("distancia", false):
 			perto_pe = false
 		var single4: bool = s4["tipo"] in ["perna_cabeluda", "caranguejo_rei"]
-		if single4 != (Wb.parte_pe(s4["pos"]) == "fundo"):
+		if single4 != (Wb.parte_pe(s4["pos"]) in ["perna", "rei"]):
 			pe_ok = false
 		if not single4 and int(d4["xp"]) > 15000:
 			pe_ok = false
@@ -1441,7 +1439,8 @@ func _rodar() -> void:
 	checar(pe_ok, "hordas até 15 mil XP fora do Mangue Profundo; os dois fortes só lá")
 	checar(perto_pe, "Pernambuco: todos corpo a corpo")
 	checar(D.INIMIGOS["perna_cabeluda"]["xp"] == 25000 and D.INIMIGOS["caranguejo_rei"]["xp"] == 35000, "um por um: 25 e 35 mil XP")
-	checar(Wb.nome_regiao(Wb.geo(-35.8, -8.45)) == "Mangue do Capibaribe" and Wb.nome_regiao(Wb.geo(-40.2, -8.5)) == "Mangue Profundo", "nomes das partes de Pernambuco")
+	checar(Wb.nome_regiao(Wb.geo(-36.0, -8.45)) == "Mangue do Capibaribe" and Wb.nome_regiao(Wb.geo(-38.45, -8.5)) == "Lagoa dos Jacarés" \
+		and Wb.nome_regiao(Wb.geo(-40.95, -7.8)) == "Mata da Perna Cabeluda" and Wb.nome_regiao(Wb.geo(-37.85, -8.5)) == "Trilha do Mangue", "nomes das partes de Pernambuco")
 	# barco e teleporte
 	main.bot.desligar()
 	p.global_position = Wb.CAIS_PORTO
@@ -1469,5 +1468,181 @@ func _rodar() -> void:
 	main._aplicar_explorado(expl_antigo)
 	checar(main.foi_explorado(Vector2(40.5 * 80, 100.5 * 80)) and not main.foi_explorado(Vector2(41.5 * 80, 100.5 * 80)), "save antigo: exploração copiada para o mapa maior")
 
+	await _testes_10_12_noite(p, Wb, D)
+
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
+
+
+## 10/12 noite: sets travados por vocação, desmanchar por cor, kite do bot de longe, Pernambuco maior e separado.
+func _testes_10_12_noite(p, Wb, D) -> void:
+	print("\n-- 10/12 noite --")
+	main.bot.desligar()
+	reviver(p)
+	# ----- sets travados -----
+	p.trocar_vocacao("guerreiro", "single")
+	p.limpar_equipamento()
+	p.sets_voc = {"guerreiro": {}, "arqueiro": {}, "mago": {}}
+	p.mochila = {}
+	p.equip["arma"] = "espada_solar"
+	p.equip["armadura"] = "armadura_solar"
+	p.adicionar_item("armadura_vento")
+	p.checar_melhor_item("armadura_vento")
+	checar(p.sets_voc["arqueiro"].get("armadura", "") == "armadura_vento" and not p.mochila.has("armadura_vento") and p.equip["armadura"] == "armadura_solar",
+		"peça do arqueiro cai e vai para o set travado dele (guerreiro continua vestido)")
+	p.adicionar_item("armadura_fenix")
+	p.checar_melhor_item("armadura_fenix")
+	checar(p.sets_voc["arqueiro"]["armadura"] == "armadura_fenix" and p.mochila.has("armadura_vento"), "peça melhor troca no set travado e a velha volta para a mochila")
+	p.adicionar_item("arco_fenix")
+	p.checar_melhor_item("arco_fenix")
+	p.adicionar_item("cajado_astral")
+	p.adicionar_item("manto_astral")
+	p.checar_melhor_item("cajado_astral")
+	p.checar_melhor_item("manto_astral")
+	checar(p.sets_voc["arqueiro"].get("arma", "") == "arco_fenix" and p.sets_voc["mago"].get("arma", "") == "cajado_astral" and p.sets_voc["mago"].get("armadura", "") == "manto_astral",
+		"os 3 sets ficam montados no boneco ao mesmo tempo")
+	p.trocar_vocacao("arqueiro", "single")
+	checar(p.equip["arma"] == "arco_fenix" and p.equip["armadura"] == "armadura_fenix" and p.sets_voc["guerreiro"].get("armadura", "") == "armadura_solar"
+		and p.sets_voc["guerreiro"].get("arma", "") == "espada_solar", "trocar para arqueiro veste o set dele e trava o do guerreiro")
+	p.trocar_vocacao("curandeiro", "single")
+	checar(p.equip["arma"] == "cajado_astral" and p.equip["armadura"] == "manto_astral" and p.sets_voc["arqueiro"].get("arma", "") == "arco_fenix", "curandeiro usa o set do mago")
+	p.trocar_vocacao("mago", "single")
+	checar(p.equip["arma"] == "cajado_astral", "mago e curandeiro dividem o mesmo set")
+	p.trocar_vocacao("guerreiro", "single")
+	checar(p.equip["armadura"] == "armadura_solar" and p.equip["arma"] == "espada_solar" and p.sets_voc["mago"].get("armadura", "") == "manto_astral", "volta ao guerreiro com o set dele")
+	main.salvar()
+	main._carregar()
+	checar(p.sets_voc["arqueiro"].get("arma", "") == "arco_fenix" and p.sets_voc["mago"].get("arma", "") == "cajado_astral" and p.equip["arma"] == "espada_solar", "sets travados ficam no save")
+	p.mochila["moedas"] = 10
+	var venda: Dictionary = main.itens_para_vender()
+	checar(not "arco_fenix" in venda and not "cajado_astral" in venda, "vender tudo não pega os sets travados")
+	main.hud.alternar_mochila()
+	await esperar(2)
+	checar(main.hud.caixa_sets.get_child_count() == 4, "mochila mostra os 3 sets travados")
+	main.hud.alternar_mochila()
+
+	# ----- ferreiro: desmanchar tudo por cor -----
+	p.mochila = {"capuz_couro": 2, "elmo_barbaro": 1, "elmo_escamas": 1, "elmo_draconico": 1, "elmo_solar": 1, "carne": 3}
+	var forjado: String = D.proxima_forja("capuz_couro")
+	p.adicionar_item(forjado)
+	var conta: Array = main.contar_desmanche([0, 1])
+	var esperado: int = D.valor_desmanche("capuz_couro") * 2 + D.valor_desmanche("elmo_barbaro")
+	var moedas_f0 := int(p.mochila.get("moeda_forja", 0))
+	var feito: Array = main.desmanchar_tudo([0, 1])
+	checar(feito[0] == 3 and feito[1] == esperado and conta == feito and int(p.mochila["moeda_forja"]) == moedas_f0 + esperado,
+		"desmanchar tudo branco+verde: 3 itens, +%d moedas de forja" % esperado)
+	checar(not p.mochila.has("capuz_couro") and not p.mochila.has("elmo_barbaro") and p.mochila.has("elmo_escamas") and p.mochila.has("elmo_draconico")
+		and p.mochila.has("elmo_solar") and p.mochila.has("carne") and p.mochila.has(forjado), "só as cores marcadas; forjado e comida ficam")
+	main.desmanchar_tudo([2, 3, 4, 5])
+	checar(not p.mochila.has("elmo_solar") and p.sets_voc["arqueiro"].get("arma", "") == "arco_fenix", "desmanchar todas as cores não toca nos sets travados")
+	p.adicionar_item("capuz_couro", 3)
+	for npc in get_nodes_in_group("npcs"):
+		if npc.tipo == "ferreiro":
+			main.hud.abrir_npc(npc)
+			break
+	await esperar(2)
+	var achou_botao := false
+	for filho in main.hud.lista_npc.get_children():
+		if filho is Button:
+			for f2 in filho.get_children():
+				for f3 in f2.get_children():
+					if f3 is Label and String(f3.text).begins_with("DESMANCHAR TUDO: 3 itens"):
+						achou_botao = true
+	checar(achou_botao, "ferreiro mostra DESMANCHAR TUDO com as cores marcadas")
+	main.hud.fechar_painel_npc()
+
+	# ----- Pernambuco maior e separado -----
+	var caixa_pe: Rect2 = Wb.caixas_estado["pe"]
+	checar(caixa_pe.size.x > 13000.0 and caixa_pe.size.y > 4200.0, "Pernambuco maior (%d x %d)" % [int(caixa_pe.size.x), int(caixa_pe.size.y)])
+	var por_tipo := {}
+	var zona_certa := true
+	var dono_zona := {"capibaribe": "caranguejo_uca", "beberibe": "guaiamum", "jacare": "jacare_papo", "manguetown": "homem_caranguejo", "perna": "perna_cabeluda", "rei": "caranguejo_rei"}
+	for s5 in main.spawns:
+		if Wb.estado_em(s5["pos"]) != "pe":
+			continue
+		if not por_tipo.has(s5["tipo"]):
+			por_tipo[s5["tipo"]] = []
+		por_tipo[s5["tipo"]].append(s5["pos"])
+		if dono_zona.get(Wb.parte_pe(s5["pos"]), "") != s5["tipo"]:
+			zona_certa = false
+	checar(zona_certa, "cada parte de Pernambuco tem um monstro só (um canto só de jacaré etc.)")
+	var menor5 := INF
+	var tipos5: Array = por_tipo.keys()
+	for i in tipos5.size():
+		for j in range(i + 1, tipos5.size()):
+			for a5 in por_tipo[tipos5[i]]:
+				for b5 in por_tipo[tipos5[j]]:
+					menor5 = minf(menor5, a5.distance_to(b5))
+	checar(menor5 > 1000.0, "monstros de partes diferentes a mais de 1000 px (%d)" % int(menor5))
+	checar(por_tipo.get("jacare_papo", []).size() >= 60 and por_tipo.get("caranguejo_uca", []).size() >= 60, "hordas cheias em cada parte (jacaré %d, uçá %d)" % [por_tipo.get("jacare_papo", []).size(), por_tipo.get("caranguejo_uca", []).size()])
+	var fog_ok := true
+	for f in Wb.pontos_fogueira.slice(21):
+		if Wb.estado_em(f) != "pe" or Wb.is_agua(f) or not Wb.parte_pe(f) in ["trilha", "recife"]:
+			fog_ok = false
+	checar(fog_ok and Wb.pontos_fogueira.size() == 26, "fogueiras de Pernambuco em terra, nas trilhas e no Recife")
+	checar(Wb.parte_pe(Wb.RECIFE) == "recife" and Wb.estado_em(Wb.CAIS_PE) == "pe", "Recife fora das partes com monstros")
+	var antigo := Vector2(77440, 18990)
+	checar(Wb.estado_em(Wb.converter_escala_br(antigo, 1400.0)) == "pe" and Wb.converter_escala_br(Vector2(3000, 8600), 1400.0) == Vector2(3000, 8600),
+		"save antigo em Pernambuco vai para o mesmo lugar no mapa maior")
+
+	# ----- bot de longe: kite em círculo, sem rolar -----
+	reviver(p)
+	p.trocar_vocacao("arqueiro", "single")
+	p.mochila = {"pocao_vida": 20}
+	p.nivel = 150
+	p.xp = 0
+	main.bot.desligar()
+	main.bot.lurar = 1
+	main.bot.raio_area = 2000.0
+	var horda_c := Vector2.ZERO
+	for s6 in main.spawns:
+		if s6["tipo"] == "caranguejo_uca":
+			horda_c = s6["pos"]
+			break
+	p.global_position = horda_c + Vector2(0, 360)
+	main.camera_reset()
+	await esperar(5)
+	main.bot.ligar()
+	main.bot.rolagens = 0
+	var quadros := 0
+	var andando := 0
+	var soma_dist := 0.0
+	var n_dist := 0
+	var com_grupo := 0
+	for i in 60 * 20:
+		await physics_frame
+		p.vida = p.vida_max()
+		p.stamina = maxf(p.stamina, 30.0)
+		var perto: Array = main.bot._perseguidores(p, 520.0)
+		if perto.size() >= 2:
+			com_grupo += 1
+			quadros += 1
+			if p.get_real_velocity().length() > 90.0:
+				andando += 1
+			var menor6 := INF
+			for e in perto:
+				menor6 = minf(menor6, e.global_position.distance_to(p.global_position) - float(e.raio))
+			soma_dist += menor6
+			n_dist += 1
+	var frac := float(andando) / maxf(1.0, float(quadros))
+	checar(com_grupo > 120, "arqueiro no bot puxa um grupo (%d quadros com 2+ atrás)" % com_grupo)
+	checar(frac > 0.75, "arqueiro no bot anda em círculo atirando (andando em %d%% do tempo com grupo)" % int(frac * 100))
+	checar(n_dist > 0 and soma_dist / n_dist > 60.0, "fica fora do círculo dos monstros (distância média %d px)" % int(soma_dist / maxf(1, n_dist)))
+	checar(main.bot.rolagens <= 2, "arqueiro no bot quase não rola (%d)" % main.bot.rolagens)
+	main.bot.desligar()
+	# cercado: rola para sair
+	reviver(p)
+	await esperar(2)
+	var cerco: Array = []
+	for e in get_nodes_in_group("inimigos"):
+		if e.visible and not e.eh_chefe and cerco.size() < 4:
+			cerco.append(e)
+	for k in cerco.size():
+		cerco[k].global_position = p.global_position + Vector2.from_angle(k * TAU / 4.0) * (float(cerco[k].raio) + 20.0)
+		cerco[k].estado = "perseguir"
+	checar(main.bot._saida_do_cerco(p) != Vector2.ZERO, "cercado por 4: o bot acha a saída e rola")
+	for e in cerco:
+		e.estado = "parado"
+		e.global_position = e.casa
+	checar(main.bot._saida_do_cerco(p) == Vector2.ZERO, "sem cerco: não rola")
+	p.trocar_vocacao("guerreiro", "single")
