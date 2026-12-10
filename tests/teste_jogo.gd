@@ -256,7 +256,7 @@ func _rodar() -> void:
 	var chefe: Node2D = null
 	var qtd_chefes := 0
 	for e in get_nodes_in_group("inimigos"):
-		if e.eh_chefe:
+		if e.eh_chefe and e.tipo == "guardiao":
 			qtd_chefes += 1
 			if chefe == null:
 				chefe = e
@@ -277,7 +277,7 @@ func _rodar() -> void:
 	main._checar_volta_dos_chefes()
 	var vivos := 0
 	for e in get_nodes_in_group("inimigos"):
-		if e.eh_chefe and not e.is_queued_for_deletion():
+		if e.eh_chefe and e.tipo == "guardiao" and not e.is_queued_for_deletion():
 			vivos += 1
 	checar(vivos == 3, "Guardião volta depois de 30 minutos")
 
@@ -1124,7 +1124,7 @@ func _rodar() -> void:
 	var tipos3 := {}
 	var xp3_ok := true
 	for s3 in main.spawns:
-		if W3.ILHA3.has_point(s3["pos"]):
+		if W3.ILHA3.has_point(s3["pos"]) and not s3.has("diario"):
 			var parte3: String = W3.parte_ilha3(s3["pos"])
 			tipos3[s3["tipo"]] = true
 			var def3: Dictionary = D.INIMIGOS[s3["tipo"]]
@@ -1238,6 +1238,108 @@ func _rodar() -> void:
 	checar(main.bot.ativo and absf(float(cf.ultimo_resumo.get("fora", 0)) - 3600.0) < 5.0 and p.xp > xp_l, "fechado 1 h com o bot: volta caçando e ganha (+%d XP)" % (p.xp - xp_l))
 	main.hud.fechar_painel_npc()
 	main.bot.desligar()
+
+	# ---------- set dourado e boss diário (Rei Dourado) ----------
+	print("\n-- set dourado e Rei Dourado --")
+	var Dd: Node = root.get_node("Data")
+	var todas_ouro: Array = []
+	for lista_o in Dd.PECAS_OURO.values():
+		todas_ouro.append_array(lista_o)
+	checar(todas_ouro.size() == 21 and todas_ouro.all(func(x): return Dd.raridade(x) == 5 and Dd.ITENS.has(x + "#6")), "21 peças douradas, cor dourada e até 6 estrelas")
+	checar(int(Dd.ITENS["armadura_real"]["defesa"]) > int(Dd.ITENS["armadura_solar"]["defesa"]) and int(Dd.ITENS["cajado_sol"]["magia"]) > int(Dd.ITENS["cajado_astral"]["magia"]) \
+		and int(Dd.ITENS["arco_falcao"]["dano"]) > int(Dd.ITENS["arco_fenix"]["dano"]), "dourado é mais forte que o laranja")
+	var cai_em_monstro := false
+	for tipo_m in Dd.INIMIGOS:
+		for linha_l in Dd.INIMIGOS[tipo_m]["loot"]:
+			if Dd.raridade(String(linha_l[0])) == 5:
+				cai_em_monstro = true
+	checar(not cai_em_monstro, "peça dourada não cai de monstro comum")
+	var spawn_rei: Dictionary = {}
+	for s_r in main.spawns:
+		if s_r.has("diario"):
+			spawn_rei = s_r
+	checar(not spawn_rei.is_empty() and spawn_rei["no"] != null and is_instance_valid(spawn_rei["no"]) and main.world.parte_ilha3(spawn_rei["pos"]) == "trono", "Rei Dourado nasce no trono da Ilha Gélida")
+	var perto_arena := 0
+	for s_r in main.spawns:
+		if not s_r.has("diario") and s_r["pos"].distance_to(main.world.ARENA_REI) < main.world.RAIO_ARENA_REI + 100.0:
+			perto_arena += 1
+	checar(perto_arena == 0, "nenhum outro monstro dentro da arena dourada")
+	# matar o Rei
+	main.viajar_para("ilha3")
+	await esperar(5)
+	reviver(p)
+	p.vocacao = "arqueiro"
+	p.global_position = main.world.ARENA_REI + Vector2(0, 200)
+	var rei = spawn_rei["no"]
+	seed(7)
+	rei.receber_dano(int(rei.vida) + 10, p.global_position)
+	await esperar(3)
+	checar(not main.rei_disponivel() and main.tempo_ate_rei() > 86000.0, "Rei morto: volta em 24 h (%s)" % main.texto_tempo(main.tempo_ate_rei()))
+	var achou_frag := false
+	var achou_peca := ""
+	for n_l in main.entidades.get_children():
+		if "itens" in n_l and n_l.global_position.distance_to(main.world.ARENA_REI) < 120.0:
+			if n_l.itens.has("fragmento_dourado"):
+				achou_frag = int(n_l.itens["fragmento_dourado"]) == 2
+			for id_l in n_l.itens:
+				if Dd.raridade(id_l) == 5:
+					achou_peca = id_l
+	checar(achou_frag, "Rei deixa 2 fragmentos dourados")
+	# a peça sorteada (quando cai) é da vocação de quem matou
+	var vezes_peca := 0
+	var so_arqueiro := true
+	for k_s in 400:
+		if randf() < Dd.CHANCE_PECA_OURO:
+			vezes_peca += 1
+			var pecas_s: Array = Dd.pecas_ouro(p.vocacao)
+			if not (pecas_s[randi() % pecas_s.size()] in Dd.PECAS_OURO["arqueiro"]):
+				so_arqueiro = false
+	checar(vezes_peca > 50 and vezes_peca < 115 and so_arqueiro and (achou_peca == "" or achou_peca in Dd.PECAS_OURO["arqueiro"]), "peça dourada ~20%% e da vocação (%d/400)" % vezes_peca)
+	checar(Dd.pecas_ouro("curandeiro") == Dd.PECAS_OURO["mago"], "curandeiro ganha o set do mago")
+	# não volta antes de 24 h, volta depois (também com o jogo fechado)
+	main.tempo_jogo += 23 * 3600.0
+	main._checar_volta_dos_chefes()
+	checar(spawn_rei["no"] == null or not is_instance_valid(spawn_rei["no"]), "Rei não volta em 23 h")
+	main.salvar()
+	var dados_r = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+	checar(float(dados_r.get("rei_morto_em", -1.0)) >= 0.0, "save guarda quando o Rei morreu")
+	dados_r["relogio"] = float(dados_r["relogio"]) - 2 * 3600.0
+	var arq_r := FileAccess.open("user://save.json", FileAccess.WRITE)
+	arq_r.store_string(JSON.stringify(dados_r))
+	arq_r.close()
+	main._carregar()
+	main._checar_volta_dos_chefes()
+	checar(main.rei_disponivel() and spawn_rei["no"] != null and is_instance_valid(spawn_rei["no"]), "Rei volta 24 h depois (contando o jogo fechado)")
+	# troca no ferreiro
+	p.mochila["fragmento_dourado"] = 9
+	checar(main.trocar_fragmentos("arco_falcao") != "" and not p.mochila.has("arco_falcao"), "9 fragmentos não trocam")
+	p.mochila["fragmento_dourado"] = 12
+	checar(main.trocar_fragmentos("arco_falcao") == "" and int(p.mochila.get("arco_falcao", 0)) == 1 and int(p.mochila["fragmento_dourado"]) == 2, "10 fragmentos viram uma peça dourada")
+	checar(main.trocar_fragmentos("arco_fenix") != "", "não troca peça que não é dourada")
+	main.hud.npc_aberto = null
+	main.hud._abrir_painel("forja")
+	checar(main.hud.lista_npc.get_child_count() > 6, "painel do ferreiro mostra a troca dourada")
+	main.hud.fechar_painel_npc()
+	# vender tudo nunca vende dourado
+	p.mochila["arco_falcao"] = 3
+	checar(not main.itens_para_vender().has("arco_falcao") and not main.itens_para_vender().has("fragmento_dourado"), "vender tudo não vende dourado nem fragmentos")
+	# aura do set completo
+	var antes_eq: Dictionary = p.equip.duplicate()
+	for id_e in ["capuz_falcao", "gibao_falcao", "calca_falcao", "botas_falcao"]:
+		p.equip[Dd.ITENS[id_e]["slot"]] = id_e
+	checar(not p.set_dourado_completo(), "sem a capa não tem aura")
+	p.equip["capa"] = "capa_falcao"
+	checar(p.set_dourado_completo(), "set dourado completo liga a aura")
+	p.equip = antes_eq
+	# o Rei ataca de longe quem foge
+	var rei2 = spawn_rei["no"]
+	rei2.estado = "perseguir"
+	rei2.cd = 0.0
+	p.global_position = rei2.global_position + Vector2(0, 380)
+	reviver(p)
+	await esperar(2)
+	checar(rei2.estado == "preparar" and rei2.ataque_atual == "raios", "Rei lança raios em quem está longe")
+	p.global_position = main.world.CAIS_ILHA3
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

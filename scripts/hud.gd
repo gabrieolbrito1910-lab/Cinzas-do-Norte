@@ -871,7 +871,7 @@ func _painel_forja() -> void:
 	var minerio := int(p.mochila.get("minerio_ferro", 0))
 	var moedas_f := int(p.mochila.get("moeda_forja", 0))
 	titulo_npc.text = "Ferreiro  ·  %d minério  ·  %d moedas de forja" % [minerio, moedas_f]
-	info_npc.text = "Forjar põe uma estrela no item: +10% em tudo por estrela. Branco vai até 1 estrela, verde 2, azul 3, roxo 4. Nunca falha. Minério de ferro cai de todos os monstros; moedas de forja vêm de desmanchar equipamento aqui."
+	info_npc.text = "Forjar põe uma estrela no item: +10% em tudo por estrela. Branco vai até 1 estrela, verde 2, azul 3, roxo 4, laranja 5, dourado 6. Nunca falha. Minério de ferro cai de todos os monstros; moedas de forja vêm de desmanchar equipamento aqui."
 	_secao("FORJAR (vestido)")
 	for slot in Data.SLOTS:
 		var id: String = p.equip.get(slot, "")
@@ -890,6 +890,20 @@ func _painel_forja() -> void:
 				var ganho: int = main.desmanchar(item_id)
 				if ganho > 0:
 					mensagem("Desmanchou %s: +%d moedas de forja." % [Data.nome_item(item_id), ganho], Color(1, 0.7, 0.4)))
+	_secao_troca_dourada()
+
+
+## Fragmentos dourados (do Rei Dourado) viram uma peça dourada da sua vocação.
+func _secao_troca_dourada() -> void:
+	var p: Node = main.player
+	var frag := int(p.mochila.get("fragmento_dourado", 0))
+	var precisa := Data.FRAGMENTOS_POR_PECA
+	_secao("TROCA DOURADA  ·  %d/%d fragmentos (o Rei Dourado deixa 2 por dia)" % [frag, precisa])
+	for id in Data.pecas_ouro(p.vocacao):
+		var peca: String = id
+		_linha(peca, "%s\n%s" % [Data.nome_item(peca), Data.resumo_item(peca)], "%d fragmentos" % precisa, func():
+			var erro: String = main.trocar_fragmentos(peca)
+			mensagem(erro if erro != "" else "Trocou: %s!" % Data.nome_item(peca), Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.86, 0.2)), frag >= precisa)
 
 
 func _linha_forja(id: String, vestido: bool, minerio: int, moedas_f: int) -> void:
@@ -1652,7 +1666,7 @@ func _mapa_inteiro() -> void:
 	# legenda
 	var leg := Vector2(18, size.y - 24)
 	for item in [["fogueira", "Fogueira"], ["vila", "Vila"], ["mercador", "Mercador"], ["ferreiro", "Ferreiro"], ["barco", "Barco"],
-			["escada", "Escada"], ["guardiao", "Guardião"], ["destino", "Destino"]]:
+			["escada", "Escada"], ["guardiao", "Guardião"], ["rei", "Rei Dourado"], ["destino", "Destino"]]:
 		draw_rect(Rect2(leg + Vector2(-8, -18), Vector2(118, 26)), Color(0, 0, 0, 0.55))
 		_icone_mapa(self, item[0], leg + Vector2(4, -5), 7.0)
 		draw_string(fonte, leg + Vector2(16, 0), item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
@@ -1770,6 +1784,8 @@ func _marcas_mapa() -> Array:
 				lista.append(["escada", par[k], "Escada para %s" % ("cima" if k == 0 else "baixo")])
 	for i in w.arenas_chefe.size():
 		lista.append(["guardiao" if main.chefe_disponivel(i) else "guardiao_morto", w.arenas_chefe[i], "Guardião das Cinzas" + ("" if main.chefe_disponivel(i) else " (volta logo)")])
+	var falta: float = main.tempo_ate_rei()
+	lista.append(["rei" if falta <= 0.0 else "rei_morto", w.ARENA_REI, "Rei Dourado (boss diário)" + ("" if falta <= 0.0 else " · volta em " + main.texto_tempo(falta))])
 	return lista
 
 
@@ -1812,6 +1828,12 @@ func _icone_mapa(ci: CanvasItem, tipo: String, p: Vector2, r: float) -> void:
 			ci.draw_circle(p, r * 0.85, cor_g)
 			ci.draw_line(p + Vector2(-r * 0.45, -r * 0.45), p + Vector2(r * 0.45, r * 0.45), preto, 2.0)
 			ci.draw_line(p + Vector2(r * 0.45, -r * 0.45), p + Vector2(-r * 0.45, r * 0.45), preto, 2.0)
+		"rei", "rei_morto":
+			# coroa dourada (cinza enquanto o Rei não volta)
+			var cor_r := Color(1.0, 0.84, 0.22) if tipo == "rei" else Color(0.5, 0.47, 0.4)
+			ci.draw_circle(p, r * 1.15, preto)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.8, r * 0.5), p + Vector2(-r * 0.8, -r * 0.5), p + Vector2(-r * 0.4, 0),
+				p + Vector2(0, -r * 0.75), p + Vector2(r * 0.4, 0), p + Vector2(r * 0.8, -r * 0.5), p + Vector2(r * 0.8, r * 0.5)]), cor_r)
 		"destino":
 			ci.draw_line(p + Vector2(-r * 0.4, r), p + Vector2(-r * 0.4, -r * 1.1), preto, 4.0)
 			ci.draw_line(p + Vector2(-r * 0.4, r), p + Vector2(-r * 0.4, -r * 1.1), Color.WHITE, 2.0)
@@ -2102,9 +2124,10 @@ func _draw() -> void:
 	if chefe:
 		var largura := minf(560.0, size.x - 760.0)
 		var pos := Vector2((size.x - largura) / 2.0, size.y - 40)
-		_texto_centro(Vector2(size.x / 2.0, pos.y - 16), "Guardião das Cinzas", 22, Color(1, 0.7, 0.5))
+		var dourado: bool = chefe.tipo == "rei_dourado"
+		_texto_centro(Vector2(size.x / 2.0, pos.y - 16), String(chefe.def["nome"]), 22, Color(1, 0.86, 0.3) if dourado else Color(1, 0.7, 0.5))
 		draw_rect(Rect2(pos - Vector2(2, 2), Vector2(largura + 4, 18)), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(pos, Vector2(largura * chefe.vida / chefe.vida_max, 14)), Color(0.8, 0.25, 0.15))
+		draw_rect(Rect2(pos, Vector2(largura * chefe.vida / chefe.vida_max, 14)), Color(0.95, 0.75, 0.15) if dourado else Color(0.8, 0.25, 0.15))
 	# aviso de item melhor (toque para equipar)
 	_desenhar_aviso()
 	# mensagens

@@ -10,7 +10,7 @@ func _rodar() -> void:
 	var pasta := args[0] if args.size() > 0 else "/tmp"
 	var quadro: Node2D = load("res://tests/vitrine_quadro.gd").new()
 	root.add_child(quadro)
-	for pagina in ["itens", "sets", "monstros"]:
+	for pagina in ["itens", "sets", "monstros", "dourados"]:
 		quadro.pagina = pagina
 		quadro.queue_redraw()
 		for i in 3:

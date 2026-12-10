@@ -33,6 +33,7 @@ var chefe_derrotado := false     # algum Guardião já caiu (estatística)
 const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
 const TEMPO_RENASCER_MONSTRO := 180.0  # monstros comuns voltam em 3 minutos (longe da sua vista)
 var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
+var rei_morto_em := -1.0          # tempo_jogo em que o Rei Dourado (boss diário) morreu; -1 = vivo
 var tempo_jogo := 0.0
 ## Relógio real (segundos Unix) do último quadro: o tempo dos chefes corre mesmo com o jogo fechado ou minimizado.
 var ultimo_relogio := 0.0
@@ -237,6 +238,7 @@ func _gerar_spawns() -> void:
 			spawns.append({"tipo": tipo, "pos": p + Vector2(i * 34, (i % 2) * 30), "no": null})
 	for i in world.arenas_chefe.size():
 		spawns.append({"tipo": "guardiao", "pos": world.arenas_chefe[i], "no": null, "chefe": i})
+	spawns.append({"tipo": "rei_dourado", "pos": world.ARENA_REI, "no": null, "diario": true})
 	_gerar_spawns_sombrios()
 	_gerar_spawns_leste()
 	_gerar_spawns_ilha()
@@ -360,6 +362,8 @@ func _gerar_spawns_ilha() -> void:
 func _lugar_livre_ilha(p: Vector2) -> bool:
 	if world.is_agua(p) or world._perto_de_escada(p, 420.0) or world._perto_de_vila(p, 900.0):
 		return false
+	if p.distance_to(world.ARENA_REI) < world.RAIO_ARENA_REI + 380.0:
+		return false
 	for f in world.pontos_fogueira:
 		if p.distance_to(f) < 450.0:
 			return false
@@ -453,6 +457,8 @@ func _criar_inimigos() -> void:
 	for s in spawns:
 		if s.has("chefe") and not chefe_disponivel(int(s["chefe"])):
 			continue
+		if s.has("diario") and not rei_disponivel():
+			continue
 		var no = s["no"]
 		if no != null and is_instance_valid(no):
 			no.reiniciar()
@@ -481,8 +487,43 @@ func chefe_disponivel(indice: int) -> bool:
 	return false
 
 
+## O Rei Dourado (boss diário) está vivo ou já pode voltar?
+func rei_disponivel() -> bool:
+	if rei_morto_em < 0.0:
+		return true
+	if tempo_jogo - rei_morto_em >= Data.TEMPO_VOLTA_REI:
+		rei_morto_em = -1.0
+		return true
+	return false
+
+
+## Segundos até o Rei Dourado voltar (0 se já está vivo).
+func tempo_ate_rei() -> float:
+	if rei_disponivel():
+		return 0.0
+	return maxf(0.0, Data.TEMPO_VOLTA_REI - (tempo_jogo - rei_morto_em))
+
+
+## "13h 20min" / "5min".
+func texto_tempo(segundos: float) -> String:
+	var minutos := int(ceil(segundos / 60.0))
+	if minutos >= 60:
+		return "%dh %02dmin" % [minutos / 60, minutos % 60]
+	return "%dmin" % minutos
+
+
 func _checar_volta_dos_chefes() -> void:
 	for s in spawns:
+		if s.has("diario"):
+			var no_r = s["no"]
+			if (no_r == null or not is_instance_valid(no_r)) and rei_disponivel():
+				var rei := Enemy.new()
+				rei.main = self
+				rei.configurar(s["tipo"], s["pos"])
+				entidades.add_child(rei)
+				s["no"] = rei
+				hud.mensagem("O Rei Dourado voltou ao trono da Ilha Gélida.", Color(1, 0.84, 0.25))
+			continue
 		if not s.has("chefe"):
 			# monstro comum: renasce depois de um tempo, se o jogador não estiver vendo o lugar
 			if s.has("morto_em") and tempo_jogo - float(s["morto_em"]) >= TEMPO_RENASCER_MONSTRO \
@@ -741,7 +782,7 @@ func inimigo_mais_proximo(pos: Vector2, distancia_max: float) -> Node2D:
 
 func chefe_em_combate() -> Node2D:
 	for s in spawns:
-		if s["tipo"] == "guardiao":
+		if s.has("chefe") or s.has("diario"):
 			var no = s["no"]
 			if no != null and is_instance_valid(no) and no.estado != "parado" and no.estado != "voltar" \
 					and no.global_position.distance_to(player.global_position) < 900.0:
@@ -967,6 +1008,8 @@ func itens_para_vender() -> Dictionary:
 			continue
 		var qtd := int(player.mochila[id])
 		if item.has("slot"):
+			if Data.raridade(id) >= 5:
+				continue   # dourado nunca vai no "vender tudo"
 			var regra: String = venda_regras[clampi(Data.raridade(id), 0, venda_regras.size() - 1)]
 			if regra == "guardar":
 				continue
@@ -1051,6 +1094,20 @@ func forjar(id: String, vestido: bool) -> String:
 	else:
 		player.remover_item(id, 1)
 		player.adicionar_item(novo, 1)
+	salvar()
+	return ""
+
+
+## Troca fragmentos dourados por uma peça dourada no ferreiro. Retorna o erro ou "".
+func trocar_fragmentos(id: String) -> String:
+	if Data.raridade(id) != 5 or Data.estrelas(id) > 0:
+		return "Essa peça não é dourada."
+	var tem := int(player.mochila.get("fragmento_dourado", 0))
+	if tem < Data.FRAGMENTOS_POR_PECA:
+		return "Precisa de %d fragmentos dourados (você tem %d)." % [Data.FRAGMENTOS_POR_PECA, tem]
+	player.remover_item("fragmento_dourado", Data.FRAGMENTOS_POR_PECA)
+	player.adicionar_item(id, 1)
+	player.checar_melhor_item(id)
 	salvar()
 	return ""
 
@@ -1312,10 +1369,24 @@ func inimigo_morreu(e: Node2D) -> void:
 		saco.position = e.global_position
 		entidades.add_child.call_deferred(saco)
 	for s in spawns:
-		if s["no"] == e and not s.has("chefe"):
+		if s["no"] == e and not s.has("chefe") and not s.has("diario"):
 			s["morto_em"] = tempo_jogo
 			break
-	if e.eh_chefe:
+	if e.tipo == "rei_dourado":
+		rei_morto_em = tempo_jogo
+		chefe_derrotado = true
+		var peca := ""
+		if randf() < Data.CHANCE_PECA_OURO:
+			var pecas: Array = Data.pecas_ouro(player.vocacao)
+			peca = pecas[randi() % pecas.size()]
+			_saco_extra(e.global_position, peca)
+		hud.mensagem("Ele volta ao trono em 24 horas.", Color(0.9, 0.8, 0.5))
+		if peca != "":
+			hud.mensagem("PEÇA DOURADA: %s!" % Data.nome_item(peca), Color(1, 0.86, 0.2))
+		hud.mensagem("O REI DOURADO CAIU!", Color(1, 0.86, 0.2))
+		tremer_camera(18.0)
+		salvar()
+	elif e.eh_chefe:
 		chefe_derrotado = true
 		for s in spawns:
 			if s.has("chefe") and s["no"] == e:
@@ -1324,6 +1395,15 @@ func inimigo_morreu(e: Node2D) -> void:
 		hud.mensagem("O GUARDIÃO DAS CINZAS CAIU!", Color(1, 0.8, 0.3))
 		tremer_camera(14.0)
 		salvar()
+
+
+## Saco de loot só com um item (peça dourada do Rei), um pouco ao lado do saco normal.
+func _saco_extra(pos: Vector2, id: String) -> void:
+	var saco := LootBag.new()
+	saco.main = self
+	saco.itens = {id: 1}
+	saco.position = pos + Vector2(36, 18)
+	entidades.add_child.call_deferred(saco)
 
 
 func jogador_morreu() -> void:
@@ -1393,6 +1473,7 @@ func salvar() -> void:
 		"fogueiras": fogueiras.map(func(f): return f.acesa),
 		"chefe_derrotado": chefe_derrotado,
 		"chefes_mortos": chefes_mortos,
+		"rei_morto_em": rei_morto_em,
 		"tempo_jogo": tempo_jogo,
 		"relogio": Time.get_unix_time_from_system(),
 		"skills": player.skills,
@@ -1509,6 +1590,7 @@ func _carregar() -> void:
 	var kits = dados.get("kits", [])
 	if kits is Array:
 		player.kits_recebidos = kits.duplicate()
+	rei_morto_em = float(dados.get("rei_morto_em", -1.0))
 	chefes_mortos = {}
 	var mortos = dados.get("chefes_mortos", {})
 	if typeof(mortos) == TYPE_DICTIONARY:

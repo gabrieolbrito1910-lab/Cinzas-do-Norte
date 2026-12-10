@@ -117,6 +117,9 @@ func _physics_process(delta: float) -> void:
 				estado = "voltar"
 			elif dist <= float(def["alcance"]) + raio + 6.0 and cd <= 0.0:
 				_iniciar_ataque(ate_jogador)
+			elif def.has("raios_longe") and cd <= 0.0 and dist > float(def["alcance"]) + raio + 110.0 and dist < float(def["raios_longe"]):
+				# chefe corpo a corpo que também ataca de longe (Rei Dourado): não dá para só correr em volta
+				_iniciar_ataque(ate_jogador, "raios")
 			else:
 				olhar = ate_jogador.normalized()
 				if a_distancia:
@@ -130,7 +133,7 @@ func _physics_process(delta: float) -> void:
 		"preparar":
 			t -= delta
 			# na primeira metade do aviso ainda gira para o jogador
-			if t > t_total * 0.5 and ataque_atual == "golpe":
+			if t > t_total * 0.5 and ataque_atual in ["golpe", "raios"]:
 				dir_ataque = dir_ataque.slerp(ate_jogador.normalized(), 6.0 * delta)
 				olhar = dir_ataque
 			if t <= 0.0:
@@ -266,11 +269,14 @@ func jogador_vivo_rapido(jogador: Node2D) -> bool:
 	return jogador.estado != "morto"
 
 
-func _iniciar_ataque(ate_jogador: Vector2) -> void:
+func _iniciar_ataque(ate_jogador: Vector2, tipo_ataque := "") -> void:
 	estado = "preparar"
 	dir_ataque = ate_jogador.normalized()
 	olhar = dir_ataque
-	if randf() < float(def.get("pancada", 0.0)):
+	if tipo_ataque == "raios":
+		ataque_atual = "raios"
+		t = 0.9 if furioso else 1.1
+	elif randf() < float(def.get("pancada", 0.0)):
 		ataque_atual = "pancada"
 		t = 0.85 if furioso else 1.15
 	else:
@@ -286,6 +292,12 @@ func _executar_ataque(jogador: Node2D) -> void:
 		if ate.length() <= raio_pancada():
 			jogador.receber_dano(dano * 1.4, global_position)
 		main.tremer_camera(10.0)
+	elif ataque_atual == "raios":
+		var quantos_r := int(def.get("rajada", 3)) + (2 if furioso else 0)
+		var dano_r := float(def.get("dano_longe", def["dano"])) * randf_range(0.85, 1.15)
+		for k in quantos_r:
+			var dir_r := dir_ataque.rotated((k - (quantos_r - 1) / 2.0) * 0.22)
+			main.criar_projetil(global_position + dir_r * (raio + 8.0), dir_r, int(dano_r), String(def.get("projetil", "sagrado")), float(def["raios_longe"]) + 120.0, true)
 	elif a_distancia:
 		var quantos := int(def.get("rajada", 1))
 		for k in quantos:
@@ -316,7 +328,7 @@ func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
 		estado = "perseguir"
 	if eh_chefe and not furioso and vida < vida_max * 0.5:
 		furioso = true
-		main.hud.mensagem("O Guardião das Cinzas se enfurece!", Color(1, 0.4, 0.2))
+		main.hud.mensagem("O %s se enfurece!" % def["nome"], Color(1, 0.4, 0.2))
 	if vida <= 0.0:
 		main.inimigo_morreu(self)
 		queue_free()
@@ -330,13 +342,16 @@ func _draw() -> void:
 		if ataque_atual == "pancada":
 			draw_circle(Vector2.ZERO, raio_pancada(), Color(cor, cor.a * 0.6))
 			draw_arc(Vector2.ZERO, raio_pancada() * progresso, 0, TAU, 48, Color(1, 0.3, 0.1, 0.9), 4.0, true)
-		elif a_distancia:
+		elif a_distancia or ataque_atual == "raios":
 			# linha de mira do feitiço (uma por projétil)
-			var quantos := int(def.get("rajada", 1))
+			var quantos := int(def.get("rajada", 1)) + (2 if ataque_atual == "raios" and furioso else 0)
+			var abre := 0.22 if ataque_atual == "raios" else 0.28
+			var longe := float(def.get("raios_longe", def["alcance"]))
 			for k in quantos:
-				var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * 0.28)
-				var fim := dir * (float(def["alcance"]) + 60.0)
-				draw_line(dir * raio, fim, Color(0.5, 1.0, 0.6, 0.15 + 0.45 * progresso), 3.0 + 5.0 * progresso)
+				var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * abre)
+				var fim := dir * (longe + 60.0)
+				var cor_mira := Color(1.0, 0.85, 0.3) if ataque_atual == "raios" else Color(0.5, 1.0, 0.6)
+				draw_line(dir * raio, fim, Color(cor_mira, 0.15 + 0.45 * progresso), 3.0 + 5.0 * progresso)
 		elif def.has("investida"):
 			# faixa da investida
 			var comp := float(def["investida"]) * float(def["investida"]) / 2200.0 + raio + 20.0

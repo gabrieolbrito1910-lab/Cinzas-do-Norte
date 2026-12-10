@@ -58,6 +58,9 @@ var inicio := Vector2(3000, 8600)
 var arena_chefe := Vector2(3000, 3560)
 ## Arenas dos Guardiões das Cinzas: a primeira guarda a passagem, as outras ficam nas Terras Sombrias.
 var arenas_chefe: Array = [Vector2(3000, 3560), Vector2(1100, 1650), Vector2(4900, 520)]
+## Arena dourada do Rei Dourado (boss diário), no trono do inverno da Ilha Gélida.
+const ARENA_REI := Vector2(21300, 1700)
+const RAIO_ARENA_REI := 420.0
 ## A ordem importa: o save guarda quais fogueiras estão acesas pela posição na lista.
 ## Novas fogueiras vão SEMPRE no fim.
 var pontos_fogueira: Array = [
@@ -243,6 +246,8 @@ func _area_protegida(pos: Vector2, folga: float) -> bool:
 	for a in arenas_chefe:
 		if pos.distance_to(a) < 480.0 + folga:
 			return true
+	if pos.distance_to(ARENA_REI) < RAIO_ARENA_REI + 60.0 + folga:
+		return true
 	for p in pontos_fogueira:
 		if pos.distance_to(p) < 200.0 + folga:
 			return true
@@ -728,7 +733,17 @@ func _montar_desenho() -> void:
 	arena.draw.connect(func():
 		for a in arenas_chefe:
 			arena.draw_circle(a, 470.0, Color(0.3, 0.12, 0.1, 0.35))
-			arena.draw_arc(a, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true))
+			arena.draw_arc(a, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true)
+		# arena dourada (desenhada em volta do zero: longe da origem os polígonos perdem precisão)
+		arena.draw_set_transform(ARENA_REI, 0.0, Vector2.ONE)
+		arena.draw_circle(Vector2.ZERO, RAIO_ARENA_REI, Color(0.55, 0.42, 0.12, 0.3))
+		arena.draw_arc(Vector2.ZERO, RAIO_ARENA_REI, 0, TAU, 96, Color(1.0, 0.84, 0.22, 0.85), 7.0, true)
+		arena.draw_arc(Vector2.ZERO, RAIO_ARENA_REI - 22.0, 0, TAU, 96, Color(1.0, 0.84, 0.22, 0.35), 3.0, true)
+		for k in 12:
+			var a_k := k * TAU / 12.0
+			arena.draw_line(Vector2.from_angle(a_k) * 70.0, Vector2.from_angle(a_k) * (RAIO_ARENA_REI - 40.0), Color(1.0, 0.84, 0.22, 0.12), 6.0)
+		arena.draw_circle(Vector2.ZERO, 60.0, Color(1.0, 0.84, 0.22, 0.18))
+		arena.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
 	arena.queue_redraw()
 
 

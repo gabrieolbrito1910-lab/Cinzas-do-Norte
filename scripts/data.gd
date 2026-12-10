@@ -288,6 +288,28 @@ const ITENS_BASE := {
 	"botas_astrais": {"nome": "Botas astrais", "tipo": "botas", "slot": "botas", "estilo": "mago", "mana": 43, "regen_mana": 0.7, "vel": 0.06, "cor": Color(0.82, 0.4, 0.1), "cor2": Color(0.98, 0.5, 0.15)},
 	"capa_astral": {"nome": "Capa astral", "tipo": "capa", "slot": "capa", "estilo": "mago", "magia": 11, "mana": 43, "regen_mana": 0.7, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
 	"cajado_astral": {"nome": "Cajado astral", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 14, "magia": 57, "regen_mana": 1.7, "brilho": true, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
+	# ----- sets DOURADOS (só o boss diário Rei Dourado): atributos = laranja x 1,4 -----
+	"coroa_dourada": {"nome": "Coroa do Rei Dourado", "tipo": "elmo", "slot": "elmo", "estilo": "real", "defesa": 20, "vida_max": 120, "regen": 1.54, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"armadura_real": {"nome": "Armadura do Rei Dourado", "tipo": "armadura", "slot": "armadura", "estilo": "real", "defesa": 41, "vida_max": 252, "regen": 2.94, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"calca_real": {"nome": "Calça do Rei Dourado", "tipo": "calca", "slot": "calca", "estilo": "real", "defesa": 20, "vida_max": 120, "regen": 1.54, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22)},
+	"botas_reais": {"nome": "Botas do Rei Dourado", "tipo": "botas", "slot": "botas", "estilo": "real", "defesa": 13, "vida_max": 70, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"escudo_real": {"nome": "Escudo do Sol Real", "tipo": "escudo", "slot": "escudo", "estilo": "real", "defesa": 34, "vida_max": 161, "regen": 1.96, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"capa_real": {"nome": "Manto do Rei Dourado", "tipo": "capa", "slot": "capa", "estilo": "real", "defesa": 10, "vida_max": 80, "regen": 0.98, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
+	"espada_real": {"nome": "Espada do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "espada", "lamina": 38.0, "brilho": true, "vida_max": 60, "dano": 71, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
+	"machado_real": {"nome": "Machado do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "machado", "tam": 1.5, "brilho": true, "vida_max": 60, "dano": 76, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
+	"martelo_real": {"nome": "Martelo do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "clava", "brilho": true, "estilo": "martelo", "vida_max": 80, "dano": 74, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
+	"capuz_falcao": {"nome": "Capuz do Falcão Dourado", "tipo": "elmo", "slot": "elmo", "estilo": "falcao", "defesa": 10, "vida_max": 60, "regen": 0.84, "mana": 41, "regen_mana": 0.60, "vel": 0.06, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"gibao_falcao": {"nome": "Gibão do Falcão Dourado", "tipo": "armadura", "slot": "armadura", "estilo": "falcao", "defesa": 22, "vida_max": 111, "regen": 0.98, "mana": 70, "regen_mana": 0.90, "vel": 0.08, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
+	"calca_falcao": {"nome": "Calça do Falcão Dourado", "tipo": "calca", "slot": "calca", "estilo": "falcao", "defesa": 10, "vida_max": 50, "mana": 29, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22)},
+	"botas_falcao": {"nome": "Botas do Falcão Dourado", "tipo": "botas", "slot": "botas", "estilo": "falcao", "defesa": 6, "vida_max": 29, "vel": 0.16, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"capa_falcao": {"nome": "Asas do Falcão Dourado", "tipo": "capa", "slot": "capa", "estilo": "falcao", "defesa": 4, "vida_max": 41, "mana": 41, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"arco_falcao": {"nome": "Arco do Falcão Dourado", "tipo": "arma", "slot": "arma", "classe": "arco", "tam": 1.3, "alcance": 720.0, "brilho": true, "estilo": "falcao", "vel": 0.07, "dano": 60, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
+	"aureola_sol": {"nome": "Auréola do Sol Eterno", "tipo": "elmo", "slot": "elmo", "estilo": "sol", "defesa": 0, "mana": 120, "regen_mana": 1.54, "magia": 24, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
+	"manto_sol": {"nome": "Manto do Sol Eterno", "tipo": "armadura", "slot": "armadura", "estilo": "sol", "defesa": 1, "mana": 220, "regen_mana": 2.80, "magia": 36, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
+	"calca_sol": {"nome": "Calça do Sol Eterno", "tipo": "calca", "slot": "calca", "estilo": "sol", "mana": 60, "regen_mana": 0.80, "magia": 13, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22)},
+	"botas_sol": {"nome": "Botas do Sol Eterno", "tipo": "botas", "slot": "botas", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"capa_sol": {"nome": "Capa do Sol Eterno", "tipo": "capa", "slot": "capa", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "magia": 15, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
+	"cajado_sol": {"nome": "Cajado do Sol Eterno", "tipo": "arma", "slot": "arma", "classe": "cajado", "brilho": true, "estilo": "sol", "regen_mana": 2.38, "dano": 20, "magia": 80, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
 	"chapeu_aprendiz": {"nome": "Chapéu de aprendiz", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 4, "mana": 18, "regen_mana": 0.25, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"manto_aprendiz": {"nome": "Túnica de aprendiz", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 0, "magia": 5, "mana": 33, "regen_mana": 0.4, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"calca_aprendiz": {"nome": "Calça de aprendiz", "tipo": "calca", "slot": "calca", "estilo": "mago", "magia": 2, "mana": 9, "regen_mana": 0.1, "cor": Color(0.74, 0.74, 0.78), "cor2": Color(0.95, 0.95, 1.00)},
@@ -307,6 +329,7 @@ const ITENS_BASE := {
 	"escama": {"nome": "Escama", "tipo": "material", "preco": 18, "cor": Color(0.4, 0.75, 0.75)},
 	# ----- forja (não entram no "vender tudo") -----
 	"minerio_ferro": {"nome": "Minério de ferro", "tipo": "forja", "preco": 2, "cor": Color(0.55, 0.5, 0.48)},
+	"fragmento_dourado": {"nome": "Fragmento dourado", "tipo": "forja", "preco": 500, "cor": Color(1.0, 0.84, 0.22)},
 	"moeda_forja": {"nome": "Moeda de forja", "tipo": "forja", "preco": 5, "cor": Color(0.85, 0.5, 0.25)},
 	# ----- pesca -----
 	"vara_pesca": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 30, "cor": Color(0.6, 0.45, 0.25)},
@@ -588,7 +611,36 @@ const INIMIGOS := {
 			["espada_sombria", 0.3, 1, 1], ["martelo_sombrio", 0.3, 1, 1], ["armadura_escamas", 0.4, 1, 1], ["arco_elfico", 0.3, 1, 1],
 			["manto_druida", 0.4, 1, 1], ["cajado_druida", 0.3, 1, 1]],
 	},
+	# ----- boss diário: Rei Dourado, no trono da Ilha Gélida (world.ARENA_REI). Uma vez a cada 24 h.
+	# Golpe forte, pancada em área e, de longe, lança raios dourados (não dá para só correr em volta).
+	# Deixa sempre fragmentos dourados e às vezes uma peça dourada da sua vocação (ver main.inimigo_morreu).
+	"rei_dourado": {
+		"nome": "Rei Dourado", "vida": 100000, "dano": 1100, "vel": 105.0, "raio": 30.0,
+		"xp": 80000, "aggro": 520.0, "alcance": 46.0, "preparo": 0.7, "recarga": 1.2,
+		"cor": Color(1.0, 0.84, 0.22), "chefe": true, "pancada": 0.3, "raio_pancada": 220.0,
+		"raios_longe": 560.0, "projetil": "sagrado", "rajada": 3, "dano_longe": 520,
+		"humanoide": true,
+		"equip": {"arma": "espada_real", "escudo": "escudo_real", "elmo": "coroa_dourada", "armadura": "armadura_real", "calca": "calca_real", "botas": "botas_reais", "capa": "capa_real"},
+		"loot": [["moedas", 1.0, 3000, 6000], ["fragmento_dourado", 1.0, 2, 2], ["pocao_vida", 1.0, 5, 8], ["pocao_mana", 1.0, 5, 8], ["cinza_guardiao", 1.0, 2, 3]],
+	},
 }
+
+## Boss diário: volta 24 h depois de morto (tempo real, conta com o jogo fechado).
+const TEMPO_VOLTA_REI := 86400.0
+## Chance de o Rei deixar uma peça dourada (da vocação de quem matou).
+const CHANCE_PECA_OURO := 0.2
+## Fragmentos dourados para trocar por uma peça no ferreiro.
+const FRAGMENTOS_POR_PECA := 10
+const PECAS_OURO := {
+	"guerreiro": ["coroa_dourada", "armadura_real", "calca_real", "botas_reais", "escudo_real", "capa_real", "espada_real", "machado_real", "martelo_real"],
+	"arqueiro": ["capuz_falcao", "gibao_falcao", "calca_falcao", "botas_falcao", "capa_falcao", "arco_falcao"],
+	"mago": ["aureola_sol", "manto_sol", "calca_sol", "botas_sol", "capa_sol", "cajado_sol"],
+}
+
+
+## Peças douradas que servem para a vocação (curandeiro usa o set do mago).
+func pecas_ouro(vocacao: String) -> Array:
+	return PECAS_OURO.get("mago" if vocacao == "curandeiro" else vocacao, PECAS_OURO["guerreiro"])
 
 
 ## XP total para chegar ao nível (fórmula do Tibia).
@@ -607,7 +659,8 @@ func nivel_para_xp(xp: int) -> int:
 
 
 ## ------------------------------------------------------------------ raridade
-## Régua de cores dos itens: branco < verde < azul < roxo < laranja.
+## Régua de cores dos itens: branco < verde < azul < roxo < laranja < dourado.
+## Dourado: só o Rei Dourado (boss diário no trono da Ilha Gélida).
 ## Continente (ilha 1): branco, verde e azul. Ilha Esquecida (ilha 2): verde, azul e roxo.
 ## Ilha Gélida (ilha 3): roxo e laranja.
 const RARIDADES := [
@@ -616,6 +669,7 @@ const RARIDADES := [
 	{"nome": "Raro", "cor": Color(0.35, 0.6, 1.0)},
 	{"nome": "Épico", "cor": Color(0.75, 0.4, 1.0)},
 	{"nome": "Lendário", "cor": Color(1.0, 0.6, 0.2)},
+	{"nome": "Dourado", "cor": Color(1.0, 0.86, 0.2)},
 ]
 const RARIDADE_ITEM := {
 	# verde
@@ -640,6 +694,8 @@ const RARIDADE_ITEM := {
 	"espada_solar": 4, "machado_solar": 4, "martelo_solar": 4,
 	"elmo_fenix": 4, "armadura_fenix": 4, "calca_fenix": 4, "botas_fenix": 4, "capa_fenix": 4, "arco_fenix": 4,
 	"chapeu_astral": 4, "manto_astral": 4, "calca_astral": 4, "botas_astrais": 4, "capa_astral": 4, "cajado_astral": 4,
+	# dourado (só o Rei Dourado, boss diário)
+	"coroa_dourada": 5, "armadura_real": 5, "calca_real": 5, "botas_reais": 5, "escudo_real": 5, "capa_real": 5, "espada_real": 5, "machado_real": 5, "martelo_real": 5, "capuz_falcao": 5, "gibao_falcao": 5, "calca_falcao": 5, "botas_falcao": 5, "capa_falcao": 5, "arco_falcao": 5, "aureola_sol": 5, "manto_sol": 5, "calca_sol": 5, "botas_sol": 5, "capa_sol": 5, "cajado_sol": 5,
 	# branco (comum) = tudo que não está aqui
 }
 
@@ -652,11 +708,11 @@ func raridade(id: String) -> int:
 # ---------------------------------------------------------------- forja
 ## Todo monstro pode deixar minério de ferro; desmanchar equipamento no ferreiro dá moedas de forja.
 ## Forjar põe uma estrela no item: cada estrela +10% em todos os atributos.
-## Máximo de estrelas pela cor: branco 1, verde 2, azul 3, roxo 4, laranja 5. Nunca falha.
+## Máximo de estrelas pela cor: branco 1, verde 2, azul 3, roxo 4, laranja 5, dourado 6. Nunca falha.
 ## A versão forjada é outro item: "espada_ferro#1", "espada_draconica#3"...
 const BONUS_ESTRELA := 0.10
-const MAX_ESTRELAS := [1, 2, 3, 4, 5]
-const DESMANCHE := [1, 3, 8, 20, 40]      # moedas de forja por cor (x (1 + estrelas))
+const MAX_ESTRELAS := [1, 2, 3, 4, 5, 6]
+const DESMANCHE := [1, 3, 8, 20, 40, 80]      # moedas de forja por cor (x (1 + estrelas))
 const ATRIBUTOS_FORJA := ["dano", "defesa", "vida_max", "regen", "magia", "mana", "regen_mana", "vel"]
 const CHANCE_MINERIO := 0.45
 

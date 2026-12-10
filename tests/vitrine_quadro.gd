@@ -20,6 +20,8 @@ func _draw() -> void:
 			_sets()
 		"monstros":
 			_monstros()
+		"dourados":
+			_dourados()
 
 
 func _itens() -> void:
@@ -92,3 +94,36 @@ func _monstros() -> void:
 		_monstro(lista[i][0], c, lista[i][1], i % 2 == 1)
 		_texto(c + Vector2(0, 68), Data.INIMIGOS[lista[i][0]]["nome"], 13, 183)
 		_texto(c + Vector2(0, 84), "%d XP" % xp, 12, 183, Color(1, 0.85, 0.4) if xp >= 1800 else Color(0.8, 0.8, 0.75))
+
+
+## Sets dourados do Rei Dourado (boss diário), os ícones e o próprio Rei.
+func _dourados() -> void:
+	_texto(Vector2(640, 30), "SETS DOURADOS (boss diário Rei Dourado)", 24, 900, Color(1, 0.86, 0.3))
+	var sets := [
+		["Rei Dourado (guerreiro)", {"arma": "espada_real", "escudo": "escudo_real", "elmo": "coroa_dourada", "armadura": "armadura_real", "calca": "calca_real", "botas": "botas_reais", "capa": "capa_real"}],
+		["Falcão Dourado (arqueiro)", {"arma": "arco_falcao", "elmo": "capuz_falcao", "armadura": "gibao_falcao", "calca": "calca_falcao", "botas": "botas_falcao", "capa": "capa_falcao"}],
+		["Sol Eterno (mago)", {"arma": "cajado_sol", "elmo": "aureola_sol", "armadura": "manto_sol", "calca": "calca_sol", "botas": "botas_sol", "capa": "capa_sol"}],
+	]
+	for i in sets.size():
+		var c := Vector2(130 + i * 250, 200)
+		draw_set_transform(c + Vector2(0, -12), 0.0, Vector2(2.7, 2.7))
+		Visual.aura_dourada(self, tempo, 1.0)
+		draw_set_transform(c, -PI / 2.0, Vector2(2.7, 2.7))
+		Visual.personagem(self, sets[i][1], {"t": tempo, "passo": 0.6, "puxada": 0.8 if i == 1 else 0.0})
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_texto(c + Vector2(0, 112), sets[i][0], 17, 250)
+	# o Rei
+	var cr := Vector2(1060, 210)
+	_monstro("rei_dourado", cr, 1.2, true)
+	_texto(cr + Vector2(0, 118), "Rei Dourado (boss)", 17, 260, Color(1, 0.86, 0.3))
+	# ícones
+	var ids: Array = []
+	for lista in Data.PECAS_OURO.values():
+		ids.append_array(lista)
+	ids.append("fragmento_dourado")
+	for i in ids.size():
+		var c := Vector2(70 + (i % 11) * 114, 410 + (i / 11) * 140)
+		draw_rect(Rect2(c - Vector2(34, 34), Vector2(68, 68)), Color(0.18, 0.17, 0.19))
+		draw_rect(Rect2(c - Vector2(34, 34), Vector2(68, 68)), Color(1, 0.86, 0.2), false, 2.0)
+		Visual.icone(self, ids[i], c, 56.0, tempo)
+		_texto(c + Vector2(0, 50), Data.nome_item(ids[i]), 11, 112)

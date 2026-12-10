@@ -967,11 +967,22 @@ func dados_animacao() -> Dictionary:
 	return {"passo": passo, "t": tempo, "ataque": progresso, "puxada": puxada, "flash": flash > 0.0}
 
 
+## Elmo, armadura, calça, botas e capa dourados (qualquer mistura dos 3 sets dourados).
+func set_dourado_completo() -> bool:
+	for slot in ["elmo", "armadura", "calca", "botas", "capa"]:
+		var id: String = equip.get(slot, "")
+		if id == "" or Data.raridade(id) < 5:
+			return false
+	return true
+
+
 func _draw() -> void:
 	if estado == "morto":
 		draw_circle(Vector2.ZERO, 13, Color(0.3, 0.3, 0.3, 0.6))
 		return
 	draw_colored_polygon(Visual.elipse(Vector2(0, 11), Vector2(15, 0), Vector2(0, 6)), Color(0, 0, 0, 0.3))
+	if set_dourado_completo():
+		Visual.aura_dourada(self, tempo, main.achatamento)
 	if estado == "esquiva":
 		draw_circle(-direcao * 14.0, 11, Color(1, 1, 1, 0.12))
 		draw_circle(-direcao * 26.0, 8, Color(1, 1, 1, 0.06))
