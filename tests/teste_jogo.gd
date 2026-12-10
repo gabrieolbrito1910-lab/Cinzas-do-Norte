@@ -1674,9 +1674,13 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 	for i in 60 * 50:
 		await physics_frame
 		p.vida = p.vida_max()
-		if not main.bot.juntando:
+		if not main.bot.juntando and not lutou:
 			lutou = true
-		elif lutou and main.bot.tamanho_grupo() > 0 and main.bot.ultimo_motivo.begins_with("Sobraram"):
+			# mata o grupo menos 2 (para o teste não depender de quanto tempo a luta leva)
+			var grupo7: Array = main.bot._perseguidores(p, 450.0)
+			for k in range(2, grupo7.size()):
+				grupo7[k].receber_dano(9999999, p.global_position)
+		elif lutou and main.bot.juntando and main.bot.ultimo_motivo.begins_with("Sobraram"):
 			voltou = true
 			break
 	checar(voltou, "guerreiro volta a lurar quando sobram poucos (%s)" % main.bot.ultimo_motivo)
