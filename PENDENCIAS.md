@@ -11,7 +11,8 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Armadura cai na Planície de Neve e mais na ilha 2.
 
 ## A fazer
-- [ ] **Ilha 2 pequena** (nota de 09/12): aumentar a Ilha Esquecida? Perguntar ao dono quanto e onde (mais hordas, mais área de um por um?).
+- [ ] **Próxima rodada: mais monstros na ilha 2** (resposta do dono em 10/12 à nota "achei a ilha 2 pequena").
+  Pôr mais spawns na Ilha Esquecida (andar 0 e de cima) e medir o FPS nas hordas (ponto 12802, 5492) depois.
 - [ ] Testar no celular o bot com círculo de 120 m e "mesmo bioma"; ver se o autoloot ainda deixa item.
 - [ ] Ver no celular se os ícones do alto (SKILLS, BOT, BÊNÇÃO, WIKI) ficaram bons e se o nível embaixo das barras atrapalha.
 - [ ] Testar no celular o bot lurando (6–10 monstros) e ver se o limite de 50% de vida para parar de juntar está bom.
