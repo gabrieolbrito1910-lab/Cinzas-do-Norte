@@ -44,6 +44,11 @@
 - Hordas: `scripts/cache_monstros.gd` desenha cada tipo numa textura (SubViewport) e o inimigo usa no modo econômico; em headless fica desligado.
   Monstros contornam obstáculos (`enemy._escolher_contorno`); jogador escorrega ao bater de frente (`player._destravar`).
   Monstros não colidem entre si (mask 1|2); `enemy._espalhar` afasta os encostados com uma grade estática de 64 px.
+- Bot: círculo `bot.raio_area` (OPCOES_AREA, salvo `bot_area`), `bot.mesmo_bioma` (salvo `bot_bioma`, compara `world.nome_regiao`),
+  `bot.na_area(pos)`; destravar em `bot._andar()` (vezes_preso, contorno, `ignorados`); ronda em `bot._patrulha()`.
+- HUD: ícones do alto habilidades/bot/bencao/wiki → painéis "habilidades" e "bot" (`_painel_habilidades`, `_painel_bot`);
+  a mochila ficou só com equipamento, itens, vender e construir. Nível/XP/moedas ficam embaixo das barras.
+  Loja compra em quantidade (`hud.qtd_compra`, `main.comprar(id, qtd)`, `main.comprados`).
 - Bot lurando: `bot.lurar` (salvo como `bot_lurar`), `bot.juntando`, `bot.tamanho_grupo()`; botão "Lurar" na mochila. Print: `tests/captura_lure.gd`.
 - Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola; arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
 - Botões do HUD têm ícone em `hud._icone_botao()`.

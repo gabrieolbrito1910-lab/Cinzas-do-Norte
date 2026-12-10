@@ -2,11 +2,18 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (09/12, noite 4)
-- [x] Bot lura a quantidade marcada (botão "Lurar" na mochila) antes de matar.
-- [x] Monstros agrupáveis: não se bloqueiam mais entre si, se espalham de leve.
+## Feito (10/12, manhã)
+- [x] Mochila separada: ícones SKILLS, BOT, BÊNÇÃO e WIKI; auto mana dentro do bot; vender tudo na mochila.
+- [x] Bot: tamanho do círculo de caça e ficar no mesmo bioma.
+- [x] Bot não fica preso tentando lurar com monstro na frente.
+- [x] Autoloot do bot pega sacos mais longe.
+- [x] Comprar em quantidade no mercador.
+- [x] Armadura cai na Planície de Neve e mais na ilha 2.
 
 ## A fazer
+- [ ] **Ilha 2 pequena** (nota de 09/12): aumentar a Ilha Esquecida? Perguntar ao dono quanto e onde (mais hordas, mais área de um por um?).
+- [ ] Testar no celular o bot com círculo de 120 m e "mesmo bioma"; ver se o autoloot ainda deixa item.
+- [ ] Ver no celular se os ícones do alto (SKILLS, BOT, BÊNÇÃO, WIKI) ficaram bons e se o nível embaixo das barras atrapalha.
 - [ ] Testar no celular o bot lurando (6–10 monstros) e ver se o limite de 50% de vida para parar de juntar está bom.
 - [ ] Ver no celular se os monstros ainda travam em algum lugar (agora só árvore, pedra e parede seguram).
 - [ ] Ver no celular se o bot com fôlego em ciclo mata mais rápido; ajustar 70%/40% de vida se precisar.

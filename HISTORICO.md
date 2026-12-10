@@ -6,6 +6,35 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 manhã — Mochila separada em ícones, bot com círculo de caça e compra em quantidade
+**Pedido (notas coladas no chat, 09/12 tarde a 10/12 manhã):** autoloot deixando item para trás; ilha 2 pequena;
+comprar muitos itens no mercador; bot andando muito em linha reta (opção de tamanho do círculo de caça e ficar no
+mesmo bioma); bot travado tentando lurar em linha reta com um monstro bloqueando; armadura não cai (set laranja e armadura ainda azul).
+E separar a mochila: ícone para habilidades, outro para mochila + set, outro para o bot, um só para bênção,
+wiki separada; "vender tudo" fica na mochila; auto mana vai para as configurações do bot.
+
+**Feito** (commit 4eb38a7):
+- Ícones novos no alto da tela, ao lado da MOCHILA: SKILLS, BOT, BÊNÇÃO (dourado quando abençoado) e WIKI.
+  Nível, XP e moedas desceram para baixo das barras, à esquerda.
+- Mochila: só equipamento (com vida/ataque/defesa resumidos), itens, "Vender tudo ★", "O que vender" e "Construir".
+- Painel Habilidades: atributos, skills com % para o próximo, Vocação, Tasks, Câmera e Gráficos.
+- Painel Bot: ligar/desligar, tamanho do círculo de caça (50/80/120/160/200/300 m, padrão 120 m; antes era 200 m fixo),
+  ficar no mesmo bioma (padrão SIM: só caça monstros da região onde ligou), Lurar e Auto poção de mana. Salvos (`bot_area`, `bot_bioma`).
+- Bot sem área de monstros: anda em volta do centro (ronda) em vez de ficar indo e voltando em linha reta.
+- Bot destrava: se manda andar e o personagem não sai do lugar (0,4 s), contorna pelo lado e troca de lado se continuar preso.
+  Lurando, depois de 4 tentativas deixa aquele monstro de lado por 20 s; com 6 e já tendo grupo, começa a lutar ("Caminho bloqueado").
+  Caçando, se um monstro na frente bloqueia o caminho até o alvo, bate nele primeiro.
+- Autoloot: o bot busca sacos até 700 px mesmo com alvo (antes 260), desde que nenhum monstro esteja encostado;
+  lurando, pega o loot até 700 px quando o grupo morre. Com o AUTO ligado o saco é pego a 130 px (antes 90).
+- Mercador: "Quantidade por toque" (1, 5, 10, 25, 50, 100); se as moedas não dão, compra o que dá. COMPRAR subiu na loja.
+- Armaduras: lobo glacial e yeti (Planície de Neve) não deixavam nenhuma; agora deixam as roxas (1,5%) e laranjas (0,3%)
+  das 3 vocações. Ilha 2: dracônica 1,2% → 2,5% (brutamontes) e 1% → 2% (dragão jovem, que ganhou manto arcano 1,2%), gibão do vento 2%.
+- Testes: 15 checagens novas (círculo, bioma, contornar, desistir do monstro, loot a 450 px, compra de 10 e de "o que dá",
+  armadura no yeti, ícones e painéis); todas passaram. Prints novos: `4b_habilidades`, `4c_bot`.
+
+**Decisões (minhas):** opções e padrão do círculo (120 m), bioma = nome da região que aparece na tela, 20 s de "deixar de lado",
+quantidades da compra, chances das armaduras. Ilha 2 pequena ficou anotada: é uma mudança grande no mapa (pergunta ao dono).
+
 ## 09/12 noite (4) — Bot lurando e monstros agrupáveis
 **Pedido:** o bot lurar a quantidade de monstros que o dono marcar antes de matar; os monstros seguem travando no mapa,
 ideia de deixar os monstros agrupáveis.
