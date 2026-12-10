@@ -671,6 +671,85 @@ func _rodar() -> void:
 	main.bot.desligar()
 	main.bot.lurar = 1
 
+	# ----- 10/12: círculo de caça, mesmo bioma, destravar, loot e compra em quantidade -----
+	reviver(p)
+	p.vida = p.vida_max()
+	var B = main.bot
+	var area_antes: float = B.raio_area
+	B.raio_area = 500.0
+	p.global_position = main.world.inicio
+	B.ligar()
+	checar(B.regiao == main.world.nome_regiao(main.world.inicio), "bot guarda a região onde foi ligado (%s)" % B.regiao)
+	checar(B.na_area(main.world.inicio + Vector2(200, 0)) and not B.na_area(main.world.inicio + Vector2(700, 0)), "círculo de caça de 50 m")
+	checar(not B.na_area(Vector2(20000, 7500)), "fora do bioma não conta")
+	B.proxima_area()
+	checar(B.raio_area == 800.0, "trocar o círculo vai para a próxima opção")
+	B.desligar()
+	# preso atrás de algo enquanto lura: contorna e depois desiste daquele monstro
+	var quieto: Node2D = null
+	for e in get_nodes_in_group("inimigos"):
+		if e.tipo == "lobo" and e.estado == "parado" and not e.is_queued_for_deletion():
+			quieto = e
+			break
+	B.raio_area = 2000.0
+	B.lurar = 3
+	p.global_position = quieto.global_position + Vector2(0, 520)
+	await esperar(3)
+	B.ligar()
+	var fixo: Vector2 = p.global_position
+	var contornou := false
+	for i in 60 * 4:
+		await physics_frame
+		p.global_position = fixo     # simula um monstro na frente que não deixa passar
+		var direto: Vector2 = (quieto.global_position - fixo).normalized() if is_instance_valid(quieto) else Vector2.ZERO
+		if p.entrada != Vector2.ZERO and direto != Vector2.ZERO and absf(p.entrada.dot(direto)) < 0.6:
+			contornou = true
+	checar(contornou, "bot preso tenta contornar pelo lado")
+	checar(B.ignorados.size() > 0 or not B.juntando, "bot preso deixa o monstro de lado (não fica tentando para sempre)")
+	B.desligar()
+	B.lurar = 1
+	B.raio_area = area_antes
+	# loot a 500 px com monstro por perto: o bot pega antes
+	reviver(p)
+	p.global_position = main.world.inicio + Vector2(0, -200)
+	var saco_t = load("res://scripts/loot_bag.gd").new()
+	saco_t.main = main
+	saco_t.itens = {"pocao_vida": 1}
+	saco_t.position = p.global_position + Vector2(450, 0)
+	main.entidades.add_child(saco_t)
+	B.ligar()
+	for i in 60 * 6:
+		await physics_frame
+		if not is_instance_valid(saco_t):
+			break
+	checar(not is_instance_valid(saco_t), "bot vai buscar o loot a 450 px")
+	B.desligar()
+	# comprar em quantidade
+	p.mochila["moedas"] = 1000
+	var preco_pv: int = D0.preco_compra("pocao_vida")
+	var antes_pv: int = int(p.mochila.get("pocao_vida", 0))
+	main.comprar("pocao_vida", 10)
+	checar(int(p.mochila.get("pocao_vida", 0)) == antes_pv + 10 and p.mochila["moedas"] == 1000 - preco_pv * 10, "compra 10 poções de uma vez")
+	p.mochila["moedas"] = preco_pv * 3
+	main.comprar("pocao_vida", 50)
+	checar(main.comprados == 3, "sem moedas para 50: compra o que dá (3)")
+	# armadura cai na Planície de Neve
+	var tem_arm := false
+	for linha in D0.INIMIGOS["yeti_gelo" if D0.INIMIGOS.has("yeti_gelo") else "yeti"]["loot"]:
+		if D0.ITENS[linha[0]].get("slot", "") == "armadura":
+			tem_arm = true
+	checar(tem_arm, "yeti deixa armadura")
+	# ícones novos e painéis separados
+	var ids_novos: Array = main.hud.botoes.map(func(b): return b["id"])
+	checar(ids_novos.has("habilidades") and ids_novos.has("bot") and ids_novos.has("bencao") and ids_novos.has("wiki"), "ícones de skills, bot, bênção e wiki na tela")
+	main.hud._acionar("habilidades")
+	checar(main.hud.modo_painel == "habilidades" and main.hud.painel_npc.visible, "ícone de skills abre o painel")
+	main.hud.fechar_painel_npc()
+	main.hud._acionar("bot")
+	checar(main.hud.modo_painel == "bot" and main.hud.lista_npc.get_child_count() >= 5, "ícone do bot abre as opções do bot")
+	main.hud.fechar_painel_npc()
+	paused = false
+
 	# monstros agrupáveis: atravessam uns aos outros, mas se espalham de leve
 	var dupla: Array = []
 	for e in get_nodes_in_group("inimigos"):

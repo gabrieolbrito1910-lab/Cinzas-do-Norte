@@ -1059,13 +1059,22 @@ func desmanchar(id: String) -> int:
 	return ganho
 
 
-func comprar(id: String) -> String:
+## Compra `qtd` do item (ou o máximo que as moedas pagam, se forem menos). Retorna o erro ou "".
+## Em `comprados` fica quantos foram comprados de fato.
+var comprados := 0
+
+
+func comprar(id: String, qtd: int = 1) -> String:
+	comprados = 0
 	var preco := Data.preco_compra(id)
-	if int(player.mochila.get("moedas", 0)) < preco:
+	var moedas := int(player.mochila.get("moedas", 0))
+	if moedas < preco:
 		return "Moedas insuficientes."
-	player.remover_item("moedas", preco)
-	player.adicionar_item(id, 1)
+	var n := mini(qtd, moedas / maxi(preco, 1))
+	player.remover_item("moedas", preco * n)
+	player.adicionar_item(id, n)
 	player.checar_melhor_item(id)
+	comprados = n
 	return ""
 
 
@@ -1352,6 +1361,8 @@ func salvar() -> void:
 		"bencao": player.bencao,
 		"auto_mana": player.auto_mana,
 		"bot_lurar": bot.lurar,
+		"bot_area": bot.raio_area,
+		"bot_bioma": bot.mesmo_bioma,
 		"venda_regras": venda_regras,
 		"venda_v2": true,
 		"vocacao": player.vocacao,
@@ -1436,6 +1447,8 @@ func _carregar() -> void:
 	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
 	player.auto_mana = bool(dados.get("auto_mana", true))
 	bot.lurar = int(dados.get("bot_lurar", 1))
+	bot.raio_area = float(dados.get("bot_area", 1200.0))
+	bot.mesmo_bioma = bool(dados.get("bot_bioma", true))
 	venda_regras = Data.VENDA_PADRAO.duplicate()
 	var regras = dados.get("venda_regras", []) if dados.has("venda_v2") else []
 	if regras is Array:

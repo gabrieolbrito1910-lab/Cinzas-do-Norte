@@ -108,6 +108,12 @@ func _rodar() -> void:
 	main.hud.alternar_mochila()
 	await _foto("4_mochila")
 	main.hud.alternar_mochila()
+	main.hud._acionar("habilidades")
+	await _foto("4b_habilidades")
+	main.hud.fechar_painel_npc()
+	main.hud._acionar("bot")
+	await _foto("4c_bot")
+	main.hud.fechar_painel_npc()
 	p.receber_dano(99999, p.global_position)
 	for i in 120:
 		await process_frame
@@ -127,6 +133,8 @@ func _rodar() -> void:
 		if n.tipo == "mercador":
 			main.hud.abrir_npc(n)
 			break
+	main.hud.qtd_compra = 10
+	main.hud._atualizar_painel_npc()
 	await _foto("9_loja")
 	main.hud.fechar_painel_npc()
 	main.tasks = {"lobo": {"etapa": 1, "feitos": 31}, "esqueleto": {"etapa": 0, "feitos": 12}, "troll": {"etapa": 3, "feitos": 140}}

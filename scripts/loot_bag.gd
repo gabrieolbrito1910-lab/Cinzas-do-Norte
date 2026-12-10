@@ -16,7 +16,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var jogador: Node2D = main.player
 	# com a caça automática ligada o saco é puxado de mais longe (o bot não precisa pisar em cima)
-	var raio_pegar := 90.0 if main.bot != null and main.bot.ativo else 28.0
+	var raio_pegar := 130.0 if main.bot != null and main.bot.ativo else 28.0
 	if jogador.estado != "morto" and global_position.distance_to(jogador.global_position) < raio_pegar:
 		var partes: Array = []
 		for id in itens.keys():

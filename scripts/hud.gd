@@ -40,7 +40,6 @@ var modo_painel := ""   # loja, barco, construir, vocacao, tasks, wiki, premium
 var voc_escolhendo := ""  # vocação tocada no painel (mostra os 2 modos)
 var wiki_pagina := ""     # página aberta da wiki ("" = índice)
 var wiki_detalhe := ""    # monstro ou item aberto na wiki
-var rotulo_skills: Label
 var arrastando_lista := false
 var arrastou := false       # true = o dedo rolou a lista, então o toque não usa item
 var arrasto_total := 0.0
@@ -58,11 +57,6 @@ var rect_mapa := Rect2()
 # faixa com o nome da região ao entrar nela
 var regiao_banner := ""
 var t_banner := 0.0
-var botao_camera: Button
-var botao_graficos: Button
-var botao_bencao: Button
-var botao_auto_mana: Button
-var botao_lurar: Button
 const RAIO_MINIMAPA := 1400.0
 
 
@@ -99,6 +93,11 @@ func _layout() -> void:
 		{"id": "auto", "texto": "AUTO", "centro": Vector2(t.x - 108, 340), "raio": 30.0, "cor": Color(0.35, 0.85, 0.45) if (main and main.bot and main.bot.ativo) else Color(0.45, 0.45, 0.5)},
 		{"id": "mic", "texto": " ", "centro": Vector2(386, 46), "raio": 24.0, "cor": Color(0.35, 0.7, 0.95)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
+		# ícones do alto: cada informação no seu lugar (a mochila ficou só com itens e equipamento)
+		{"id": "habilidades", "texto": "SKILLS", "centro": Vector2(t.x - 158, 62), "raio": 31.0, "cor": Color(0.35, 0.65, 0.9)},
+		{"id": "bot", "texto": "BOT", "centro": Vector2(t.x - 234, 62), "raio": 31.0, "cor": Color(0.35, 0.8, 0.5)},
+		{"id": "bencao", "texto": "BÊNÇÃO", "centro": Vector2(t.x - 310, 62), "raio": 31.0, "cor": Color(0.95, 0.8, 0.35) if (main and main.player and main.player.bencao) else Color(0.55, 0.5, 0.4)},
+		{"id": "wiki", "texto": "WIKI", "centro": Vector2(t.x - 386, 62), "raio": 31.0, "cor": Color(0.7, 0.55, 0.9)},
 		# teleporte rápido (só premium): no continente leva para a ilha; na ilha volta ao Porto
 		{"id": "teleporte", "texto": _texto_teleporte(), "centro": Vector2(t.x - 250, 165), "raio": 32.0, "cor": Color(0.65, 0.45, 0.95)},
 	]
@@ -398,6 +397,14 @@ func _acionar(id: String) -> void:
 			p.usar_pocao()
 		"mochila":
 			alternar_mochila()
+		"habilidades":
+			abrir_habilidades()
+		"bot":
+			abrir_bot()
+		"bencao":
+			abrir_bencao()
+		"wiki":
+			abrir_wiki()
 		"teleporte":
 			var erro: String = main.teleporte_premium()
 			if erro != "":
@@ -507,6 +514,14 @@ func _icone_botao(b: Dictionary) -> bool:
 			_ic_auto(c, tam * 0.42)
 		"mochila":
 			_ic_mochila(c, tam * 0.42)
+		"habilidades":
+			_ic_habilidades(c, tam * 0.42)
+		"bot":
+			_ic_bot(c, tam * 0.42)
+		"bencao":
+			_ic_bencao(c, tam * 0.42)
+		"wiki":
+			_ic_wiki(c, tam * 0.42)
 		"teleporte":
 			if String(b["texto"]) == "":
 				return false
@@ -644,6 +659,47 @@ func _ic_auto(c: Vector2, r: float) -> void:
 		var o := c + Vector2((k - 0.5) * r * 0.75 - r * 0.15, 0)
 		var pts := PackedVector2Array([o + Vector2(-r * 0.35, -r * 0.6), o + Vector2(r * 0.45, 0), o + Vector2(-r * 0.35, r * 0.6)])
 		draw_colored_polygon(pts, BRANCO_ICONE)
+
+
+## Habilidades: três barras subindo.
+func _ic_habilidades(c: Vector2, r: float) -> void:
+	for k in 3:
+		var h := r * (0.6 + k * 0.45)
+		var ret := Rect2(c + Vector2(-r * 0.85 + k * r * 0.62, r * 0.75 - h), Vector2(r * 0.44, h))
+		draw_rect(ret.grow(1.5), SOMBRA_ICONE)
+		draw_rect(ret, BRANCO_ICONE)
+
+
+## Bot: cabeça de robô com antena.
+func _ic_bot(c: Vector2, r: float) -> void:
+	var cabeca := Rect2(c + Vector2(-r * 0.8, -r * 0.45), Vector2(r * 1.6, r * 1.2))
+	draw_rect(cabeca.grow(2.0), SOMBRA_ICONE)
+	draw_rect(cabeca, BRANCO_ICONE)
+	_linha_icone(c + Vector2(0, -r * 0.45), c + Vector2(0, -r * 0.85), 2.5)
+	draw_circle(c + Vector2(0, -r * 0.92), r * 0.14, BRANCO_ICONE)
+	for k in [-1, 1]:
+		draw_circle(c + Vector2(k * r * 0.38, r * 0.05), r * 0.17, Color(0.15, 0.4, 0.25))
+	draw_rect(Rect2(c + Vector2(-r * 0.35, r * 0.4), Vector2(r * 0.7, r * 0.12)), Color(0.15, 0.4, 0.25))
+
+
+## Bênção: auréola dourada sobre uma cruz.
+func _ic_bencao(c: Vector2, r: float) -> void:
+	var ouro := Color(1, 0.9, 0.5)
+	draw_arc(c + Vector2(0, -r * 0.75), r * 0.55, 0, TAU, 20, SOMBRA_ICONE, 4.5, true)
+	draw_arc(c + Vector2(0, -r * 0.75), r * 0.55, 0, TAU, 20, ouro, 2.5, true)
+	_linha_icone(c + Vector2(0, -r * 0.25), c + Vector2(0, r * 0.95), 4.0)
+	_linha_icone(c + Vector2(-r * 0.5, r * 0.15), c + Vector2(r * 0.5, r * 0.15), 4.0)
+
+
+## Wiki: livro aberto.
+func _ic_wiki(c: Vector2, r: float) -> void:
+	for k in [-1, 1]:
+		var pts := PackedVector2Array([c + Vector2(0, -r * 0.5), c + Vector2(k * r * 0.95, -r * 0.7), c + Vector2(k * r * 0.95, r * 0.6), c + Vector2(0, r * 0.8)])
+		draw_colored_polygon(pts, BRANCO_ICONE)
+		draw_polyline(pts, SOMBRA_ICONE, 1.5, true)
+		for j in 3:
+			var y := -r * 0.3 + j * r * 0.3
+			draw_line(c + Vector2(k * r * 0.2, y), c + Vector2(k * r * 0.75, y - r * 0.08), Color(0.45, 0.35, 0.6), 1.5)
 
 
 func _ic_mochila(c: Vector2, r: float) -> void:
@@ -1000,6 +1056,10 @@ func abrir_construir() -> void:
 	_abrir_painel("construir")
 
 
+const OPCOES_QTD := [1, 5, 10, 25, 50, 100]
+var qtd_compra := 1
+
+
 func _moedas() -> int:
 	return int(main.player.mochila.get("moedas", 0))
 
@@ -1074,6 +1134,73 @@ func abrir_venda() -> void:
 	_abrir_painel("venda")
 
 
+func abrir_habilidades() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("habilidades")
+
+
+func abrir_bot() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("bot")
+
+
+## Texto simples dentro do painel (sem botão).
+func _texto_painel(texto: String, tamanho: int = 17, cor: Color = Color(0.9, 0.9, 0.9)) -> void:
+	var rotulo := Label.new()
+	rotulo.text = texto
+	rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo.add_theme_font_size_override("font_size", tamanho)
+	rotulo.add_theme_color_override("font_color", cor)
+	lista_npc.add_child(rotulo)
+
+
+func _painel_habilidades() -> void:
+	var p: Node = main.player
+	titulo_npc.text = "Habilidades  ·  nível %d" % p.nivel
+	info_npc.text = "%s. As skills sobem com o uso da arma; a vocação muda as magias." % p.nome_vocacao()
+	_secao("ATRIBUTOS")
+	_texto_painel("Vida %d    Mana %d\nAtaque %d    Defesa %d    Redução %d%%\nMagia %d    Velocidade +%d%%\nRegeneração %.1f/s    Mana %.1f/s" % [
+		p.vida_max(), p.mana_max(), p.rolar_dano_medio(), p.defesa(), int(round(p.reducao_nivel() * 100)), p.poder_magico(),
+		int(round(p.bonus_velocidade() * 100)), p._soma("regen") + float(p.voc()["regen_nivel"]) * p.nivel, p._soma("regen_mana")], 19)
+	_secao("SKILLS")
+	var linhas: Array = []
+	for sk in Data.SKILLS:
+		var nivel_sk: int = p.skills[sk]
+		var pct := int(100.0 * float(p.tentativas[sk]) / Data.tentativas_skill(sk, nivel_sk))
+		linhas.append("%s  %d   (%d%% para o próximo)" % [Data.NOME_SKILL[sk], nivel_sk, pct])
+	_texto_painel("\n".join(linhas), 19, Color(0.65, 0.88, 1.0))
+	_secao("VOCAÇÃO, TASKS E AJUSTES")
+	_linha("", "Vocação: %s" % p.nome_vocacao(), "Trocar  ›", abrir_vocacao)
+	_linha("", "Tasks de caça", "Ver  ›", abrir_tasks)
+	_linha("", "Câmera: %s" % ("inclinada" if main.camera_inclinada else "de cima"), "Trocar  ›", main.alternar_camera)
+	_linha("", "Gráficos: %s" % ("rápido" if main.graficos_rapidos else "nítido"), "Trocar  ›", main.alternar_graficos)
+
+
+func _painel_bot() -> void:
+	var b: Node = main.bot
+	var p: Node = main.player
+	titulo_npc.text = "Bot (caça automática)"
+	info_npc.text = "O botão AUTO da tela liga e desliga. O bot caça dentro do círculo em volta de onde foi ligado."
+	_linha("", "Caça automática: %s" % ("LIGADA" if b.ativo else "desligada"), "Desligar" if b.ativo else "Ligar aqui", b.alternar)
+	_secao("ONDE CAÇA")
+	_linha("", "Tamanho do círculo de caça: %d m\n(menor = fica mais parado no lugar)" % int(b.raio_area / 10.0), "Trocar  ›", func():
+		b.proxima_area()
+		main.salvar())
+	var reg: String = b.regiao if b.ativo and b.regiao != "" else main.world.nome_regiao(p.global_position)
+	_linha("", "Ficar no mesmo bioma: %s\n(só caça em %s)" % ["SIM" if b.mesmo_bioma else "não", reg], "Trocar  ›", func():
+		b.mesmo_bioma = not b.mesmo_bioma
+		main.salvar())
+	_secao("COMO CAÇA")
+	_linha("", "Lurar: %s" % ("não (mata um por um)" if b.lurar <= 1 else "junta %d monstros antes de matar" % b.lurar), "Trocar  ›", func():
+		b.proximo_lurar()
+		main.salvar())
+	_linha("pocao_mana", "Auto poção de mana: %s\n(bebe sozinho abaixo de 50%% de mana)" % ("SIM" if p.auto_mana else "não"), "Trocar  ›", _alternar_auto_mana)
+
+
 func abrir_bencao() -> void:
 	npc_aberto = null
 	if painel_mochila.visible:
@@ -1104,14 +1231,21 @@ func _atualizar_painel_npc() -> void:
 			_linha("moedas", "Vender tudo", "+%d" % previa, func():
 				var ganho: int = main.vender_loot()
 				mensagem("Você vendeu o loot por %d moedas." % ganho, Color(1, 0.85, 0.4)), previa > 0)
-			_linhas_regras_venda()
 			_secao("COMPRAR")
+			_linha("", "Quantidade por toque: %d" % qtd_compra, "Trocar  ›", func():
+				var i_q := OPCOES_QTD.find(qtd_compra)
+				qtd_compra = OPCOES_QTD[(i_q + 1) % OPCOES_QTD.size()])
 			for id in Data.LOJA.get(tipo, []):
 				var preco := Data.preco_compra(id)
 				var item_id: String = id
-				_linha(id, Data.nome_item(id) + ("\n" + Data.resumo_item(id) if Data.resumo_item(id) != "" else ""), "%d moedas" % preco, func():
-					var erro: String = main.comprar(item_id)
-					mensagem(erro if erro != "" else "Comprou: %s." % Data.nome_item(item_id)), _moedas() >= preco)
+				var acao_c := "%d moedas" % preco if qtd_compra == 1 else "%dx · %d moedas" % [qtd_compra, preco * qtd_compra]
+				_linha(id, Data.nome_item(id) + ("\n" + Data.resumo_item(id) if Data.resumo_item(id) != "" else ""), acao_c, func():
+					var erro: String = main.comprar(item_id, qtd_compra)
+					if erro == "" and main.comprados < qtd_compra:
+						mensagem("Comprou %dx %s (as moedas só deram para isso)." % [main.comprados, Data.nome_item(item_id)], Color(1, 0.8, 0.4))
+					else:
+						mensagem(erro if erro != "" else "Comprou %dx %s." % [main.comprados, Data.nome_item(item_id)]), _moedas() >= preco)
+			_linhas_regras_venda()
 			_secao("VENDER")
 			var ids: Array = p.mochila.keys()
 			ids.sort()
@@ -1141,6 +1275,10 @@ func _atualizar_painel_npc() -> void:
 					mensagem(erro if erro != "" else "Você foi abençoado. Sua mochila e seu equipamento estão protegidos.", Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.95, 0.6)), _moedas() >= preco_b)
 		"forja":
 			_painel_forja()
+		"habilidades":
+			_painel_habilidades()
+		"bot":
+			_painel_bot()
 		"tasks":
 			_painel_tasks()
 		"vocacao":
@@ -1585,46 +1723,18 @@ func _criar_mochila() -> void:
 	rotulo_equip = Label.new()
 	rotulo_equip.add_theme_font_size_override("font_size", 15)
 	esquerda.add_child(rotulo_equip)
-	rotulo_skills = Label.new()
-	rotulo_skills.add_theme_font_size_override("font_size", 14)
-	rotulo_skills.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
-	esquerda.add_child(rotulo_skills)
-	var linha_botoes := HBoxContainer.new()
-	esquerda.add_child(linha_botoes)
-	var botao_construir := Button.new()
-	botao_construir.text = "Construir"
-	botao_construir.custom_minimum_size = Vector2(0, 46)
-	botao_construir.add_theme_font_size_override("font_size", 14)
-	botao_construir.pressed.connect(func():
-		alternar_mochila()
-		abrir_construir())
-	linha_botoes.add_child(botao_construir)
-	botao_camera = Button.new()
-	botao_camera.custom_minimum_size = Vector2(0, 46)
-	botao_camera.add_theme_font_size_override("font_size", 14)
-	botao_camera.pressed.connect(func():
-		main.alternar_camera()
-		_texto_botao_camera())
-	linha_botoes.add_child(botao_camera)
-	botao_graficos = Button.new()
-	botao_graficos.custom_minimum_size = Vector2(0, 46)
-	botao_graficos.add_theme_font_size_override("font_size", 14)
-	botao_graficos.pressed.connect(func():
-		main.alternar_graficos()
-		_texto_botao_camera())
-	linha_botoes.add_child(botao_graficos)
-	var linha_botoes2 := HBoxContainer.new()
-	esquerda.add_child(linha_botoes2)
-	for par in [["Vocação", abrir_vocacao], ["Tasks", abrir_tasks], ["Wiki", abrir_wiki], ["Vender tudo ★", _vender_tudo_mochila]]:
+	for par in [["Vender tudo ★", _vender_tudo_mochila], ["O que vender", abrir_venda], ["Construir", func():
+			alternar_mochila()
+			abrir_construir()]]:
 		var b := Button.new()
 		b.text = par[0]
-		b.custom_minimum_size = Vector2(0, 46)
-		b.add_theme_font_size_override("font_size", 14)
+		b.custom_minimum_size = Vector2(0, 50)
+		b.add_theme_font_size_override("font_size", 16)
 		b.pressed.connect(par[1])
-		linha_botoes2.add_child(b)
+		esquerda.add_child(b)
 	var dica := Label.new()
-	dica.text = "Toque num slot para guardar."
-	dica.add_theme_font_size_override("font_size", 14)
+	dica.text = "Toque num slot para guardar.\nSkills, bot, bênção e wiki ficam\nnos ícones do alto da tela."
+	dica.add_theme_font_size_override("font_size", 13)
 	dica.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
 	esquerda.add_child(dica)
 
@@ -1642,18 +1752,6 @@ func _criar_mochila() -> void:
 	titulo2.add_theme_font_size_override("font_size", 22)
 	titulo2.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
 	topo_mochila.add_child(titulo2)
-	botao_bencao = Button.new()
-	botao_auto_mana = Button.new()
-	botao_lurar = Button.new()
-	for par in [[botao_bencao, abrir_bencao], ["O que vender", abrir_venda], [botao_auto_mana, _alternar_auto_mana], [botao_lurar, _trocar_lurar]]:
-		var b: Button = par[0] if par[0] is Button else Button.new()
-		if not (par[0] is Button):
-			b.text = par[0]
-		b.custom_minimum_size = Vector2(0, 40)
-		b.add_theme_font_size_override("font_size", 14)
-		b.pressed.connect(par[1])
-		topo_mochila.add_child(b)
-	_texto_botoes_extras()
 
 	var rolagem := ScrollContainer.new()
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1683,7 +1781,6 @@ func alternar_mochila() -> void:
 		var altura := size.y - 40.0
 		painel_mochila.size = Vector2(largura, altura)
 		painel_mochila.position = (size - painel_mochila.size) / 2.0
-		_texto_botoes_extras()
 		_atualizar_mochila()
 
 
@@ -1703,54 +1800,12 @@ func _vender_tudo_mochila() -> void:
 func _alternar_auto_mana() -> void:
 	main.player.auto_mana = not main.player.auto_mana
 	main.salvar()
-	_texto_botoes_extras()
 	mensagem("Auto poção de mana %s." % ("ligada (bebe abaixo de 50%)" if main.player.auto_mana else "desligada"), Color(0.55, 0.7, 1.0))
 
 
-## AUTO: quantos monstros juntar antes de matar (1 = um por um).
-func _trocar_lurar() -> void:
-	main.bot.proximo_lurar()
-	main.salvar()
-	_texto_botoes_extras()
-	var n: int = main.bot.lurar
-	mensagem("Caça automática: %s." % ("mata um por um" if n <= 1 else "junta %d monstros antes de matar" % n), Color(0.6, 1, 0.6))
-
-
-func _texto_botoes_extras() -> void:
-	if botao_lurar:
-		botao_lurar.text = "Lurar: %s" % ("não" if main.bot.lurar <= 1 else str(main.bot.lurar))
-	if botao_bencao:
-		botao_bencao.text = "Bênção ✓" if main.player.bencao else "Bênção"
-	if botao_auto_mana:
-		botao_auto_mana.text = "Auto mana: %s" % ("SIM" if main.player.auto_mana else "não")
-
-
-func _texto_botao_camera() -> void:
-	botao_camera.text = "Câmera: %s" % ("inclinada" if main.camera_inclinada else "de cima")
-	botao_graficos.text = "Gráficos: %s" % ("rápido" if main.graficos_rapidos else "nítido")
-
-
 func _atualizar_mochila() -> void:
-	_texto_botao_camera()
 	var p: Node = main.player
-	rotulo_equip.text = "%s\nVida %d   Mana %d\nAtaque %d   Defesa %d   Redução %d%%\nMagia %d   Veloc. +%d%%\nRegen %.1f/s   Mana %.1f/s" % [
-		p.nome_vocacao(), p.vida_max(), p.mana_max(), p.rolar_dano_medio(), p.defesa(), int(round(p.reducao_nivel() * 100)), p.poder_magico(),
-		int(round(p.bonus_velocidade() * 100)), p._soma("regen") + float(p.voc()["regen_nivel"]) * p.nivel, p._soma("regen_mana")]
-	var linhas_skill: Array = ["SKILLS"]
-	var linha := ""
-	for i in Data.SKILLS.size():
-		var sk: String = Data.SKILLS[i]
-		var nivel_sk: int = p.skills[sk]
-		var pct := int(100.0 * float(p.tentativas[sk]) / Data.tentativas_skill(sk, nivel_sk))
-		var texto := "%s %d (%d%%)" % [Data.NOME_SKILL[sk], nivel_sk, pct]
-		if i % 2 == 0:
-			linha = texto
-		else:
-			linhas_skill.append(linha.rpad(22) + texto)
-			linha = ""
-	if linha != "":
-		linhas_skill.append(linha)
-	rotulo_skills.text = "\n".join(linhas_skill)
+	rotulo_equip.text = "%s\nVida %d   Ataque %d   Defesa %d" % [p.nome_vocacao(), p.vida_max(), p.rolar_dano_medio(), p.defesa()]
 	# slots como no Tibia: elmo, armadura, calça e botas na coluna do meio;
 	# arma à esquerda e escudo à direita da armadura; capa no canto de cima
 	for filho in grade_slots.get_children():
@@ -1869,16 +1924,16 @@ func _draw() -> void:
 	# nível e XP
 	var xp_atual: int = p.xp - Data.xp_para_nivel(p.nivel)
 	var xp_prox: int = Data.xp_para_nivel(p.nivel + 1) - Data.xp_para_nivel(p.nivel)
-	var px := size.x - 400
-	draw_string_outline(fonte, Vector2(px, 52), "Nível %d" % p.nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.8))
-	draw_string(fonte, Vector2(px, 52), "Nível %d" % p.nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.85, 0.4))
-	draw_rect(Rect2(px, 64, 250, 8), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(px, 64, 250 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 8), Color(1, 0.8, 0.3))
-	draw_string(fonte, Vector2(px, 92), "XP %d / %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.85, 0.85, 0.8))
-	# moedas e tarefas ativas
-	draw_string_outline(fonte, Vector2(px, 116), "Moedas: %d" % _moedas(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.8))
-	draw_string(fonte, Vector2(px, 116), "Moedas: %d" % _moedas(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.9, 0.95))
-	var y_tarefa := 176.0
+	var px := 22.0
+	draw_string_outline(fonte, Vector2(px, 180), "Nível %d" % p.nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8))
+	draw_string(fonte, Vector2(px, 180), "Nível %d" % p.nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.85, 0.4))
+	draw_rect(Rect2(px, 188, 318, 7), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(px, 188, 318 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 7), Color(1, 0.8, 0.3))
+	var linha_xp := "XP %d / %d    Moedas: %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1), _moedas()]
+	draw_string_outline(fonte, Vector2(px, 214), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+	draw_string(fonte, Vector2(px, 214), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.9, 0.9))
+	# tarefas ativas
+	var y_tarefa := 240.0
 	for tipo_t in main.tasks_recentes:
 		var t: Dictionary = main.task_de(tipo_t)
 		var texto_t := "Task %s %d/%d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], Data.etapa_task(int(t["etapa"]))]

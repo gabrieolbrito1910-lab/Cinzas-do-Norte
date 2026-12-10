@@ -15,8 +15,21 @@ extends Node
 ## abaixo de 50%, se não houver mais monstros para puxar ou se passar 45 s juntando.
 ## Se o jogador mexer no joystick, o bot devolve o controle enquanto o dedo estiver lá.
 
-const RAIO_AREA := 2000.0      # não se afasta mais que isso de onde foi ligado
+const OPCOES_AREA := [500, 800, 1200, 1600, 2000, 3000]
+var raio_area := 1200.0        # círculo de caça: não se afasta mais que isso de onde foi ligado
+var mesmo_bioma := true        # só caça monstros da região (bioma) onde foi ligado
+var regiao := ""               # nome da região onde foi ligado
 const RAIO_BUSCA := 800.0      # ataca monstros até essa distância do jogador
+
+# destravar: se o bot manda andar e o personagem não sai do lugar (monstro ou árvore na frente)
+var t_checar_preso := 0.0
+var pos_checada := Vector2.ZERO
+var t_contorno := 0.0
+var dir_contorno := Vector2.ZERO
+var lado_contorno := 1.0
+var vezes_preso := 0           # checagens seguidas sem sair do lugar
+var ignorados := {}            # id do monstro -> segundos que o bot deixa de tentar puxá-lo
+var puxando: Node2D = null
 
 var main: Node
 var ativo := false
@@ -42,13 +55,32 @@ const VIDA_POCAO := 0.4        # poção abaixo disso
 func ligar() -> void:
 	ativo = true
 	centro = main.player.global_position
+	regiao = main.world.nome_regiao(centro) if main.world else ""
 	alvo = null
+	ignorados.clear()
+	vezes_preso = 0
 	recarregando = false
 	juntando = lurar > 1
 	t_juntando = 0.0
 	main.player.usar_arma_da_melhor_skill()
 	var extra := "" if lurar <= 1 else " Junta %d monstros antes de matar." % lurar
-	main.hud.mensagem("Caça automática ligada. A área de caça é aqui.%s" % extra, Color(0.6, 1, 0.6))
+	var onde := " (só em %s)" % regiao if mesmo_bioma and regiao != "" else ""
+	main.hud.mensagem("Caça automática ligada: círculo de %d m aqui%s.%s" % [int(raio_area / 10.0), onde, extra], Color(0.6, 1, 0.6))
+
+
+## Troca o tamanho do círculo de caça (próxima opção, em ciclo).
+func proxima_area() -> void:
+	var i := OPCOES_AREA.find(int(raio_area))
+	raio_area = float(OPCOES_AREA[(i + 1) % OPCOES_AREA.size()])
+
+
+## O monstro (ou o ponto) está dentro do círculo e, se ligado, na mesma região de onde o bot começou.
+func na_area(pos: Vector2) -> bool:
+	if pos.distance_to(centro) > raio_area:
+		return false
+	if mesmo_bioma and regiao != "" and main.world and main.world.nome_regiao(pos) != regiao:
+		return false
+	return true
 
 
 ## Troca a quantidade de monstros para lurar (próxima opção da lista, em ciclo).
@@ -163,19 +195,22 @@ func _physics_process(delta: float) -> void:
 			else:
 				p.alvo_preferido = null
 				var ir := Vector2.ZERO
-				var saco_j := _loot_proximo(260.0)
-				if saco_j and grupo == 0:
+				var saco_j := _loot_proximo(700.0 if grupo == 0 else 200.0)
+				puxando = null
+				if saco_j:
 					ir = (saco_j.global_position - p.global_position).normalized()
 				elif puxar:
+					puxando = puxar
 					ir = (puxar.global_position - p.global_position).normalized()
 				else:
-					var destino_j := _proximo_da_area()
-					if destino_j != Vector2.INF:
-						ir = (destino_j - p.global_position).normalized()
-					elif p.global_position.distance_to(centro) > 120.0:
-						ir = (centro - p.global_position).normalized()
-				if not dedo_no_joystick:
-					p.entrada = ir
+					ir = _patrulha(p)
+				_andar(p, ir, dedo_no_joystick, delta)
+				# caminho bloqueado (monstro do grupo ou árvore na frente) e não sai do lugar: luta com o que juntou
+				if vezes_preso >= 6 and grupo > 0:
+					juntando = false
+					ultimo_motivo = "Caminho bloqueado: atacando os %d." % grupo
+					main.hud.mensagem(ultimo_motivo, Color(1, 0.75, 0.4))
+					vezes_preso = 0
 				return
 		elif grupo == 0 and not _monstro_encostado(p, 300.0):
 			# grupo morto: pega o loot e volta a juntar
@@ -183,16 +218,18 @@ func _physics_process(delta: float) -> void:
 				juntando = true
 				t_juntando = 0.0
 
+	puxando = null
 	# 5. escolher alvo
-	if alvo == null or not is_instance_valid(alvo) or alvo.is_queued_for_deletion() or alvo.global_position.distance_to(centro) > RAIO_AREA + 200.0:
+	if alvo == null or not is_instance_valid(alvo) or alvo.is_queued_for_deletion() or alvo.global_position.distance_to(centro) > raio_area + 200.0:
 		alvo = _escolher_alvo()
 	var classe: String = p.classe_ataque()
 	var mover := Vector2.ZERO
 	p.alvo_preferido = alvo
 	# loot perto e nenhum monstro encostado: pega antes de seguir (não deixa item para trás)
-	var saco := _loot_proximo(260.0 if alvo else 700.0)
+	# (vai até 700 px mesmo com alvo, desde que nenhum monstro esteja atrás dele)
+	var saco := _loot_proximo(700.0)
 	if saco and alvo and _monstro_encostado(p, 150.0):
-		saco = null
+		saco = _loot_proximo(120.0)
 	if saco:
 		mover = (saco.global_position - p.global_position).normalized()
 	elif alvo:
@@ -217,13 +254,64 @@ func _physics_process(delta: float) -> void:
 	else:
 		# 6. voltar ao centro
 		# patrulha: vai até o monstro mais perto que mora dentro da área
-		var destino := _proximo_da_area()
-		if destino != Vector2.INF:
-			mover = (destino - p.global_position).normalized()
-		elif p.global_position.distance_to(centro) > 120.0:
-			mover = (centro - p.global_position).normalized()
-	if not dedo_no_joystick:
-		p.entrada = mover
+		mover = _patrulha(p)
+	# preso atrás de um monstro que bloqueia o caminho até o alvo: bate nele primeiro
+	if vezes_preso >= 3 and alvo:
+		var bloqueio: Node2D = main.inimigo_mais_proximo(p.global_position, 70.0)
+		if bloqueio and bloqueio != alvo and not bloqueio.eh_chefe:
+			alvo = bloqueio
+			vezes_preso = 0
+	_andar(p, mover, dedo_no_joystick, delta)
+
+
+## Sem monstro à vista: vai até o monstro vivo mais perto da área; se não houver, anda em volta do círculo.
+func _patrulha(p: Node) -> Vector2:
+	var destino := _proximo_da_area()
+	if destino != Vector2.INF:
+		return (destino - p.global_position).normalized()
+	var rel: Vector2 = p.global_position - centro
+	var r_ronda := minf(raio_area * 0.5, 600.0)
+	if rel.length() > r_ronda + 150.0:
+		return -rel.normalized()
+	if rel.length() < 1.0:
+		rel = Vector2.RIGHT
+	# gira em volta do centro, puxando de leve para o raio da ronda
+	return (rel.normalized().orthogonal() + rel.normalized() * (r_ronda - rel.length()) / 300.0).normalized()
+
+
+## Põe a direção no personagem, mas se ele não sair do lugar (monstro ou obstáculo na frente)
+## contorna pelo lado por um tempo; preso de novo, troca de lado. Quem não sai do lugar
+## tentando puxar um monstro deixa esse monstro de lado por 20 s.
+func _andar(p: Node, dir: Vector2, dedo: bool, delta: float) -> void:
+	for id in ignorados.keys():
+		ignorados[id] -= delta
+		if ignorados[id] <= 0.0:
+			ignorados.erase(id)
+	if dedo:
+		vezes_preso = 0
+		return
+	t_checar_preso -= delta
+	t_contorno -= delta
+	if dir == Vector2.ZERO:
+		vezes_preso = 0
+		t_checar_preso = 0.4
+		pos_checada = p.global_position
+		p.entrada = Vector2.ZERO
+		return
+	if t_checar_preso <= 0.0:
+		var andou: float = p.global_position.distance_to(pos_checada)
+		if andou < 14.0 and p.estado == "normal":
+			vezes_preso += 1
+			lado_contorno = -lado_contorno if vezes_preso % 2 == 0 else lado_contorno
+			dir_contorno = (dir.orthogonal() * lado_contorno + dir * 0.25).normalized()
+			t_contorno = 0.55
+			if vezes_preso >= 4 and puxando and is_instance_valid(puxando):
+				ignorados[puxando.get_instance_id()] = 20.0
+		elif andou > 40.0:
+			vezes_preso = 0
+		pos_checada = p.global_position
+		t_checar_preso = 0.4
+	p.entrada = dir_contorno if t_contorno > 0.0 else dir
 
 
 ## Magia de ataque primeiro; o ataque comum só se a magia não saiu e o fôlego não está carregando.
@@ -265,9 +353,12 @@ func _escolher_alvo() -> Node2D:
 	var melhor: Node2D = null
 	var melhor_d := RAIO_BUSCA
 	for e in get_tree().get_nodes_in_group("inimigos"):
-		if e.eh_chefe:
+		if e.eh_chefe or e.is_queued_for_deletion():
 			continue
-		if e.global_position.distance_to(centro) > RAIO_AREA:
+		# monstro já atrás do jogador sempre conta (defende-se); os outros só dentro da área
+		if e.estado == "parado" and not na_area(e.global_position):
+			continue
+		if e.estado != "parado" and e.global_position.distance_to(centro) > raio_area + 200.0:
 			continue
 		var d: float = e.global_position.distance_to(p.global_position)
 		if d < melhor_d:
@@ -286,7 +377,7 @@ func _proximo_da_area() -> Vector2:
 		if no == null or not is_instance_valid(no) or no.eh_chefe:
 			continue
 		var casa: Vector2 = no.casa
-		if casa.distance_to(centro) > RAIO_AREA:
+		if not na_area(casa) or ignorados.has(no.get_instance_id()):
 			continue
 		var d: float = casa.distance_to(p.global_position)
 		if d < melhor_d:
@@ -303,7 +394,7 @@ func _proximo_quieto() -> Node2D:
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		if e.eh_chefe or e.is_queued_for_deletion() or e.estado != "parado":
 			continue
-		if e.global_position.distance_to(centro) > RAIO_AREA:
+		if not na_area(e.global_position) or ignorados.has(e.get_instance_id()):
 			continue
 		var d: float = e.global_position.distance_to(p.global_position)
 		if d < melhor_d:
@@ -321,7 +412,7 @@ func _loot_proximo(raio: float) -> Node2D:
 		if not "itens" in filho or filho.is_queued_for_deletion():
 			continue
 		var d: float = filho.global_position.distance_to(p.global_position)
-		if d < melhor_d and filho.global_position.distance_to(centro) < RAIO_AREA + 300.0:
+		if d < melhor_d and filho.global_position.distance_to(centro) < raio_area + 400.0:
 			melhor_d = d
 			melhor = filho
 	return melhor
