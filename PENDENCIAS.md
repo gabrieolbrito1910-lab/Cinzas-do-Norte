@@ -2,13 +2,17 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (10/12, manhã 3)
-- [x] Comer sozinho (com o bot ou não), opção no painel do Bot.
-- [x] Loot em lista pequena à esquerda, fora do meio da tela.
-- [x] Nível, XP e tasks maiores; ícones do alto maiores.
-- [x] Botão TELEPORT com lista de destinos (vilas, Porto e ilhas).
+## Feito (10/12, tarde)
+- [x] Set novo dourado (opção A: ouro + marfim + safira) com 3 visuais: Rei Dourado, Falcão Dourado, Sol Eterno.
+- [x] Boss diário Rei Dourado no trono da Ilha Gélida, que dropa o set dourado.
 
 ## A fazer
+- [ ] Lutar com o Rei Dourado no celular e ajustar: vida 100 mil, golpe 1100, raios 520 x3 (5 quando furioso), XP 80 mil.
+  Meta: luta de uns 5 minutos no nível do set laranja. Ver se arqueiro/mago conseguem sem só correr em volta.
+- [ ] Ritmo do set dourado: 2 fragmentos por dia + 20% de peça (da vocação). Peça escolhida = 5 dias; set de 6 peças ≈ 3–4 semanas.
+  Se ficar lento/rápido demais, mexer em `Data.FRAGMENTOS_POR_PECA`, `CHANCE_PECA_OURO` ou na quantidade no loot do rei.
+- [ ] Ver no celular a aura dourada do set completo e os sprites dourados (coroa, asas, auréola).
+- [ ] Decidir se o Rei volta à meia-noite (diário de calendário) em vez de 24 h depois de morto.
 - [ ] Ver no celular o HUD novo (letras maiores, loot à esquerda, ícones maiores) e o painel TELEPORT.
 - [ ] Ver se o comer sozinho a 60 de fome gasta comida demais na caça minimizada.
 - [ ] Sede no bot: na Ilha Gélida não há água perto; se a sede apertar, pensar num item de bebida (cantil) no mercador.

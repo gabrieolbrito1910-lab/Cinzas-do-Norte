@@ -6,6 +6,32 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 tarde — Set dourado e boss diário Rei Dourado
+**Pedido:** um set novo, amarelo (de ouro), mais difícil de conseguir, dropado por um boss diário.
+Mostrei 3 conceitos (um por papel) em 2 opções de cor; o dono escolheu a **opção A** (ouro + marfim + gema safira)
+e aprovou a ideia do boss (Rei Dourado no trono da Ilha Gélida, 1 vez por dia, fragmentos para trocar no ferreiro).
+
+**Feito** (commit 8296fe8):
+- Cor nova de raridade "Dourado" (índice 5, acima do laranja). 21 peças, atributos = laranja × 1,4, forja até 6 estrelas, desmanche 80:
+  Rei Dourado (guerreiro: coroa, armadura, calça, botas, escudo, manto, espada, machado, martelo),
+  Falcão Dourado (arqueiro: capuz, gibão, calça, botas, asas, arco) e Sol Eterno (mago/curandeiro: auréola, manto, calça, botas, capa, cajado).
+- Sprites novos em `visual.gd` (estilos "real", "falcao", "sol"): elmo-coroa, ombreiras de sol, escudo raiado, capa de asas,
+  capuz de falcão com bico, arco com penas, auréola com luzes girando, cajado-sol; ícones de todas as peças e do fragmento.
+- Set dourado completo (elmo, armadura, calça, botas e capa) põe uma aura dourada no chão (`player.set_dourado_completo()`).
+- Boss **Rei Dourado** (`rei_dourado`): arena dourada em `world.ARENA_REI` (21300, 1700), vida 100 mil, golpe 1100,
+  pancada em área (30%), raios dourados em quem fica longe (3, ou 5 furioso), 80 mil XP, 3–6 mil moedas.
+  Volta 24 h depois de morto (`main.rei_morto_em`, salvo; conta com o jogo fechado). Marca de coroa no mapa com "volta em Xh".
+  Barra do chefe no rodapé mostra o nome do chefe (dourada para o Rei).
+- Drop: sempre 2 fragmentos dourados; 20% de chance de uma peça dourada da vocação de quem matou (curandeiro = set do mago).
+  Ferreiro: "TROCA DOURADA" no fim do painel, 10 fragmentos = 1 peça da vocação (`main.trocar_fragmentos`).
+- "Vender tudo" nunca vende dourado nem fragmento. Monstros comuns não nascem na arena.
+- Testes: 20 checagens novas (peças, mais forte que laranja, não cai de monstro comum, 24 h, save, fragmentos, troca, aura, raios);
+  as 4 checagens antigas de Guardião/ilha 3 passaram a ignorar o Rei. Todos passaram.
+  Vitrine ganhou a página `vitrine_dourados.png`; prints do boss em `tests/captura_rei.gd`.
+
+**Decisões:** cor e boss do dono. Minhas: números do boss, 24 h desde a morte (e não meia-noite), 2 fragmentos/dia,
+10 por peça, 20% de peça, peça da vocação, arena no leste do trono, aura só com as 5 peças de roupa.
+
 ## 10/12 manhã (3) — Comer sozinho, loot discreto, HUD maior e TELEPORT com lista
 **Pedido (notas coladas no chat, 10/12 07:54–08:11, Ilha Gélida nível 77–80):** o bot precisa comer sozinho;
 a mensagem dos itens dropados no meio da tela está feia e grande; nível, experiência e tasks muito pequenos;

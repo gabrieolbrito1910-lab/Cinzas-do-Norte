@@ -32,6 +32,10 @@
 - Raridade: `Data.RARIDADE_ITEM` (0 branco … 4 laranja). 12 sets, 3 por cor (guerreiro/arqueiro/mago), atributos = base × 1,5/2,5/3,5/5;
   o item é pintado na cor da raridade. Itens com `guardado: true` não caem nem aparecem na wiki. Continente até azul, Ilha Esquecida verde/azul/roxo; Ilha Gélida roxo/laranja
   (laranja: sets solar, fênix e astral). Monstros de gelo reaproveitam os desenhos com `Visual.gelo`.
+  Dourado (raridade 5, acima do laranja): sets Rei Dourado/Falcão Dourado/Sol Eterno (`Data.PECAS_OURO`, `pecas_ouro(vocacao)`),
+  estilos "real"/"falcao"/"sol" no visual.gd, aura com o set completo (`player.set_dourado_completo()`, `Visual.aura_dourada`).
+  Só o boss diário Rei Dourado dropa: spawn com `"diario": true` em `world.ARENA_REI`, `main.rei_morto_em`/`rei_disponivel()`/`tempo_ate_rei()`
+  (volta em `Data.TEMPO_VOLTA_REI`), fragmentos dourados → `main.trocar_fragmentos()` no ferreiro. Ataque de longe dos chefes: `raios_longe` no def (enemy).
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium(destino)` (lista `main.DESTINOS_TELEPORTE`, painel "teleporte" no hud). `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
 - Single: `Data.MULT_SINGLE` (+25%). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
