@@ -851,6 +851,8 @@ func _rodar() -> void:
 	# ===== pacote 10/12: raridade, item melhor, modo área com vida, teleporte premium, relógio real =====
 	var ilha2 := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes", "xama_lagarto", "vigia_arcano", "dragao_jovem", "lich"]
 	var ilha3 := ["lobo_glacial", "yeti", "minotauro_gelo", "golem_cristal", "gargula_gelo", "feiticeira_gelo", "lich_gelo", "dragao_gelo"]
+	var brasil := ["caranguejo_uca", "guaiamum", "jacare_papo", "homem_caranguejo", "perna_cabeluda", "caranguejo_rei"]
+	var cores_brasil := {}
 	var cores_ilha3 := {}
 	var max_continente := 0
 	var cores_ilha := {}
@@ -860,6 +862,9 @@ func _rodar() -> void:
 			if not D.equipavel(l[0]):
 				continue
 			var r: int = D.raridade(l[0])
+			if tipo in brasil:
+				cores_brasil[r] = true
+				continue
 			if tipo in ilha3:
 				cores_ilha3[r] = true
 				continue
@@ -870,7 +875,8 @@ func _rodar() -> void:
 				max_continente = maxi(max_continente, r)
 	checar(max_continente == 2, "continente dropa no máximo azul (%d)" % max_continente)
 	checar(cores_ilha.has(1) and cores_ilha.has(2) and cores_ilha.has(3) and not cores_ilha.has(0), "ilha 2 dropa verde, azul e roxo (%s)" % str(cores_ilha.keys()))
-	checar(not laranja, "laranja não cai fora da ilha 3")
+	checar(not laranja, "laranja não cai fora da ilha 3 e do Brasil")
+	checar(cores_brasil.keys() == [4], "Pernambuco dropa só laranja (%s)" % str(cores_brasil.keys()))
 	checar(cores_ilha3.has(3) and cores_ilha3.has(4) and cores_ilha3.size() == 2, "ilha 3 dropa roxo e laranja (%s)" % str(cores_ilha3.keys()))
 	checar(D.raridade("armadura_ferro") == 0 and D.raridade("gibao_cacador") == 1 and D.raridade("manto_druida") == 2 and D.raridade("armadura_draconica") == 3, "ferro branco, caçador verde, druida azul, dracônico roxo")
 	# 12 sets: 3 por cor (guerreiro, arqueiro, mago); a mesma cor tem a mesma força e cada cor é mais forte que a anterior
@@ -1128,7 +1134,7 @@ func _rodar() -> void:
 			var parte3: String = W3.parte_ilha3(s3["pos"])
 			tipos3[s3["tipo"]] = true
 			var def3: Dictionary = D.INIMIGOS[s3["tipo"]]
-			if parte3 == "geleira" and int(def3["xp"]) > 10000:
+			if parte3 == "geleira" and int(def3["xp"]) > 10000 and s3["tipo"] != "gargula_gelo":
 				xp3_ok = false
 			if int(def3["xp"]) > 20000:
 				xp3_ok = false
@@ -1340,6 +1346,128 @@ func _rodar() -> void:
 	await esperar(2)
 	checar(rei2.estado == "preparar" and rei2.ataque_atual == "raios", "Rei lança raios em quem está longe")
 	p.global_position = main.world.CAIS_ILHA3
+	# ----- 10/12 tarde: modo defesa, melhor set da vocação, ilha 3 separada, Brasil · Pernambuco -----
+	print("\n-- 10/12 tarde --")
+	var Wb = main.world
+	reviver(p)
+	p.global_position = Vector2(3000, 8300)
+	main.camera_reset()
+	p.trocar_vocacao("guerreiro", "single")
+	p.stamina = 0.0
+	await esperar(2)
+	checar(p.em_defesa, "guerreiro sem fôlego entra no modo defesa")
+	var vida_d: float = p.vida_max()
+	p.vida = vida_d
+	var pos_d: Vector2 = p.global_position
+	p.invulneravel = 0.0
+	p.receber_dano(200.0, pos_d + Vector2(-30, 0))
+	var perdeu_def: float = vida_d - p.vida
+	checar(p.global_position.distance_to(pos_d) < 0.5, "no modo defesa não é empurrado")
+	p.em_defesa = false
+	p.vida = vida_d
+	p.receber_dano(200.0, p.global_position + Vector2(-30, 0))
+	var perdeu_normal: float = vida_d - p.vida
+	checar(absf(perdeu_def - perdeu_normal * 0.8) <= 1.5, "modo defesa toma 20%% menos (%d contra %d)" % [int(perdeu_def), int(perdeu_normal)])
+	p.stamina = p.stamina_max()
+	await esperar(2)
+	checar(not p.em_defesa, "fôlego cheio: sai do modo defesa")
+	p.trocar_vocacao("arqueiro", "single")
+	p.stamina = 0.0
+	await esperar(2)
+	checar(not p.em_defesa, "arqueiro não tem modo defesa")
+	p.stamina = p.stamina_max()
+	# melhor set ao trocar de vocação (laranja de todas as vocações na mochila)
+	p.limpar_equipamento()
+	p.mochila = {}
+	for it in ["martelo_solar", "escudo_solar", "elmo_solar", "armadura_solar", "calca_solar", "botas_solares", "capa_solar",
+			"arco_fenix", "elmo_fenix", "armadura_fenix", "calca_fenix", "botas_fenix", "capa_fenix",
+			"cajado_astral", "chapeu_astral", "manto_astral", "calca_astral", "botas_astrais", "capa_astral"]:
+		p.adicionar_item(it)
+	p.trocar_vocacao("guerreiro", "single")
+	checar(p.equip["armadura"] == "armadura_solar" and p.equip["botas"] == "botas_solares" and p.equip["escudo"] == "escudo_solar", "guerreiro veste o set solar")
+	p.trocar_vocacao("arqueiro", "single")
+	var set_ok := true
+	for slot in ["elmo", "armadura", "calca", "botas", "capa"]:
+		if not String(p.equip[slot]).contains("fenix"):
+			set_ok = false
+	checar(set_ok and p.equip["arma"] == "arco_fenix", "arqueiro troca o solar pelo set da fênix (%s)" % str(p.equip))
+	p.trocar_vocacao("mago", "single")
+	set_ok = true
+	for slot in ["elmo", "armadura", "calca", "botas", "capa"]:
+		if not (String(p.equip[slot]).contains("astra")):
+			set_ok = false
+	checar(set_ok and p.equip["arma"] == "cajado_astral", "mago veste o set astral (%s)" % str(p.equip))
+	p.trocar_vocacao("guerreiro", "single")
+	checar(p.equip["armadura"] == "armadura_solar" and p.equip["arma"] == "martelo_solar", "volta a guerreiro e veste o solar de novo")
+	checar(D.familia_item("botas_solares") == "guerreiro" and D.familia_item("botas_fenix") == "arqueiro" and D.familia_item("botas_astrais") == "mago", "botas de cada vocação")
+
+	# ilha 3: corpo a corpo e de longe nunca juntos
+	var perto3: Array = []
+	var longe3: Array = []
+	for s3 in main.spawns:
+		if Wb.ILHA3.has_point(s3["pos"]) and not s3.has("diario"):
+			(longe3 if D.INIMIGOS[s3["tipo"]].get("distancia", false) else perto3).append(s3["pos"])
+	var menor3 := INF
+	for a3 in perto3:
+		for b3 in longe3:
+			menor3 = minf(menor3, a3.distance_to(b3))
+	checar(menor3 > 600.0, "ilha 3: corpo a corpo e de longe a mais de 600 px (%d)" % int(menor3))
+	var cristal_perto := 0
+	for a3 in perto3:
+		if Wb.parte_ilha3(a3) in ["cristal", "trono"]:
+			cristal_perto += 1
+	checar(cristal_perto == 0, "bosque de cristal e trono só com os de longe, fora o boss diário (%d corpo a corpo)" % cristal_perto)
+
+	# Brasil · Pernambuco
+	checar(Wb.contorno_brasil.size() > 50 and Wb.poligonos_estado.has("pe") and Wb.partes_apagadas().size() >= 1, "contorno do Brasil e Pernambuco criados")
+	checar(Wb.estado_em(Wb.CAIS_PE) == "pe" and not Wb.is_agua(Wb.CAIS_PE) and Wb.estado_em(Wb.vilas[-1]["centro"]) == "pe", "cais e acampamento do Recife em terra")
+	checar(Wb.estado_em(Wb.geo(-50.0, -15.0)) == "" and Wb.estado_em(Wb.geo(-36.0, -8.4)) == "pe", "Pernambuco no lugar certo do mapa")
+	var tipos_pe := {}
+	var pe_ok := true
+	var perto_pe := true
+	for s4 in main.spawns:
+		if Wb.estado_em(s4["pos"]) != "pe":
+			continue
+		var d4: Dictionary = D.INIMIGOS[s4["tipo"]]
+		tipos_pe[s4["tipo"]] = true
+		if d4.get("distancia", false):
+			perto_pe = false
+		var single4: bool = s4["tipo"] in ["perna_cabeluda", "caranguejo_rei"]
+		if single4 != (Wb.parte_pe(s4["pos"]) == "fundo"):
+			pe_ok = false
+		if not single4 and int(d4["xp"]) > 15000:
+			pe_ok = false
+	checar(tipos_pe.size() == 6, "Pernambuco com 6 monstros (%d)" % tipos_pe.size())
+	checar(pe_ok, "hordas até 15 mil XP fora do Mangue Profundo; os dois fortes só lá")
+	checar(perto_pe, "Pernambuco: todos corpo a corpo")
+	checar(D.INIMIGOS["perna_cabeluda"]["xp"] == 25000 and D.INIMIGOS["caranguejo_rei"]["xp"] == 35000, "um por um: 25 e 35 mil XP")
+	checar(Wb.nome_regiao(Wb.geo(-35.8, -8.45)) == "Mangue do Capibaribe" and Wb.nome_regiao(Wb.geo(-40.2, -8.5)) == "Mangue Profundo", "nomes das partes de Pernambuco")
+	# barco e teleporte
+	main.bot.desligar()
+	p.global_position = Wb.CAIS_PORTO
+	p.mochila["moedas"] = D.PRECO_BARCO_PE + 50
+	checar(main.viajar_para("pe") == "" and Wb.estado_em(p.global_position) == "pe" and main.lugar_barco() == "pe", "barco leva a Pernambuco")
+	checar(int(p.mochila.get("moedas", 0)) == 50, "barco para Pernambuco custa %d" % D.PRECO_BARCO_PE)
+	var tem_pe := false
+	for d5 in main.DESTINOS_TELEPORTE:
+		tem_pe = tem_pe or d5[0] == "pe"
+	checar(tem_pe, "teleporte tem Pernambuco")
+	# a borda do estado segura o jogador (mar e terra ainda não criada)
+	await esperar(3)
+	p.global_position = Wb.geo(-38.5, -7.5)
+	p.entrada = Vector2(0, -1)
+	await esperar(150)
+	p.entrada = Vector2.ZERO
+	checar(Wb.estado_em(p.global_position) == "pe", "não sai de Pernambuco pela borda (%s)" % str(p.global_position))
+	p.mochila["moedas"] = 200
+	checar(main.viajar_para("porto") == "" and p.global_position.distance_to(Wb.CAIS_PORTO) < 5.0, "volta ao Porto")
+	# save antigo (mapa de 22800 x 9000): o explorado é copiado para o mapa novo
+	var expl_antigo := PackedByteArray()
+	expl_antigo.resize(285 * 112)
+	expl_antigo.fill(0)
+	expl_antigo[100 * 285 + 40] = 1
+	main._aplicar_explorado(expl_antigo)
+	checar(main.foi_explorado(Vector2(40.5 * 80, 100.5 * 80)) and not main.foi_explorado(Vector2(41.5 * 80, 100.5 * 80)), "save antigo: exploração copiada para o mapa maior")
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)

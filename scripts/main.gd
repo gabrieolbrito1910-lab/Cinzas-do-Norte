@@ -243,13 +243,70 @@ func _gerar_spawns() -> void:
 	_gerar_spawns_leste()
 	_gerar_spawns_ilha()
 	_gerar_spawns_ilha3()
+	_gerar_spawns_pe()
+
+
+## Brasil · Pernambuco (mangue). Tudo corpo a corpo.
+##  - leste (Mangue do Capibaribe): hordas de caranguejo-uçá e guaiamum (9 e 11 mil XP);
+##  - meio (Lamaçal do Beberibe): hordas de jacaré-de-papo-amarelo e homem-caranguejo (13 e 15 mil XP);
+##  - oeste (Mangue Profundo): Perna Cabeluda (25 mil) e Caranguejo-rei (35 mil), soltos, um por um.
+## As hordas ficam longe do Mangue Profundo (o bot que lura não puxa os fortes, e vice-versa).
+func _gerar_spawns_pe() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 8181
+	var caixa: Rect2 = world.caixas_estado["pe"]
+	# hordas
+	for zona in [["capibaribe", 22, [["caranguejo_uca", 3], ["guaiamum", 1]]],
+			["beberibe", 26, [["jacare_papo", 3], ["homem_caranguejo", 2], ["guaiamum", 1]]]]:
+		var tentativas := 0
+		var hordas := 0
+		while hordas < int(zona[1]) and tentativas < 9000:
+			tentativas += 1
+			var c := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
+			if world.estado_em(c) != "pe" or world.parte_pe(c) != zona[0] or c.x < world.PE_OESTE + FOLGA_PERTO + 150.0:
+				continue
+			if world.distancia_borda_estado(c, "pe") < 260.0 or not _lugar_livre_ilha(c) or _perto_de_spawn(c, 360.0):
+				continue
+			var tipo := _sortear(zona[2], rng.randf())
+			var quantidade := rng.randi_range(5, 7)
+			for i in quantidade:
+				var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
+				if world.is_agua(p) or world.estado_em(p) != "pe":
+					continue
+				spawns.append({"tipo": tipo, "pos": p, "no": null})
+			hordas += 1
+	# Mangue Profundo: os dois fortes, um por um
+	var tentativas := 0
+	var criados := 0
+	while criados < 45 and tentativas < 12000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(caixa.position.x, world.PE_OESTE - FOLGA_PERTO - 100.0), rng.randf_range(caixa.position.y, caixa.end.y))
+		if world.estado_em(p) != "pe" or world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_de_spawn(p, 300.0):
+			continue
+		spawns.append({"tipo": _sortear([["perna_cabeluda", 3], ["caranguejo_rei", 2]], rng.randf()), "pos": p, "no": null})
+		criados += 1
+
+
+func _perto_de_spawn(p: Vector2, distancia: float) -> bool:
+	for s2 in spawns:
+		if s2["pos"].distance_to(p) < distancia:
+			return true
+	return false
 
 
 ## Ilha Gélida (ilha 3).
 ##  - sul (planície de neve): lobos glaciais e yetis em grupinhos de 2–3, para aquecer;
-##  - oeste (geleira): hordas de 5–7 para lurar (yeti, minotauro de gelo, golem de cristal), até 10 mil XP;
-##  - leste (bosque de cristal) e norte (trono do inverno): monstros fortes espalhados para matar
-##    um por um (gárgula, feiticeira, lich do inverno, dragão de gelo), de 12 a 20 mil XP.
+##  - oeste (geleira): hordas de 5–7 para lurar (yeti, minotauro de gelo, golem de cristal), até 10 mil XP,
+##    e gárgulas de gelo soltas (corpo a corpo, um por um);
+##  - leste (bosque de cristal) e norte (trono do inverno): monstros que atacam DE LONGE para matar
+##    um por um (feiticeira, lich do inverno, dragão de gelo), de 14 a 20 mil XP.
+## Regra (pedido do dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe ficam
+## a FOLGA_DISTANCIA da divisa e os corpo a corpo a FOLGA_PERTO, para quem luta na geleira não levar
+## tiro (aggro dos de longe ~480) e o bot do guerreiro não se perder.
+const FOLGA_DISTANCIA := 600.0
+const FOLGA_PERTO := 300.0
+
+
 func _gerar_spawns_ilha3() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_MUNDO + 30303
@@ -259,19 +316,21 @@ func _gerar_spawns_ilha3() -> void:
 	var tentativas := 0
 	while criados < 26 and tentativas < 2000:
 		tentativas += 1
-		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(world.SUL_ILHA3 + 100.0, ilha.end.y - 350.0))
+		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(world.SUL_ILHA3 + FOLGA_PERTO + 100.0, ilha.end.y - 350.0))
 		if not _lugar_livre_ilha(p):
 			continue
 		var tipo := _sortear([["lobo_glacial", 3], ["yeti", 2]], rng.randf())
 		for i in rng.randi_range(2, 3):
 			spawns.append({"tipo": tipo, "pos": p + Vector2.from_angle(i * 2.1) * 60.0, "no": null})
 		criados += 1
-	# geleira (oeste): hordas
+	# geleira (oeste): hordas, longe do bosque de cristal e do trono (onde ficam os de longe)
 	tentativas = 0
 	var hordas := 0
+	var centros: Array = []
 	while hordas < 30 and tentativas < 3000:
 		tentativas += 1
-		var c := Vector2(rng.randf_range(ilha.position.x + 100, world.MEIO_ILHA3 - 250.0), rng.randf_range(world.NORTE_ILHA3 + 200.0, world.SUL_ILHA3 - 200.0))
+		var c := Vector2(rng.randf_range(ilha.position.x + 100, world.MEIO_ILHA3 - FOLGA_PERTO - 130.0),
+			rng.randf_range(world.NORTE_ILHA3 + FOLGA_PERTO + 130.0, world.SUL_ILHA3 - 200.0))
 		if not _lugar_livre_ilha(c):
 			continue
 		var tipo := _sortear([["yeti", 3], ["minotauro_gelo", 3], ["lobo_glacial", 2], ["golem_cristal", 2]], rng.randf())
@@ -281,15 +340,39 @@ func _gerar_spawns_ilha3() -> void:
 			if world.is_agua(p):
 				continue
 			spawns.append({"tipo": tipo, "pos": p, "no": null})
+		centros.append(c)
 		hordas += 1
-	# bosque de cristal (leste) e trono do inverno (norte): um por um, espalhados
+	# gárgulas de gelo (corpo a corpo) soltas na geleira, entre as hordas
 	tentativas = 0
 	criados = 0
-	while criados < 75 and tentativas < 4000:
+	while criados < 14 and tentativas < 2000:
 		tentativas += 1
-		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(ilha.position.y, world.SUL_ILHA3 - 150.0))
+		var p := Vector2(rng.randf_range(ilha.position.x + 100, world.MEIO_ILHA3 - FOLGA_PERTO - 100.0),
+			rng.randf_range(world.NORTE_ILHA3 + FOLGA_PERTO + 100.0, world.SUL_ILHA3 - 200.0))
+		if not _lugar_livre_ilha(p):
+			continue
+		var perto := false
+		for c in centros:
+			if c.distance_to(p) < 380.0:
+				perto = true
+				break
+		if perto:
+			continue
+		spawns.append({"tipo": "gargula_gelo", "pos": p, "no": null})
+		criados += 1
+	# bosque de cristal (leste) e trono do inverno (norte): só os que atacam de longe, um por um
+	tentativas = 0
+	criados = 0
+	while criados < 65 and tentativas < 4000:
+		tentativas += 1
+		var p := Vector2(rng.randf_range(ilha.position.x, ilha.end.x), rng.randf_range(ilha.position.y, world.SUL_ILHA3 - FOLGA_DISTANCIA))
 		var parte: String = world.parte_ilha3(p)
 		if parte == "geleira" or not _lugar_livre_ilha(p):
+			continue
+		# longe da geleira (corpo a corpo)
+		if parte == "cristal" and p.x < world.MEIO_ILHA3 + FOLGA_DISTANCIA:
+			continue
+		if parte == "trono" and p.y > world.NORTE_ILHA3 - FOLGA_DISTANCIA and p.x < world.MEIO_ILHA3 + FOLGA_DISTANCIA:
 			continue
 		var perto := false
 		for s2 in spawns:
@@ -298,7 +381,7 @@ func _gerar_spawns_ilha3() -> void:
 				break
 		if perto:
 			continue
-		var tipo := _sortear([["gargula_gelo", 4], ["feiticeira_gelo", 3], ["lich_gelo", 1]], rng.randf()) if parte == "cristal" \
+		var tipo := _sortear([["feiticeira_gelo", 3], ["lich_gelo", 1]], rng.randf()) if parte == "cristal" \
 			else _sortear([["lich_gelo", 3], ["dragao_gelo", 3], ["feiticeira_gelo", 1]], rng.randf())
 		spawns.append({"tipo": tipo, "pos": p, "no": null})
 		criados += 1
@@ -378,7 +461,7 @@ func _gerar_spawns_leste() -> void:
 	var tentativas := 0
 	while criados < 150 and tentativas < 3000:
 		tentativas += 1
-		var p := Vector2(rng.randf_range(world.LARGURA_ANTIGA + 150, world.INICIO_MAR - 120), rng.randf_range(world.LIMITE_SOMBRIO + 200, world.TAMANHO.y - 150))
+		var p := Vector2(rng.randf_range(world.LARGURA_ANTIGA + 150, world.INICIO_MAR - 120), rng.randf_range(world.LIMITE_SOMBRIO + 200, world.ALTURA_ANTIGA - 150))
 		if world.is_agua(p) or world._perto_de_vila(p, 700.0) or world.is_estrada(p):
 			continue
 		var perto_fogueira := false
@@ -719,16 +802,23 @@ func foi_explorado(pos: Vector2) -> bool:
 	return explorado[y * world.colunas + x] == 1
 
 
-func _aplicar_explorado(dados: PackedByteArray) -> void:
+func _aplicar_explorado(dados: PackedByteArray, colunas_antigas: int = 0) -> void:
 	if dados.size() != explorado.size():
-		# o mapa cresceu para a direita (ilha 3): copia linha por linha o que já estava explorado
-		if dados.size() == 0 or dados.size() % world.linhas != 0:
+		# o mapa cresceu (ilha 3 para a direita; Brasil para a direita e para baixo):
+		# copia linha por linha o que já estava explorado. Saves sem o número de colunas
+		# são de antes do Brasil, quando o mapa tinha 9000 de altura (112 linhas).
+		if colunas_antigas <= 0:
+			var linhas_antes := int(world.ALTURA_ANTIGA / world.CELULA)
+			if dados.size() == 0 or dados.size() % linhas_antes != 0:
+				return
+			colunas_antigas = dados.size() / linhas_antes
+		if dados.size() == 0 or dados.size() % colunas_antigas != 0:
 			return
-		var colunas_antigas: int = dados.size() / world.linhas
+		var linhas_antigas: int = dados.size() / colunas_antigas
 		var novo := PackedByteArray()
 		novo.resize(explorado.size())
 		novo.fill(0)
-		for y in world.linhas:
+		for y in mini(linhas_antigas, world.linhas):
 			for x in mini(colunas_antigas, world.colunas):
 				novo[y * world.colunas + x] = dados[y * colunas_antigas + x]
 		dados = novo
@@ -1151,6 +1241,8 @@ func viajar(para_ilha: bool) -> String:
 ## Preço do barco até o destino ("porto", "ilha" ou "ilha3"), saindo de onde o jogador está.
 func preco_barco(destino: String) -> int:
 	match destino:
+		"pe":
+			return Data.PRECO_BARCO_PE
 		"ilha3":
 			return Data.PRECO_BARCO_ILHA3
 		"ilha":
@@ -1164,12 +1256,16 @@ func cais_de(destino: String) -> Vector2:
 			return world.CAIS_ILHA
 		"ilha3":
 			return world.CAIS_ILHA3
+		"pe":
+			return world.CAIS_PE
 	return world.CAIS_PORTO
 
 
 ## Onde o jogador está, em termos de barco: "porto" (continente), "ilha" ou "ilha3".
 func lugar_barco() -> String:
 	var pos: Vector2 = player.global_position
+	if pos.x >= world.BR_INICIO:
+		return "pe"
 	if world.na_ilha3(pos):
 		return "ilha3"
 	if world.na_ilha(pos) or world.no_andar_cima(pos):
@@ -1187,7 +1283,7 @@ func viajar_para(destino: String) -> String:
 	bot.desligar()
 	camera_reset()
 	salvar()
-	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida"}[destino], Color(0.6, 0.85, 1.0))
+	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida", "pe": "a Pernambuco"}[destino], Color(0.6, 0.85, 1.0))
 	return ""
 
 
@@ -1199,6 +1295,7 @@ const DESTINOS_TELEPORTE := [
 	["porto", "Porto", "Continente · barqueiro e pescador"],
 	["ilha", "Ilha Esquecida (ilha 2)", "Hordas de 1800 a 5000 XP"],
 	["ilha3", "Ilha Gélida (ilha 3)", "5 a 20 mil XP · itens laranja"],
+	["pe", "Pernambuco (Brasil)", "Mangue · 9 a 35 mil XP · mais laranja"],
 ]
 
 
@@ -1498,6 +1595,7 @@ func salvar() -> void:
 		"camera_inclinada": camera_inclinada,
 		"graficos_rapidos": graficos_rapidos,
 		"explorado": Marshalls.raw_to_base64(explorado.compress(FileAccess.COMPRESSION_DEFLATE)),
+		"explorado_colunas": world.colunas,
 	}
 	var arq := FileAccess.open(ARQUIVO_SAVE, FileAccess.WRITE)
 	if arq:
@@ -1612,6 +1710,7 @@ func _carregar() -> void:
 	var texto_explorado := String(dados.get("explorado", ""))
 	if texto_explorado != "":
 		var bruto := Marshalls.base64_to_raw(texto_explorado)
-		_aplicar_explorado(bruto.decompress(explorado.size(), FileAccess.COMPRESSION_DEFLATE))
+		var colunas_salvas := int(dados.get("explorado_colunas", 0))
+		_aplicar_explorado(bruto.decompress(explorado.size(), FileAccess.COMPRESSION_DEFLATE), colunas_salvas)
 	# fechado com o bot caçando: volta caçando e credita o tempo fechado
 	caca_fora.ao_carregar(dados.get("caca_fora", {}), maxf(0.0, Time.get_unix_time_from_system() - relogio) if relogio > 0.0 else 0.0)

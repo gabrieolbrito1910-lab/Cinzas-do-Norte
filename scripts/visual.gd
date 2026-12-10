@@ -1012,6 +1012,18 @@ static func monstro(ci: CanvasItem, tipo: String, anim: Dictionary) -> void:
 			_lich(ci, anim)
 		"dragao_gelo":
 			_dragao(ci, anim)
+		"caranguejo_uca":
+			_caranguejo(ci, anim, "uca")
+		"guaiamum":
+			_caranguejo(ci, anim, "guaiamum")
+		"caranguejo_rei":
+			_caranguejo(ci, anim, "rei")
+		"jacare_papo":
+			_jacare(ci, anim)
+		"homem_caranguejo":
+			_homem_caranguejo(ci, anim)
+		"perna_cabeluda":
+			_perna_cabeluda(ci, anim)
 		"lobo", "lobo_sombrio":
 			_lobo(ci, anim, tipo == "lobo_sombrio")
 		"golem":
@@ -1777,3 +1789,220 @@ static func _lich(ci: CanvasItem, anim: Dictionary) -> void:
 	ci.draw_circle(h + Vector2(3, 2.8) * e, 2.2 * e, CONTORNO)
 	ci.draw_circle(h + Vector2(3.3, -2.8) * e, 1.2 * e, brilho)
 	ci.draw_circle(h + Vector2(3.3, 2.8) * e, 1.2 * e, brilho)
+
+
+# ---------------- mangue (Brasil · Pernambuco) ----------------
+
+## Caranguejo visto de cima, de frente para +X: carapaça larga, olhos em haste, duas garras na frente
+## e quatro patas de cada lado. Variantes: "uca" (marrom-alaranjado, patas peludas), "guaiamum"
+## (azul, uma garra enorme) e "rei" (vermelho, grande, coroa de cracas).
+static func _caranguejo(ci: CanvasItem, anim: Dictionary, variante: String) -> void:
+	var e: float = float(anim.get("raio", 18.0)) / 18.0
+	var t: float = anim.get("t", 0.0)
+	var passo: float = anim.get("passo", 0.0)
+	var casco := Color(0.62, 0.36, 0.2)
+	var claro := Color(0.85, 0.55, 0.3)
+	match variante:
+		"guaiamum":
+			casco = Color(0.26, 0.38, 0.72)
+			claro = Color(0.5, 0.62, 0.9)
+		"rei":
+			casco = Color(0.72, 0.18, 0.12)
+			claro = Color(0.95, 0.45, 0.3)
+	var pata := casco.darkened(0.25)
+	# patas: 4 de cada lado, mexendo em pares alternados
+	for lado: float in [-1.0, 1.0]:
+		for k in 4:
+			var fase := sin(passo * 1.5 + k * 1.6 + (0.0 if lado > 0 else PI)) * 2.5
+			var raiz := Vector2(4 - k * 4.5, 9 * lado) * e
+			var joelho := raiz + Vector2(-2 + fase, 7 * lado) * e
+			var ponta := joelho + Vector2(-4 + fase * 0.5, 6 * lado) * e
+			ci.draw_polyline(PackedVector2Array([raiz, joelho, ponta]), pata, 2.6 * e)
+			if variante == "uca":
+				for q in 2:
+					var b := raiz.lerp(joelho, 0.4 + q * 0.4)
+					ci.draw_line(b, b + Vector2(-1.5, 2.2 * lado) * e, pata.darkened(0.3), 1.0 * e)
+	# garras: abrem no aviso e fecham no golpe
+	var abre := 0.0
+	match String(anim.get("estado", "")):
+		"preparar":
+			abre = float(anim.get("progresso", 0.0))
+		"recuperar":
+			abre = 0.1
+	for lado: float in [-1.0, 1.0]:
+		var grande := variante == "guaiamum" and lado > 0
+		var tam := (1.6 if grande else 1.0) * (1.25 if variante == "rei" else 1.0)
+		var braco := Vector2(9, 8 * lado) * e
+		var mao := braco + Vector2(8, 3 * lado) * e * tam
+		ci.draw_line(braco, mao, casco, 4 * e)
+		oval(ci, mao, 6.5 * e * tam, 4.5 * e * tam, claro)
+		var dedo_a := Vector2.from_angle(-0.3 * lado - abre * 0.5 * lado)
+		var dedo_b := Vector2.from_angle(0.3 * lado + abre * 0.5 * lado)
+		poligono(ci, PackedVector2Array([mao + Vector2(3, -1.5 * lado) * e * tam, mao + (Vector2(3, 0) + dedo_a * 9) * e * tam, mao + Vector2(5, 0) * e * tam]), claro.lightened(0.15))
+		poligono(ci, PackedVector2Array([mao + Vector2(3, 1.5 * lado) * e * tam, mao + (Vector2(3, 0) + dedo_b * 7) * e * tam, mao + Vector2(5, 0) * e * tam]), claro.darkened(0.1))
+	# carapaça
+	oval(ci, Vector2.ZERO, 12 * e, 15 * e, casco)
+	ci.draw_colored_polygon(elipse(Vector2(1.5, 0) * e, Vector2(7, 0) * e, Vector2(0, 10) * e), claro.darkened(0.1))
+	ci.draw_arc(Vector2(-1, 0) * e, 8 * e, deg_to_rad(120), deg_to_rad(240), 10, casco.darkened(0.3), 1.4 * e, true)
+	ci.draw_line(Vector2(-6, 0) * e, Vector2(6, 0) * e, casco.darkened(0.3), 1.2 * e)
+	if variante == "rei":
+		# cracas e coroa
+		for k in 5:
+			var q := Vector2.from_angle(k * 1.3 + 0.4) * 8 * e
+			ci.draw_circle(q, 1.8 * e, Color(0.85, 0.82, 0.72))
+		var cc := Vector2(1, 0) * e
+		poligono(ci, PackedVector2Array([cc + Vector2(-3, -5) * e, cc + Vector2(4, -6) * e, cc + Vector2(1, -2.5) * e, cc + Vector2(5, 0) * e,
+			cc + Vector2(1, 2.5) * e, cc + Vector2(4, 6) * e, cc + Vector2(-3, 5) * e]), Color(1.0, 0.82, 0.25))
+		ci.draw_circle(cc + Vector2(-0.5, 0) * e, 1.5 * e, Color(0.3, 0.8, 0.5))
+	# olhos em haste
+	var olho := Color(1, 0.3, 0.15) if _olho_aceso(anim) else CONTORNO
+	for lado: float in [-1.0, 1.0]:
+		var base_o := Vector2(10, 3.5 * lado) * e
+		var topo := base_o + Vector2(4, 1.5 * lado + sin(t * 4.0 + lado) * 0.6) * e
+		ci.draw_line(base_o, topo, casco.darkened(0.2), 1.6 * e)
+		ci.draw_circle(topo, 2.1 * e, Color(0.9, 0.88, 0.8))
+		ci.draw_circle(topo + Vector2(0.6, 0) * e, 1.2 * e, olho)
+
+
+## Jacaré-de-papo-amarelo visto de cima: corpo comprido com escamas, cauda que balança,
+## focinho largo que abre no ataque e o papo amarelo aparecendo dos lados da boca.
+static func _jacare(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 24.0)) / 24.0
+	var t: float = anim.get("t", 0.0)
+	var passo: float = anim.get("passo", 0.0)
+	var pele := Color(0.3, 0.36, 0.22)
+	var escura := pele.darkened(0.35)
+	var amarelo := Color(0.92, 0.82, 0.35)
+	var p := sin(passo) * 4.0
+	for pata: Vector2 in [Vector2(8 + p, 14), Vector2(8 - p, -14), Vector2(-9 - p, 14), Vector2(-9 + p, -14)]:
+		oval(ci, pata * e, 5 * e, 3.6 * e, escura)
+	# cauda
+	var onda := sin(t * 4.0 + passo) * 6.0
+	poligono(ci, PackedVector2Array([Vector2(-12, -10) * e, Vector2(-26, -6 + onda * 0.4) * e, Vector2(-44, onda) * e,
+		Vector2(-26, 6 + onda * 0.4) * e, Vector2(-12, 10) * e]), pele.darkened(0.08))
+	for k in 4:
+		var x := -16.0 - k * 6.0
+		ci.draw_line(Vector2(x, -3 + onda * (0.3 + k * 0.15)) * e, Vector2(x, 3 + onda * (0.3 + k * 0.15)) * e, escura, 1.4 * e)
+	# corpo
+	oval(ci, Vector2(-2, 0) * e, 17 * e, 13 * e, pele)
+	for k in 5:
+		for lado: float in [-1.0, 1.0]:
+			ci.draw_circle(Vector2(-12 + k * 5, 4.5 * lado) * e, 1.9 * e, escura)
+	# cabeça: abre a boca no aviso
+	var abre := 0.0
+	match String(anim.get("estado", "")):
+		"preparar":
+			abre = float(anim.get("progresso", 0.0))
+		"recuperar":
+			abre = 0.3
+	var h := Vector2(13, 0) * e
+	# papo amarelo (embaixo da boca, aparece dos lados)
+	oval(ci, h + Vector2(3, 0) * e, 8 * e, 10 * e, amarelo)
+	var ang := 0.12 + abre * 0.35
+	for lado: float in [-1.0, 1.0]:
+		var maxila := PackedVector2Array([h + Vector2(0, 5.5 * lado) * e, h + (Vector2(0, 5.5 * lado) + Vector2.from_angle(ang * lado) * 20) * e,
+			h + (Vector2(0, 1.5 * lado) + Vector2.from_angle(ang * lado * 0.6) * 21) * e, h + Vector2(0, 0.5 * lado) * e])
+		poligono(ci, maxila, pele.lightened(0.06))
+		if abre > 0.15:
+			for k in 4:
+				var q := h + (Vector2(0, 1.5 * lado) + Vector2.from_angle(ang * lado * 0.6) * (6 + k * 4)) * e
+				ci.draw_circle(q, 0.9 * e, Color(0.95, 0.93, 0.85))
+	if abre > 0.15:
+		ci.draw_colored_polygon(PackedVector2Array([h + Vector2(2, 0) * e, h + (Vector2.from_angle(ang) * 18) * e, h + (Vector2.from_angle(-ang) * 18) * e]), Color(0.65, 0.2, 0.2))
+	var olho := Color(1, 0.75, 0.15) if _olho_aceso(anim) else Color(0.75, 0.65, 0.25)
+	for lado: float in [-1.0, 1.0]:
+		circulo(ci, h + Vector2(1, 5 * lado) * e, 2.6 * e, pele.darkened(0.05))
+		ci.draw_circle(h + Vector2(1.5, 5 * lado) * e, 1.4 * e, olho)
+		ci.draw_line(h + Vector2(1.5, 5 * lado - 1.0) * e, h + Vector2(1.5, 5 * lado + 1.0) * e, CONTORNO, 0.7 * e)
+	ci.draw_circle(h + Vector2.from_angle(0.0) * 19 * e + Vector2(0, -1.5) * e, 0.9 * e, CONTORNO)
+	ci.draw_circle(h + Vector2.from_angle(0.0) * 19 * e + Vector2(0, 1.5) * e, 0.9 * e, CONTORNO)
+
+
+## Homem-caranguejo (o mangue de Chico Science): corpo de homem com carapaça, garras no lugar das mãos,
+## cabeça de caranguejo com olhos em haste e um chapéu de palha.
+static func _homem_caranguejo(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 21.0)) / 21.0
+	var t: float = anim.get("t", 0.0)
+	var casco := Color(0.7, 0.3, 0.22)
+	var claro := Color(0.92, 0.55, 0.35)
+	var p := sin(float(anim.get("passo", 0.0))) * 4.5
+	# pés com bota de lama
+	oval(ci, Vector2(p + 2, 7) * e, 5 * e, 3.4 * e, Color(0.25, 0.2, 0.14))
+	oval(ci, Vector2(-p + 2, -7) * e, 5 * e, 3.4 * e, Color(0.25, 0.2, 0.14))
+	# tronco com camisa e carapaça nas costas
+	oval(ci, Vector2(-1, 0), 10 * e, 14 * e, Color(0.25, 0.4, 0.55))
+	oval(ci, Vector2(-4, 0) * e, 8 * e, 12 * e, casco)
+	for k in 3:
+		ci.draw_arc(Vector2(-4, 0) * e, (3 + k * 3) * e, deg_to_rad(110), deg_to_rad(250), 8, casco.darkened(0.3), 1.1 * e, true)
+	# garras: a direita golpeia, a esquerda fica de guarda
+	var a := _angulo_golpe(anim, deg_to_rad(55), deg_to_rad(120), deg_to_rad(-25))
+	var mao := Vector2.from_angle(a) * 17.0 * e
+	ci.draw_line(Vector2(0, 12) * e, mao, claro.darkened(0.15), 4 * e)
+	var abre := 0.6 if String(anim.get("estado", "")) == "preparar" else 0.15
+	var dir := Vector2.from_angle(a - 0.8)
+	oval(ci, mao, 6 * e, 4.5 * e, claro)
+	poligono(ci, PackedVector2Array([mao, mao + dir.rotated(-abre) * 11 * e, mao + dir * 6 * e]), claro.lightened(0.15))
+	poligono(ci, PackedVector2Array([mao, mao + dir.rotated(abre) * 9 * e, mao + dir * 6 * e]), claro.darkened(0.1))
+	var guarda := Vector2(9, -15) * e
+	ci.draw_line(Vector2(0, -12) * e, guarda, claro.darkened(0.15), 4 * e)
+	oval(ci, guarda, 5.5 * e, 4 * e, claro)
+	# cabeça de caranguejo com olhos em haste
+	var h := Vector2(5, 0) * e
+	oval(ci, h, 6.5 * e, 7.5 * e, casco.lightened(0.05))
+	var olho := Color(1, 0.3, 0.15) if _olho_aceso(anim) else CONTORNO
+	for lado: float in [-1.0, 1.0]:
+		var topo := h + Vector2(8, 3 * lado + sin(t * 5.0 + lado) * 0.7) * e
+		ci.draw_line(h + Vector2(4, 2 * lado) * e, topo, casco.darkened(0.2), 1.6 * e)
+		ci.draw_circle(topo, 2.2 * e, Color(0.9, 0.88, 0.8))
+		ci.draw_circle(topo + Vector2(0.7, 0) * e, 1.2 * e, olho)
+	# chapéu de palha (aba larga, um pouco para trás)
+	var c := h + Vector2(-2, 0) * e
+	ci.draw_circle(c, 9.5 * e, Color(0.85, 0.72, 0.4, 0.92))
+	ci.draw_arc(c, 9.5 * e, 0, TAU, 20, Color(0.55, 0.42, 0.2), 1.2 * e, true)
+	ci.draw_circle(c, 5 * e, Color(0.78, 0.63, 0.32))
+	ci.draw_arc(c, 5.2 * e, 0, TAU, 16, Color(0.6, 0.2, 0.15), 1.4 * e, true)
+
+
+## Perna Cabeluda (lenda do Recife): uma perna gigante e peluda que anda sozinha e dá chutes.
+## Vista de cima: o pé grande na frente (+X), a perna (canela) subindo, coberta de pelo.
+static func _perna_cabeluda(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 22.0)) / 22.0
+	var t: float = anim.get("t", 0.0)
+	var pele := Color(0.78, 0.6, 0.45)
+	var pelo := Color(0.18, 0.12, 0.08)
+	var pulo := absf(sin(float(anim.get("passo", 0.0)))) * 3.0
+	var chute := 0.0
+	match String(anim.get("estado", "")):
+		"preparar":
+			chute = -6.0 * float(anim.get("progresso", 0.0))  # puxa o pé para trás
+		"recuperar":
+			chute = 8.0
+	# sombra extra (ela pula)
+	ci.draw_circle(Vector2(2, 0), 16 * e, Color(0, 0, 0, 0.15))
+	# pé: sola grande com cinco dedos
+	var pe := Vector2(10 + chute + pulo, 0) * e
+	oval(ci, pe, 13 * e, 9 * e, pele)
+	for k in 5:
+		var q := pe + Vector2(11 - absf(k - 2) * 1.5, (k - 2) * 3.6) * e
+		circulo(ci, q, (2.6 if k != 0 else 3.4) * e, pele.lightened(0.05))
+		ci.draw_circle(q + Vector2(1.0, 0) * e, 1.0 * e, Color(0.95, 0.9, 0.82))
+	# pelos no peito do pé
+	for k in 9:
+		var q := pe + Vector2(-6 + (k % 3) * 4, -5 + int(k / 3) * 5) * e
+		ci.draw_line(q, q + Vector2(2.5, 1.2 * sin(k + t * 3.0)) * e, pelo, 1.1 * e)
+	# canela subindo (círculos empilhados vistos de cima), toda peluda
+	circulo(ci, Vector2(-2, 0) * e, 11 * e, pele.darkened(0.05))
+	for k in 26:
+		var ang := k * TAU / 26.0 + sin(t * 2.0) * 0.05
+		var r0 := 5.0 + float(k % 3) * 2.0
+		ci.draw_line(Vector2(-2, 0) * e + Vector2.from_angle(ang) * r0 * e, Vector2(-2, 0) * e + Vector2.from_angle(ang + 0.25) * (r0 + 6.5) * e, pelo, 1.4 * e)
+	# joelho no topo (o mais perto da câmera), com a bermuda rasgada
+	circulo(ci, Vector2(-4, 0) * e, 7.5 * e, Color(0.3, 0.42, 0.62))
+	for k in 6:
+		var ang := k * TAU / 6.0 + 0.3
+		ci.draw_line(Vector2(-4, 0) * e + Vector2.from_angle(ang) * 6.5 * e, Vector2(-4, 0) * e + Vector2.from_angle(ang + 0.15) * 9.5 * e, Color(0.3, 0.42, 0.62), 1.6 * e)
+	if _olho_aceso(anim):
+		# raiva: vapor saindo
+		for k in 3:
+			var fase := fmod(t * 1.5 + k * 0.33, 1.0)
+			ci.draw_circle(Vector2(-4 - fase * 10, (k - 1) * 6) * e, 3 * e * (1.0 - fase), Color(1, 1, 1, 0.3 * (1.0 - fase)))

@@ -603,6 +603,60 @@ const INIMIGOS := {
 		"cor": Color(0.45, 0.65, 0.9),
 		"loot": [["moedas", 1.0, 400, 900], ["escama", 0.6, 2, 5], ["armadura_draconica", 0.025, 1, 1], ["espada_draconica", 0.025, 1, 1], ["arco_vento", 0.025, 1, 1], ["cajado_arcano", 0.025, 1, 1], ["armadura_solar", 0.009, 1, 1], ["espada_solar", 0.009, 1, 1], ["arco_fenix", 0.009, 1, 1], ["armadura_fenix", 0.009, 1, 1], ["cajado_astral", 0.009, 1, 1], ["capa_fenix", 0.009, 1, 1]],
 	},
+	# ----- Brasil · Pernambuco (mangue). Todos corpo a corpo (nada de longe no mesmo ambiente).
+	# Lurar (hordas no Mangue do Capibaribe e no Lamaçal do Beberibe): 9 a 15 mil XP.
+	# Um por um (Mangue Profundo): Perna Cabeluda 25 mil e Caranguejo-rei 35 mil. Laranja cai mais que na ilha 3. -----
+	"caranguejo_uca": {
+		"nome": "Caranguejo-uçá", "vida": 7500, "dano": 840, "vel": 125.0, "raio": 18.0,
+		"xp": 9000, "aggro": 300.0, "alcance": 36.0, "preparo": 0.45, "recarga": 1.1,
+		"cor": Color(0.62, 0.36, 0.2),
+		"loot": [["moedas", 1.0, 200, 480], ["pocao_vida", 0.5, 2, 4], ["carne", 0.6, 1, 2],
+			["botas_solares", 0.004, 1, 1], ["botas_fenix", 0.004, 1, 1], ["botas_astrais", 0.004, 1, 1], ["capa_solar", 0.004, 1, 1],
+			["capa_fenix", 0.004, 1, 1], ["capa_astral", 0.004, 1, 1], ["calca_solar", 0.004, 1, 1], ["calca_fenix", 0.004, 1, 1], ["calca_astral", 0.004, 1, 1]],
+	},
+	"guaiamum": {
+		"nome": "Guaiamum", "vida": 9500, "dano": 960, "vel": 118.0, "raio": 20.0,
+		"xp": 11000, "aggro": 300.0, "alcance": 38.0, "preparo": 0.5, "recarga": 1.2, "pancada": 0.25, "raio_pancada": 130.0,
+		"cor": Color(0.3, 0.42, 0.75),
+		"loot": [["moedas", 1.0, 240, 560], ["pocao_vida", 0.5, 2, 4], ["minerio_ferro", 0.5, 1, 3],
+			["elmo_solar", 0.0045, 1, 1], ["elmo_fenix", 0.0045, 1, 1], ["chapeu_astral", 0.0045, 1, 1], ["escudo_solar", 0.0045, 1, 1],
+			["armadura_solar", 0.004, 1, 1], ["armadura_fenix", 0.004, 1, 1], ["manto_astral", 0.004, 1, 1]],
+	},
+	"jacare_papo": {
+		"nome": "Jacaré-de-papo-amarelo", "vida": 11000, "dano": 1080, "vel": 108.0, "raio": 24.0,
+		"xp": 13000, "aggro": 300.0, "alcance": 42.0, "preparo": 0.55, "recarga": 1.3, "investida": 440.0,
+		"cor": Color(0.3, 0.36, 0.22),
+		"loot": [["moedas", 1.0, 280, 650], ["pocao_vida", 0.5, 2, 4], ["escama", 0.8, 2, 5], ["minerio_ferro", 0.5, 1, 3],
+			["espada_solar", 0.0045, 1, 1], ["machado_solar", 0.0045, 1, 1], ["martelo_solar", 0.0045, 1, 1], ["arco_fenix", 0.0045, 1, 1],
+			["cajado_astral", 0.0045, 1, 1], ["armadura_solar", 0.0045, 1, 1], ["armadura_fenix", 0.0045, 1, 1], ["manto_astral", 0.0045, 1, 1]],
+	},
+	"homem_caranguejo": {
+		"nome": "Homem-caranguejo", "vida": 13000, "dano": 1180, "vel": 112.0, "raio": 21.0,
+		"xp": 15000, "aggro": 310.0, "alcance": 40.0, "preparo": 0.5, "recarga": 1.2, "pancada": 0.3, "raio_pancada": 150.0,
+		"cor": Color(0.7, 0.3, 0.22),
+		"loot": [["moedas", 1.0, 320, 750], ["pocao_vida", 0.6, 2, 4], ["cinza_guardiao", 0.2, 1, 1],
+			["elmo_solar", 0.005, 1, 1], ["calca_solar", 0.005, 1, 1], ["escudo_solar", 0.005, 1, 1], ["elmo_fenix", 0.005, 1, 1],
+			["calca_fenix", 0.005, 1, 1], ["chapeu_astral", 0.005, 1, 1], ["calca_astral", 0.005, 1, 1], ["armadura_solar", 0.005, 1, 1],
+			["armadura_fenix", 0.005, 1, 1], ["manto_astral", 0.005, 1, 1]],
+	},
+	"perna_cabeluda": {
+		"nome": "Perna Cabeluda", "vida": 20000, "dano": 340, "vel": 125.0, "raio": 22.0,
+		"xp": 25000, "aggro": 380.0, "alcance": 44.0, "preparo": 0.5, "recarga": 1.1, "investida": 520.0,
+		"cor": Color(0.55, 0.38, 0.28),
+		"loot": [["moedas", 1.0, 500, 1100], ["pocao_vida", 0.7, 2, 5], ["minerio_ferro", 0.7, 2, 5],
+			["botas_solares", 0.012, 1, 1], ["botas_fenix", 0.012, 1, 1], ["botas_astrais", 0.012, 1, 1], ["calca_solar", 0.012, 1, 1],
+			["calca_fenix", 0.012, 1, 1], ["calca_astral", 0.012, 1, 1], ["espada_solar", 0.01, 1, 1], ["machado_solar", 0.01, 1, 1],
+			["arco_fenix", 0.01, 1, 1], ["cajado_astral", 0.01, 1, 1]],
+	},
+	"caranguejo_rei": {
+		"nome": "Caranguejo-rei do mangue", "vida": 27000, "dano": 430, "vel": 95.0, "raio": 32.0,
+		"xp": 35000, "aggro": 360.0, "alcance": 50.0, "preparo": 0.8, "recarga": 1.6, "pancada": 0.35, "raio_pancada": 175.0,
+		"cor": Color(0.75, 0.2, 0.15),
+		"loot": [["moedas", 1.0, 700, 1500], ["pocao_vida", 0.8, 3, 5], ["cinza_guardiao", 0.5, 1, 2], ["minerio_ferro", 0.8, 3, 6],
+			["armadura_solar", 0.015, 1, 1], ["armadura_fenix", 0.015, 1, 1], ["manto_astral", 0.015, 1, 1], ["elmo_solar", 0.012, 1, 1],
+			["elmo_fenix", 0.012, 1, 1], ["chapeu_astral", 0.012, 1, 1], ["escudo_solar", 0.012, 1, 1], ["martelo_solar", 0.012, 1, 1],
+			["capa_solar", 0.012, 1, 1], ["capa_fenix", 0.012, 1, 1], ["capa_astral", 0.012, 1, 1]],
+	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
@@ -792,6 +846,37 @@ func nome_item(id: String) -> String:
 	return id
 
 
+## De qual vocação é uma peça (pelos atributos): "guerreiro", "arqueiro", "mago" ou "" (arma ou sem atributos).
+## Mago e curandeiro usam as mesmas peças ("mago").
+## Botas: as do guerreiro têm muita vida para pouca velocidade; as do arqueiro, o contrário.
+func familia_item(id: String) -> String:
+	if not ITENS.has(id):
+		return ""
+	var it: Dictionary = ITENS[id]
+	var slot := String(it.get("slot", ""))
+	if slot == "" or slot == "arma":
+		return ""
+	if slot == "escudo":
+		return "guerreiro"
+	var df := float(it.get("defesa", 0))
+	var vi := float(it.get("vida_max", 0))
+	var ma := float(it.get("mana", 0))
+	var ve := float(it.get("vel", 0))
+	if float(it.get("magia", 0)) > 0.0 or (df <= 0.0 and vi <= 0.0 and ma > 0.0):
+		return "mago"
+	if ma > 0.0:
+		return "arqueiro"
+	if float(it.get("regen", 0)) > 0.0:
+		return "guerreiro"
+	if ve > 0.0:
+		return "guerreiro" if vi / ve > 300.0 else "arqueiro"
+	return "guerreiro" if df > 0.0 or vi > 0.0 else ""
+
+
+func familia_vocacao(voc_id: String) -> String:
+	return "mago" if voc_id in ["mago", "curandeiro"] else voc_id
+
+
 func equipavel(id: String) -> bool:
 	return ITENS.has(id) and ITENS[id].has("slot")
 
@@ -902,5 +987,6 @@ func premio_task(tipo: String, indice: int) -> int:
 const PRECO_BARCO_IDA := 1000
 const PRECO_BARCO_VOLTA := 100
 const PRECO_BARCO_ILHA3 := 3000   # para a Ilha Gélida
+const PRECO_BARCO_PE := 6000      # para Pernambuco (Brasil)
 ## Destinos do barqueiro: nome, onde chega.
-const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida"}
+const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida", "pe": "Pernambuco (Brasil)"}

@@ -55,6 +55,10 @@ var duracao_estado := 0.2
 var cd_ataque := 0.0
 var cd_magia := 0.0
 var t_pausa_stamina := 0.0
+## Guerreiro sem fôlego entra no modo defesa até o fôlego encher de novo:
+## toma DANO_DEFESA do dano e não é empurrado pelos monstros.
+var em_defesa := false
+const DANO_DEFESA := 0.8
 var invulneravel := 0.0
 var t_combate := 0.0
 var flash := 0.0
@@ -113,6 +117,18 @@ static func nota_item(id: String, voc_id: String) -> float:
 	var it: Dictionary = Data.ITENS[id]
 	if it.get("slot", "") == "arma" and not String(it.get("classe", "")) in Data.VOCACOES[voc_id]["armas"]:
 		return -1.0  # arma de outra vocação: só se não houver nenhuma
+	# peça feita para outra vocação vale bem menos: cada vocação veste o próprio set
+	# (antes o arqueiro ficava com a armadura solar do guerreiro, que tem mais vida e defesa)
+	var fam := Data.familia_item(id)
+	var outra := fam != "" and fam != Data.familia_vocacao(voc_id)
+	return _nota_atributos(it, voc_id) * (FATOR_OUTRA_VOCACAO if outra else 1.0)
+
+
+## Peça de outra vocação só entra se for muito melhor (ou se não houver outra).
+const FATOR_OUTRA_VOCACAO := 0.4
+
+
+static func _nota_atributos(it: Dictionary, voc_id: String) -> float:
 	var d := float(it.get("dano", 0))
 	var df := float(it.get("defesa", 0))
 	var vi := float(it.get("vida_max", 0))
@@ -456,6 +472,7 @@ func _physics_process(delta: float) -> void:
 	t_auto_comer -= delta
 	t_sem_comida -= delta
 	_auto_comer()
+	_checar_defesa()
 	if luz_restante > 0.0:
 		luz_restante -= delta
 		if luz_restante <= 0.0:
@@ -603,6 +620,7 @@ func atacar() -> void:
 				if _golpe_unico(int(round(rolar_dano() * BONUS_SINGLE_MELEE * Data.MULT_SINGLE))):
 					treinar(skill_da_arma())
 	stamina -= custo_ataque()
+	em_defesa = false
 	t_pausa_stamina = 0.7
 	estado = "ataque"
 	duracao_estado = float(cfg["duracao"])
@@ -655,6 +673,7 @@ func esquivar() -> void:
 	if dir.length() > 0.2:
 		direcao = dir.normalized()
 	stamina -= CUSTO_ESQUIVA
+	em_defesa = false
 	t_pausa_stamina = 0.6
 	estado = "esquiva"
 	duracao_estado = 0.28
@@ -764,6 +783,19 @@ func lancar_magia(indice: int) -> void:
 	cd_magia = float(cfg["recarga"])
 
 
+## Liga o modo defesa quando o guerreiro fica sem fôlego para atacar; desliga com o fôlego cheio.
+func _checar_defesa() -> void:
+	if vocacao != "guerreiro" or estado == "morto":
+		em_defesa = false
+		return
+	if not em_defesa and stamina < custo_ataque():
+		em_defesa = true
+		if main and main.hud:
+			main.texto_flutuante("DEFESA", global_position + Vector2(0, -44), Color(0.55, 0.8, 1.0))
+	elif em_defesa and stamina >= stamina_max() - 0.5:
+		em_defesa = false
+
+
 func _sem_stamina() -> void:
 	if t_aviso <= 0.0:
 		main.hud.mensagem("Sem fôlego!", Color(0.8, 0.9, 0.4))
@@ -775,7 +807,7 @@ func receber_dano(quantidade: float, origem: Vector2) -> bool:
 		return false
 	# cada ponto de defesa reduz o dano; 50 de defesa corta metade
 	# defesa dos itens e redução que vem do nível (forte no guerreiro)
-	var final := maxi(1, int(round(quantidade * fator_dano())))
+	var final := maxi(1, int(round(quantidade * fator_dano() * (DANO_DEFESA if em_defesa else 1.0))))
 	if equip.get("escudo", "") != "":
 		treinar("escudo")
 	vida -= final
@@ -785,8 +817,9 @@ func receber_dano(quantidade: float, origem: Vector2) -> bool:
 	# sem invencibilidade depois de apanhar: puxar muitos monstros tem de doer mais
 	t_combate = 5.0
 	main.texto_flutuante(str(final), global_position + Vector2(0, -26), Color(1, 0.35, 0.3))
-	var empurrao := (global_position - origem).normalized() * 14.0
-	move_and_collide(empurrao)
+	if not em_defesa:  # no modo defesa o guerreiro finca o pé
+		var empurrao := (global_position - origem).normalized() * 14.0
+		move_and_collide(empurrao)
 	if vida <= 0.0:
 		morrer()
 	return true
@@ -991,6 +1024,14 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, 190.0, Color(1, 0.85, 0.5, 0.05 * forca))
 		draw_circle(Vector2.ZERO, 120.0, Color(1, 0.85, 0.5, 0.07 * forca))
 		draw_circle(Vector2.ZERO, 60.0, Color(1, 0.9, 0.6, 0.08 * forca))
+	if em_defesa:
+		# escudo azul em volta: modo defesa (sem fôlego)
+		var pul := 0.75 + 0.25 * sin(tempo * 5.0)
+		draw_circle(Vector2.ZERO, 30.0, Color(0.35, 0.6, 1.0, 0.1 * pul))
+		draw_arc(Vector2.ZERO, 30.0, 0, TAU, 32, Color(0.55, 0.8, 1.0, 0.75 * pul), 3.0, true)
+		var esc := Vector2(0, -50)
+		draw_colored_polygon(PackedVector2Array([esc + Vector2(-8, -8), esc + Vector2(8, -8), esc + Vector2(7, 2), esc + Vector2(0, 10), esc + Vector2(-7, 2)]), Color(0.3, 0.5, 0.85, 0.9))
+		draw_polyline(PackedVector2Array([esc + Vector2(-8, -8), esc + Vector2(8, -8), esc + Vector2(7, 2), esc + Vector2(0, 10), esc + Vector2(-7, 2), esc + Vector2(-8, -8)]), Color(0.85, 0.92, 1.0), 1.5, true)
 	if brilho_cura > 0.0:
 		var f := brilho_cura / 0.6
 		draw_circle(Vector2.ZERO, 22.0, Color(0.4, 1.0, 0.5, 0.25 * f))

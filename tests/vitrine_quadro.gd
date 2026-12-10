@@ -22,6 +22,8 @@ func _draw() -> void:
 			_monstros()
 		"dourados":
 			_dourados()
+		"mangue":
+			_mangue()
 
 
 func _itens() -> void:
@@ -127,3 +129,15 @@ func _dourados() -> void:
 		draw_rect(Rect2(c - Vector2(34, 34), Vector2(68, 68)), Color(1, 0.86, 0.2), false, 2.0)
 		Visual.icone(self, ids[i], c, 56.0, tempo)
 		_texto(c + Vector2(0, 50), Data.nome_item(ids[i]), 11, 112)
+## Monstros do mangue (Brasil · Pernambuco): parados em cima, atacando embaixo.
+func _mangue() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.22, 0.2, 0.15))
+	_texto(Vector2(640, 26), "PERNAMBUCO · MANGUE", 20, 800, Color(1, 0.8, 0.5))
+	var lista := [["caranguejo_uca", 2.6], ["guaiamum", 2.4], ["jacare_papo", 1.8], ["homem_caranguejo", 2.4], ["perna_cabeluda", 2.3], ["caranguejo_rei", 1.7]]
+	for i in lista.size():
+		for linha in 2:
+			var c := Vector2(110 + i * 212, 170 + linha * 290)
+			_monstro(lista[i][0], c, lista[i][1], linha == 1)
+			if linha == 0:
+				_texto(c + Vector2(0, 112), Data.INIMIGOS[lista[i][0]]["nome"], 15, 210)
+				_texto(c + Vector2(0, 132), "%d XP" % int(Data.INIMIGOS[lista[i][0]]["xp"]), 14, 210, Color(1, 0.85, 0.4))

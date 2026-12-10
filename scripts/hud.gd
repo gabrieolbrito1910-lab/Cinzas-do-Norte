@@ -1056,6 +1056,7 @@ func _painel_wiki() -> void:
 					["Ilha Esquecida — chão", "Hordas melee de 1800 a 3200 XP. Ao norte, infestações: o melhor lugar para o guerreiro em área."],
 					["Ruínas Altas — andar de cima", "Monstros que atacam de longe, 3400 a 5000 XP. Bom para arqueiro e mago."],
 					["Ilha Gélida (ilha 3)", "Barco por %d moedas. Planície de Neve no sul; Geleira das Hordas (oeste) para lurar, 5 a 10 mil XP; Bosque de Cristal (leste) e Trono do Inverno (norte), monstros de 12 a 20 mil XP para matar um por um. Só aqui cai item laranja." % Data.PRECO_BARCO_ILHA3],
+					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Mangue do Capibaribe (leste) e Lamaçal do Beberibe (meio): hordas para lurar, 9 a 15 mil XP. Mangue Profundo (oeste): Perna Cabeluda (25 mil) e Caranguejo-rei (35 mil), um por um. O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
 					["Mapa", "Toque no minimapa para abrir. Arraste, use pinça ou +/− para zoom, toque num ícone para ver o nome e no chão para marcar um destino (aparece uma seta na tela)."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"sistemas":
@@ -1454,10 +1455,12 @@ func _atualizar_painel_npc() -> void:
 				"porto":
 					info_npc.text = "Ilha Esquecida: hordas de 1800 a 3200 XP no chão e atiradores de 3400 a 5000 XP nas ruínas. Ilha Gélida: hordas de 5 a 10 mil XP na geleira e monstros de 12 a 20 mil XP para matar um por um. Só lá cai item laranja."
 				"ilha":
-					info_npc.text = "Daqui dá para voltar ao Porto ou seguir para a Ilha Gélida, a mais difícil (itens laranja)."
+					info_npc.text = "Daqui dá para voltar ao Porto ou seguir para a Ilha Gélida (itens laranja) ou para Pernambuco, no Brasil (o mais difícil)."
+				"ilha3":
+					info_npc.text = "Pernambuco (Brasil): mangue com hordas de 9 a 15 mil XP e dois monstros de 25 e 35 mil para matar um por um. Laranja cai mais que aqui."
 				_:
 					info_npc.text = "Para voltar, escolha o destino."
-			for destino in ["porto", "ilha", "ilha3"]:
+			for destino in ["porto", "ilha", "ilha3", "pe"]:
 				if destino == aqui:
 					continue
 				var dest: String = destino
@@ -1531,9 +1534,12 @@ func _desenhar_mapa(ci: CanvasItem, destino: Rect2, area: Rect2, marcas_inimigos
 		var dest := Rect2(destino.position + (visivel.position - area.position) * escala, visivel.size * escala)
 		var origem := Rect2(visivel.position / w.CELULA, visivel.size / w.CELULA)
 		ci.draw_texture_rect_region(w.textura_chao, dest, Rect2(origem.position * w.SUB, origem.size * w.SUB))
+		_desenhar_brasil_apagado(ci, destino, area, escala, visivel)
 		ci.draw_texture_rect_region(main.textura_nevoa, dest, origem)
 	var para_tela := func(p: Vector2) -> Vector2:
 		return destino.position + (p - area.position) * escala
+	if not marcas_inimigos and area.intersects(Rect2(w.BR_ORIGEM, Vector2(w.TAMANHO.x - w.BR_ORIGEM.x, w.TAMANHO.y))):
+		_desenhar_contorno_brasil(ci, destino, area, escala)
 	# estradas
 	# só os trechos dentro da área (o minimapa não pode vazar para fora do quadro)
 	var largura_estrada := maxf(1.5, 40.0 * escala)
@@ -1583,6 +1589,50 @@ func _desenhar_mapa(ci: CanvasItem, destino: Rect2, area: Rect2, marcas_inimigos
 	ci.draw_rect(destino, Color(0.6, 0.45, 0.3, 0.9), false, 2.0)
 
 
+## Terra do Brasil ainda não criada (não está na textura do chão): recortada na área visível do mapa.
+func _desenhar_brasil_apagado(ci: CanvasItem, destino: Rect2, area: Rect2, escala: float, visivel: Rect2) -> void:
+	var w: Node = main.world
+	if visivel.end.x < w.BR_INICIO:
+		return
+	var janela := PackedVector2Array([visivel.position, Vector2(visivel.end.x, visivel.position.y), visivel.end, Vector2(visivel.position.x, visivel.end.y)])
+	for pedaco in w.partes_apagadas():
+		for recorte in Geometry2D.intersect_polygons(pedaco, janela):
+			var tela := PackedVector2Array()
+			for q in recorte:
+				tela.append(destino.position + (q - area.position) * escala)
+			ci.draw_colored_polygon(tela, w.COR_TERRA_APAGADA)
+
+
+## Mapa aberto: contorno do Brasil por cima da névoa (o formato aparece mesmo sem explorar)
+## e o nome dos estados já criados.
+func _desenhar_contorno_brasil(ci: CanvasItem, destino: Rect2, area: Rect2, escala: float) -> void:
+	var w: Node = main.world
+	var pts := PackedVector2Array()
+	for q in w.contorno_brasil:
+		pts.append(destino.position + (q - area.position) * escala)
+	pts.append(pts[0])
+	var moldura := PackedVector2Array([destino.position, Vector2(destino.end.x, destino.position.y), destino.end, Vector2(destino.position.x, destino.end.y)])
+	for trecho in Geometry2D.intersect_polyline_with_polygon(pts, moldura):
+		ci.draw_polyline(trecho, Color(0.55, 0.85, 0.5, 0.55), 2.0, true)
+	for id in w.poligonos_estado.keys():
+		var est := PackedVector2Array()
+		for q in w.poligonos_estado[id]:
+			est.append(destino.position + (q - area.position) * escala)
+		est.append(est[0])
+		for trecho in Geometry2D.intersect_polyline_with_polygon(est, moldura):
+			ci.draw_polyline(trecho, Color(1.0, 0.85, 0.4, 0.8), 2.0, true)
+		var centro: Vector2 = destino.position + (w.caixas_estado[id].get_center() - area.position) * escala
+		if not destino.has_point(centro):
+			continue
+		var nome: String = w.ESTADOS[id]["nome"]
+		ci.draw_string_outline(fonte, centro + Vector2(-90, 6), nome, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 4, Color(0, 0, 0, 0.85))
+		ci.draw_string(fonte, centro + Vector2(-90, 6), nome, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color(1, 0.9, 0.55))
+	var rotulo: Vector2 = destino.position + (w.geo(-52.0, -12.0) - area.position) * escala
+	if destino.has_point(rotulo):
+		ci.draw_string_outline(fonte, rotulo + Vector2(-90, 0), "BRASIL", HORIZONTAL_ALIGNMENT_CENTER, 180, 22, 5, Color(0, 0, 0, 0.8))
+		ci.draw_string(fonte, rotulo + Vector2(-90, 0), "BRASIL", HORIZONTAL_ALIGNMENT_CENTER, 180, 22, Color(0.6, 0.9, 0.55, 0.85))
+
+
 func _minimapa(ci: CanvasItem) -> void:
 	var centro: Vector2 = main.player.global_position
 	var area := Rect2(centro - Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA), Vector2(RAIO_MINIMAPA, RAIO_MINIMAPA) * 2.0)
@@ -1602,7 +1652,8 @@ const REGIOES_MAPA := [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3
 	["Bosque Antigo", Vector2(7700, 5200)], ["Costa", Vector2(9700, 6000)], ["Montanhas", Vector2(8400, 1500)],
 	["Ilha Esquecida", Vector2(13850, 7200)], ["Infestação", Vector2(13850, 4500)], ["Ruínas Altas", Vector2(13850, 1500)],
 	["Planície de Neve", Vector2(19900, 7400)], ["Geleira das Hordas", Vector2(18600, 5200)], ["Bosque de Cristal", Vector2(21200, 5200)],
-	["Trono do Inverno", Vector2(19900, 2300)]]
+	["Trono do Inverno", Vector2(19900, 2300)],
+	["Mangue do Capibaribe", Vector2(76880, 19450)], ["Lamaçal do Beberibe", Vector2(74080, 19300)], ["Mangue Profundo", Vector2(70720, 19300)]]
 
 
 func _mapa_inteiro() -> void:
@@ -2082,7 +2133,10 @@ func _draw() -> void:
 	# barras principais
 	_barra(Vector2(20, 20), 320, p.vida, p.vida_max(), Color(0.8, 0.18, 0.2), "VIDA")
 	_barra(Vector2(20, 48), 320, p.mana, p.mana_max(), Color(0.25, 0.4, 0.9), "MANA")
-	_barra(Vector2(20, 76), 320, p.stamina, p.stamina_max(), Color(0.55, 0.75, 0.25), "FÔLEGO")
+	if p.em_defesa:
+		_barra(Vector2(20, 76), 320, p.stamina, p.stamina_max(), Color(0.35, 0.6, 1.0), "FÔLEGO · DEFESA -20%")
+	else:
+		_barra(Vector2(20, 76), 320, p.stamina, p.stamina_max(), Color(0.55, 0.75, 0.25), "FÔLEGO")
 	_barra(Vector2(20, 112), 154, p.fome, 100, Color(0.85, 0.5, 0.2) if p.fome > 25 else Color(1, 0.25, 0.1), "FOME")
 	_barra(Vector2(186, 112), 154, p.sede, p.sede_max(), Color(0.3, 0.7, 0.85) if p.sede > 25 else Color(1, 0.25, 0.1), "SEDE")
 	# nível e XP

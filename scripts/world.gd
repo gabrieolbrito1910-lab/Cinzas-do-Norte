@@ -13,8 +13,14 @@ extends Node2D
 ##  - Ilha Gélida (ilha 3, nível mais alto), mais a leste, só de barco (ILHA3):
 ##      sul = planície de neve (lobos e yetis soltos); oeste = geleira com hordas para lurar (até 10 mil XP);
 ##      leste = bosque de cristal e norte = trono do inverno, monstros fortes para matar um por um (até 20 mil XP).
+##  - Brasil (BR_*), a leste da ilha 3, montado estado por estado. Cada estado é o polígono de verdade
+##    (longitude, latitude) na escala BR_PX_GRAU, então quando todos existirem o mapa tem o formato do Brasil.
+##    A parte do Brasil ainda não criada aparece como terra apagada (dentro do contorno) e não dá para entrar.
+##    Pernambuco (pe): mangue. Leste = Mangue do Capibaribe e meio = Lamaçal do Beberibe (hordas para lurar),
+##    oeste = Mangue Profundo (dois monstros fortes para matar um por um).
 
-const TAMANHO := Vector2(22800, 9000)
+const TAMANHO := Vector2(78800, 55200)
+const ALTURA_ANTIGA := 9000.0     # altura do mapa até a ilha 3 (continente e ilhas ficam em y < 9000)
 const LARGURA_CONTINENTE := 10800.0
 const ILHA := Rect2(11300, 3250, 5100, 5500)
 const ANDAR_CIMA := Rect2(11300, 250, 5100, 2550)
@@ -28,6 +34,39 @@ const ESCADAS := [
 	[Vector2(13850, 3520), Vector2(13850, 2600)],
 	[Vector2(15400, 3560), Vector2(15400, 2600)],
 ]
+
+# ---------------- Brasil ----------------
+const BR_ORIGEM := Vector2(23400, 200)   # onde fica longitude -74, latitude 5,3
+const BR_LON0 := -74.0
+const BR_LAT0 := 5.3
+const BR_PX_GRAU := 1400.0               # pixels por grau (Pernambuco fica com ~9100 x 3000)
+const BR_INICIO := 23300.0               # daqui para a direita (ou abaixo de ALTURA_ANTIGA) é a área do Brasil
+## Contorno do Brasil (longitude, latitude), simplificado. Só para o desenho e o mapa.
+const CONTORNO_BRASIL := [
+	[-51.6, 4.4], [-51.0, 3.5], [-50.0, 1.8], [-49.9, 0.0], [-48.4, -1.0], [-46.0, -1.0], [-44.3, -2.5],
+	[-41.8, -2.8], [-39.0, -3.3], [-37.2, -4.8], [-35.2, -5.2], [-34.8, -7.1], [-34.9, -8.1], [-35.7, -9.6],
+	[-37.0, -11.0], [-38.5, -13.0], [-39.0, -15.0], [-39.2, -17.7], [-39.7, -19.6], [-41.0, -22.0], [-42.0, -23.0],
+	[-44.5, -23.2], [-46.5, -24.1], [-48.0, -25.3], [-48.6, -26.5], [-48.8, -28.5], [-50.0, -30.0], [-51.2, -31.8],
+	[-52.8, -33.7], [-53.5, -33.6], [-53.4, -32.5], [-55.6, -30.8], [-57.6, -30.2], [-55.7, -28.0], [-53.8, -27.1],
+	[-54.6, -25.6], [-54.3, -24.0], [-55.6, -22.6], [-57.9, -22.1], [-57.6, -19.0], [-58.1, -17.5], [-60.2, -16.3],
+	[-60.3, -13.5], [-62.2, -12.9], [-65.4, -10.9], [-66.6, -9.9], [-69.6, -10.9], [-70.6, -11.0], [-70.5, -9.5],
+	[-72.2, -10.0], [-73.2, -9.4], [-74.0, -7.5], [-73.0, -5.0], [-70.0, -4.2], [-69.9, -1.0], [-69.4, 1.1],
+	[-66.8, 1.2], [-65.5, 0.7], [-64.0, 2.0], [-64.8, 4.0], [-63.0, 3.8], [-60.6, 5.2], [-59.9, 4.0], [-59.6, 2.0],
+	[-58.0, 1.5], [-56.0, 1.9], [-54.0, 2.2], [-52.5, 2.5],
+]
+## Estados já criados: nome, bioma e contorno (longitude, latitude). A costa de um estado usa os mesmos
+## pontos do CONTORNO_BRASIL (senão sobra uma faixa de mar ou de terra apagada entre os dois).
+const ESTADOS := {
+	"pe": {"nome": "Pernambuco", "bioma": "mangue", "contorno": [
+		[-34.845, -7.55], [-35.6, -7.4], [-36.5, -7.85], [-37.2, -7.95], [-37.6, -7.4], [-38.6, -7.3], [-39.6, -7.4],
+		[-40.6, -7.4], [-41.2, -7.6], [-41.35, -8.3], [-40.9, -8.9], [-40.4, -9.45], [-39.7, -9.3], [-38.9, -9.0],
+		[-38.2, -9.3], [-37.5, -9.2], [-36.6, -9.3], [-35.9, -9.0], [-35.33, -8.9], [-34.9, -8.1]]},
+}
+## Pernambuco: divisas das partes (x no mapa)
+const PE_LESTE := BR_ORIGEM.x + (-36.6 - BR_LON0) * BR_PX_GRAU   # a leste: Mangue do Capibaribe
+const PE_OESTE := BR_ORIGEM.x + (-39.3 - BR_LON0) * BR_PX_GRAU   # a oeste: Mangue Profundo; entre os dois: Lamaçal do Beberibe
+
+const COR_TERRA_APAGADA := Color(0.16, 0.18, 0.15)   # Brasil ainda não criado
 const CELULA := 80
 const DESLOCAMENTO_SUL := 3000.0
 const LIMITE_SOMBRIO := 3000.0
@@ -53,6 +92,9 @@ var arvores_por_pedaco := {}      # Vector2i -> Array de árvores
 var nos_pedaco := {}              # Vector2i -> Node2D que desenha aquele pedaço
 var estradas: Array = []          # PackedVector2Array suavizadas
 var pilares: Array = []           # colunas das ruínas: [pos, raio]
+var contorno_brasil := PackedVector2Array()   # no mapa
+var poligonos_estado := {}        # id -> PackedVector2Array (no mapa)
+var caixas_estado := {}           # id -> Rect2
 
 var inicio := Vector2(3000, 8600)
 var arena_chefe := Vector2(3000, 3560)
@@ -89,6 +131,10 @@ var pontos_fogueira: Array = [
 	Vector2(18450, 3700),  # beira da geleira
 	Vector2(21350, 3700),  # beira do bosque de cristal
 	Vector2(19900, 1700),  # trono do inverno
+	# Brasil · Pernambuco
+	Vector2(77440, 18800), # acampamento do Recife
+	Vector2(74080, 19590), # lamaçal do Beberibe
+	Vector2(70580, 19450), # mangue profundo
 ]
 
 ## Vilas: casas de madeira prontas e moradores (NPCs).
@@ -111,11 +157,16 @@ var vilas: Array = [
 		"casas": [Vector2(19590, 8300), Vector2(20210, 8300)],
 		"npcs": [{"tipo": "barqueiro", "pos": Vector2(19900, 8400)}, {"tipo": "mercador", "pos": Vector2(20070, 8080)},
 			{"tipo": "ferreiro", "pos": Vector2(19730, 8080)}]},
+	{"nome": "Recife", "centro": Vector2(77440, 18990),
+		"casas": [Vector2(77130, 19040), Vector2(77750, 19040)],
+		"npcs": [{"tipo": "barqueiro", "pos": Vector2(77790, 19200)}, {"tipo": "mercador", "pos": Vector2(77610, 18820)},
+			{"tipo": "ferreiro", "pos": Vector2(77270, 18820)}]},
 ]
 ## Onde o barco deixa o jogador.
 const CAIS_PORTO := Vector2(9560, 7700)
 const CAIS_ILHA := Vector2(13850, 8340)
 const CAIS_ILHA3 := Vector2(19900, 8340)
+const CAIS_PE := Vector2(77620, 19200)
 
 ## Estradas (pontos de controle; são suavizadas na geração).
 const ROTAS := [
@@ -133,7 +184,7 @@ const ROTAS := [
 
 ## 0 no extremo sul, 1 no norte do mapa antigo (continua 1 nas Terras Sombrias).
 func zona(pos: Vector2) -> float:
-	return clampf(1.0 - (pos.y - DESLOCAMENTO_SUL) / (TAMANHO.y - DESLOCAMENTO_SUL), 0.0, 1.0)
+	return clampf(1.0 - (pos.y - DESLOCAMENTO_SUL) / (ALTURA_ANTIGA - DESLOCAMENTO_SUL), 0.0, 1.0)
 
 
 ## 0 fora das Terras Sombrias, 1 dentro (com transição depois do Guardião).
@@ -167,6 +218,73 @@ func na_ilha3(pos: Vector2) -> bool:
 	return ILHA3.grow(250.0).has_point(pos)
 
 
+## Ponto no mapa de uma longitude/latitude do Brasil.
+static func geo(lon: float, lat: float) -> Vector2:
+	return BR_ORIGEM + Vector2((lon - BR_LON0) * BR_PX_GRAU, (BR_LAT0 - lat) * BR_PX_GRAU)
+
+
+static func _poligono_geo(pontos: Array) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for ll in pontos:
+		pts.append(geo(float(ll[0]), float(ll[1])))
+	return pts
+
+
+func _montar_brasil() -> void:
+	contorno_brasil = _poligono_geo(CONTORNO_BRASIL)
+	for id in ESTADOS.keys():
+		var poly := _poligono_geo(ESTADOS[id]["contorno"])
+		poligonos_estado[id] = poly
+		var caixa := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			caixa = caixa.expand(q)
+		caixas_estado[id] = caixa
+
+
+## Estado do Brasil (já criado) onde fica a posição, ou "".
+func estado_em(pos: Vector2) -> String:
+	if pos.x < BR_INICIO:
+		return ""
+	for id in caixas_estado.keys():
+		if caixas_estado[id].grow(10.0).has_point(pos) and Geometry2D.is_point_in_polygon(pos, poligonos_estado[id]):
+			return id
+	return ""
+
+
+## Distância até a borda do estado (onde fica a parede invisível com o mar e a terra não criada).
+func distancia_borda_estado(pos: Vector2, id: String) -> float:
+	var poly: PackedVector2Array = poligonos_estado[id]
+	var menor := INF
+	for k in poly.size():
+		var q := Geometry2D.get_closest_point_to_segment(pos, poly[k], poly[(k + 1) % poly.size()])
+		menor = minf(menor, pos.distance_to(q))
+	return menor
+
+
+func no_brasil(pos: Vector2) -> bool:
+	return estado_em(pos) != ""
+
+
+## Parte de Pernambuco: "capibaribe" (leste, perto do mar), "beberibe" (meio) ou "fundo" (oeste).
+func parte_pe(pos: Vector2) -> String:
+	if pos.x >= PE_LESTE:
+		return "capibaribe"
+	if pos.x >= PE_OESTE:
+		return "beberibe"
+	return "fundo"
+
+
+## Leito do rio Capibaribe: y do meio do rio para um x (de RIO_INICIO até o mar). Desce do agreste
+## mais ao sul e chega ao mar ao norte do acampamento do Recife.
+const RIO_INICIO := BR_ORIGEM.x + (-38.0 - BR_LON0) * BR_PX_GRAU
+
+
+func y_rio_capibaribe(x: float) -> float:
+	var lon := BR_LON0 + (x - BR_ORIGEM.x) / BR_PX_GRAU
+	var lat := lerpf(-8.35, -7.85, smoothstep(-37.5, -35.6, lon)) + 0.06 * sin(lon * 6.0)
+	return BR_ORIGEM.y + (BR_LAT0 - lat) * BR_PX_GRAU
+
+
 ## Qualquer uma das ilhas (2, ruínas ou 3): o que fica além do mar.
 func alem_mar(pos: Vector2) -> bool:
 	return pos.x >= LARGURA_CONTINENTE
@@ -191,6 +309,16 @@ func _distancia_borda(pos: Vector2, r: Rect2) -> float:
 
 
 func nome_regiao(pos: Vector2) -> String:
+	if pos.x >= BR_INICIO:
+		match estado_em(pos):
+			"pe":
+				match parte_pe(pos):
+					"capibaribe":
+						return "Mangue do Capibaribe"
+					"beberibe":
+						return "Lamaçal do Beberibe"
+				return "Mangue Profundo"
+		return "Brasil"
 	if na_ilha3(pos):
 		match parte_ilha3(pos):
 			"sul":
@@ -290,10 +418,26 @@ func gerar(semente: int) -> void:
 	var areia := Color(0.72, 0.65, 0.47)
 	var rocha := Color(0.33, 0.31, 0.32)
 	var celulas_sul := DESLOCAMENTO_SUL / CELULA
-	for y in linhas:
-		for x in colunas:
-			var centro := Vector2((x + 0.5) * CELULA, (y + 0.5) * CELULA)
+	_montar_brasil()
+	var faixas_brasil := _faixas(contorno_brasil)
+	var faixas_estados := {}
+	for id in poligonos_estado.keys():
+		faixas_estados[id] = _faixas(poligonos_estado[id])
+	var cor_oceano := Color(0.08, 0.2, 0.34)
+	# começa tudo como oceano; o mapa antigo e o Brasil pintam por cima
+	mar.fill(1)
+	agua.fill(1)
+	cores.fill(cor_oceano)
+	_pintar_brasil(faixas_brasil, faixas_estados, ruido, ruido_agua)
+	_secar_terra_apagada(faixas_brasil)
+	var colunas_antigas := mini(colunas, int(BR_INICIO / CELULA))
+	var linhas_antigas := mini(linhas, int(ALTURA_ANTIGA / CELULA))
+	for y in linhas_antigas:
+		var cy := (y + 0.5) * CELULA
+		for x in colunas_antigas:
+			var centro := Vector2((x + 0.5) * CELULA, cy)
 			var i := y * colunas + x
+			mar[i] = 0
 			var n := ruido.get_noise_2d(x, y - celulas_sul)
 			var na := ruido_agua.get_noise_2d(x, y - celulas_sul)
 			var base: Color
@@ -362,13 +506,13 @@ func gerar(semente: int) -> void:
 	var rng3 := RandomNumberGenerator.new()
 	rng3.seed = semente + 21
 	for _i in 900:
-		var p := Vector2(rng3.randf_range(LARGURA_ANTIGA + 80, INICIO_COSTA - 120), rng3.randf_range(LIMITE_SOMBRIO + 120, TAMANHO.y - 80))
+		var p := Vector2(rng3.randf_range(LARGURA_ANTIGA + 80, INICIO_COSTA - 120), rng3.randf_range(LIMITE_SOMBRIO + 120, ALTURA_ANTIGA - 80))
 		_tentar_arvore(p, rng3.randf_range(20, 32))
 	for _i in 120:
-		var p := Vector2(rng3.randf_range(LARGURA_ANTIGA + 80, INICIO_MAR - 100), rng3.randf_range(LIMITE_SOMBRIO + 120, TAMANHO.y - 80))
+		var p := Vector2(rng3.randf_range(LARGURA_ANTIGA + 80, INICIO_MAR - 100), rng3.randf_range(LIMITE_SOMBRIO + 120, ALTURA_ANTIGA - 80))
 		_tentar_rocha(p, rng3.randf_range(12, 26))
 	for _i in 160:
-		var p := Vector2(rng3.randf_range(LARGURA_ANTIGA + 100, INICIO_COSTA - 150), rng3.randf_range(LIMITE_SOMBRIO + 200, TAMANHO.y - 100))
+		var p := Vector2(rng3.randf_range(LARGURA_ANTIGA + 100, INICIO_COSTA - 150), rng3.randf_range(LIMITE_SOMBRIO + 200, ALTURA_ANTIGA - 100))
 		if is_agua(p) or _area_protegida(p, -120.0) or is_estrada(p) or _perto_de_vila(p, 350.0):
 			continue
 		pos_arbustos.append(p)
@@ -402,6 +546,22 @@ func gerar(semente: int) -> void:
 	for _i in 120:
 		var p := Vector2(rng5.randf_range(ILHA3.position.x + 300, ILHA3.end.x - 300), rng5.randf_range(ILHA3.position.y + 300, ILHA3.end.y - 300))
 		_tentar_rocha(p, rng5.randf_range(14, 30))
+	# Brasil · Pernambuco: árvores de mangue (fechado no oeste e na beira do rio, aberto onde ficam as hordas)
+	var rng6 := RandomNumberGenerator.new()
+	rng6.seed = semente + 2026
+	var caixa_pe: Rect2 = caixas_estado["pe"]
+	for _i in 1100:
+		var p := Vector2(rng6.randf_range(caixa_pe.position.x, caixa_pe.end.x), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
+		if estado_em(p) != "pe":
+			continue
+		var beira_rio := p.x > RIO_INICIO and absf(p.y - y_rio_capibaribe(p.x)) < 320.0
+		if parte_pe(p) != "fundo" and not beira_rio and rng6.randf() < 0.65:
+			continue  # lama aberta para juntar as hordas
+		_tentar_arvore(p, rng6.randf_range(20, 30))
+	for _i in 160:
+		var p := Vector2(rng6.randf_range(caixa_pe.position.x, caixa_pe.end.x), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
+		if estado_em(p) == "pe":
+			_tentar_rocha(p, rng6.randf_range(14, 26))
 	# arbustos garantidos perto do início
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
@@ -442,6 +602,98 @@ func _gerar_estradas() -> void:
 						var cy := int(q.y / CELULA)
 						if cx >= 0 and cy >= 0 and cx < colunas and cy < linhas:
 							na_estrada[cy * colunas + cx] = 1
+
+
+## Para cada linha de células, os x onde a linha cruza a borda do polígono (ordenados).
+## Dentro = número ímpar de cruzamentos à esquerda. Bem mais rápido que testar célula por célula.
+func _faixas(poly: PackedVector2Array) -> Dictionary:
+	var faixas := {}
+	var n := poly.size()
+	for y in linhas:
+		var cy := (y + 0.5) * CELULA
+		var xs: Array = []
+		for k in n:
+			var a := poly[k]
+			var b := poly[(k + 1) % n]
+			if (a.y <= cy and b.y > cy) or (b.y <= cy and a.y > cy):
+				xs.append(a.x + (cy - a.y) / (b.y - a.y) * (b.x - a.x))
+		if xs.size() > 0:
+			xs.sort()
+			faixas[y] = xs
+	return faixas
+
+
+static func _dentro_faixa(faixas: Dictionary, y: int, x: float) -> bool:
+	var xs: Array = faixas.get(y, [])
+	var dentro := false
+	for cruza in xs:
+		if cruza > x:
+			break
+		dentro = not dentro
+	return dentro
+
+
+## Pinta os estados criados do Brasil (só as células dentro dos contornos, linha por linha); o resto fica oceano.
+## A terra ainda não criada é um polígono desenhado por cima do oceano (`_desenhar_terra_apagada`), não entra na textura.
+func _pintar_brasil(faixas_brasil: Dictionary, faixas_estados: Dictionary, ruido: FastNoiseLite, ruido_agua: FastNoiseLite) -> void:
+	for id in faixas_estados.keys():
+		for y in faixas_estados[id].keys():
+			var xs: Array = faixas_estados[id][y]
+			for k in range(0, xs.size() - 1, 2):
+				var x0 := maxi(0, int(ceil(xs[k] / CELULA - 0.5)))
+				var x1 := mini(colunas - 1, int(floor(xs[k + 1] / CELULA - 0.5)))
+				for x in range(x0, x1 + 1):
+					var i: int = y * colunas + x
+					mar[i] = 0
+					_celula_estado(Vector2((x + 0.5) * CELULA, (y + 0.5) * CELULA), x, y, i, faixas_brasil, ruido, ruido_agua)
+
+
+## Em volta de cada estado: a terra ainda não criada não é água (senão aparece "beber" e brilho de água na divisa).
+func _secar_terra_apagada(faixas_brasil: Dictionary) -> void:
+	for id in poligonos_estado.keys():
+		var c: Rect2 = caixas_estado[id].grow(6.0 * CELULA)
+		for y in range(maxi(0, int(c.position.y / CELULA)), mini(linhas, int(c.end.y / CELULA) + 1)):
+			for x in range(maxi(0, int(c.position.x / CELULA)), mini(colunas, int(c.end.x / CELULA) + 1)):
+				var i := y * colunas + x
+				if mar[i] == 1 and _dentro_faixa(faixas_brasil, y, (x + 0.5) * CELULA):
+					mar[i] = 0
+					agua[i] = 0
+					cores[i] = COR_TERRA_APAGADA
+
+
+## Célula de um estado criado (por enquanto só Pernambuco, mangue).
+func _celula_estado(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dictionary,
+		ruido: FastNoiseLite, ruido_agua: FastNoiseLite) -> void:
+	agua[i] = 0
+	var n := ruido.get_noise_2d(x, y)
+	var na := ruido_agua.get_noise_2d(x, y)
+	# mangue (Pernambuco)
+	var lama := Color(0.3, 0.26, 0.19)
+	var verde := Color(0.13, 0.24, 0.15)
+	var cor := lama.lerp(verde, clampf(0.5 + n * 1.2, 0.0, 1.0))
+	match parte_pe(centro):
+		"beberibe":
+			cor = cor.lerp(Color(0.26, 0.22, 0.16), 0.35)   # mais lama
+		"fundo":
+			cor = cor.darkened(0.25).lerp(Color(0.08, 0.16, 0.11), 0.3)  # mangue fechado e escuro
+	# praia de lama perto do mar (o mar é o que fica fora do contorno do Brasil)
+	if centro.x > PE_LESTE + 1000.0 and _perto_do_oceano(centro, faixas_brasil, 3):
+		cor = Color(0.5, 0.45, 0.34)
+	cores[i] = cor.lightened(n * 0.05) if n > 0.0 else cor.darkened(-n * 0.07)
+	# canais do mangue (gamboas) e o rio Capibaribe, longe do acampamento
+	var no_rio := centro.x > RIO_INICIO and absf(centro.y - y_rio_capibaribe(centro.x)) < 90.0
+	var gamboa := na < -0.5 and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0)
+	if (no_rio or gamboa) and not centro.distance_to(CAIS_PE) < 400.0:
+		agua[i] = 1
+
+
+func _perto_do_oceano(centro: Vector2, faixas_brasil: Dictionary, celulas: int) -> bool:
+	var y := int(centro.y / CELULA)
+	for dy in range(-celulas, celulas + 1):
+		for dx in range(-celulas, celulas + 1):
+			if not _dentro_faixa(faixas_brasil, y + dy, centro.x + dx * CELULA):
+				return true
+	return false
 
 
 ## Cor de uma célula da ilha/ruínas/mar distante (e marca o mar).
@@ -493,6 +745,8 @@ func _celula_ilha(centro: Vector2, n: float, _na: float, ruido_costa: FastNoiseL
 
 
 func _tipo_arvore(p: Vector2) -> String:
+	if p.x >= BR_INICIO:
+		return "mangue"
 	if na_ilha3(p):
 		return "cristal" if parte_ilha3(p) in ["cristal", "trono"] else "nevado"
 	if na_ilha(p):
@@ -537,6 +791,8 @@ func _tentar_rocha(p: Vector2, r: float) -> void:
 		cor = Color(0.18, 0.16, 0.16)
 	elif na_ilha3(p):
 		cor = Color(0.62, 0.7, 0.8)
+	elif p.x >= BR_INICIO:
+		cor = Color(0.36, 0.29, 0.21)  # monte de lama
 	rochas.append([p, r, cor])
 	_criar_colisor(p, r)
 
@@ -588,7 +844,19 @@ func _criar_bordas() -> void:
 	# em volta da ilha e das ruínas (o mar entre a ilha 2 e a ilha 3 só se atravessa de barco)
 	_criar_retangulo(Rect2(ILHA.end.x + 100.0, -200, ILHA3.position.x - 100.0 - (ILHA.end.x + 100.0), TAMANHO.y + 400))
 	# em volta da Ilha Gélida
-	_criar_retangulo(Rect2(ILHA3.end.x + 100.0, -200, TAMANHO.x - ILHA3.end.x + 200.0, TAMANHO.y + 400))
+	_criar_retangulo(Rect2(ILHA3.end.x + 100.0, -200, BR_INICIO - ILHA3.end.x - 100.0, ALTURA_ANTIGA + 200))
+	# embaixo do mapa antigo (o mundo ficou mais alto por causa do Brasil)
+	_criar_retangulo(Rect2(-200, ALTURA_ANTIGA, BR_INICIO + 200, TAMANHO.y - ALTURA_ANTIGA + 200))
+	# Brasil: cada estado criado é cercado pela própria borda (mar e terra ainda não criada)
+	for id in poligonos_estado.keys():
+		var corpo := StaticBody2D.new()
+		var forma := CollisionPolygon2D.new()
+		forma.build_mode = CollisionPolygon2D.BUILD_SEGMENTS
+		var pts: PackedVector2Array = poligonos_estado[id].duplicate()
+		pts.append(pts[0])
+		forma.polygon = pts
+		corpo.add_child(forma)
+		add_child(corpo)
 	_criar_retangulo(Rect2(ILHA3.position.x - 100.0, ILHA3.end.y + 100.0, ILHA3.size.x + 200.0, 400))
 	_criar_retangulo(Rect2(ILHA3.position.x - 100.0, -200, ILHA3.size.x + 200.0, ILHA3.position.y + 100.0))
 	_criar_retangulo(Rect2(ILHA.position.x - 100.0, ILHA.end.y + 100.0, ILHA.size.x + 200.0, 400))
@@ -663,6 +931,13 @@ func _montar_desenho() -> void:
 	chao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	chao.z_index = -3
 	add_child(chao)
+	# Brasil ainda não criado: terra apagada por cima do oceano (o formato do Brasil aparece aos poucos)
+	var apagada := Node2D.new()
+	apagada.name = "BrasilApagado"
+	apagada.z_index = -3
+	add_child(apagada)
+	apagada.draw.connect(_desenhar_terra_apagada.bind(apagada))
+	apagada.queue_redraw()
 	# brilho da água que se mexe (só o que está na tela)
 	var brilho := Node2D.new()
 	brilho.name = "BrilhoAgua"
@@ -747,46 +1022,104 @@ func _montar_desenho() -> void:
 	arena.queue_redraw()
 
 
+## Pedaços do Brasil que ainda não foram criados (contorno do Brasil menos os estados), em volta de BR_ORIGEM.
+var _partes_apagadas: Array = []
+
+
+func partes_apagadas() -> Array:
+	if not _partes_apagadas.is_empty():
+		return _partes_apagadas
+	var resto: Array = [contorno_brasil]
+	for id in poligonos_estado.keys():
+		var novo: Array = []
+		for pedaco in resto:
+			novo.append_array(Geometry2D.clip_polygons(pedaco, poligonos_estado[id]))
+		resto = novo
+	_partes_apagadas = resto
+	return resto
+
+
+func _desenhar_terra_apagada(no: Node2D) -> void:
+	# desenha em volta de BR_ORIGEM (coordenadas menores: a conta do polígono não perde precisão)
+	no.draw_set_transform(BR_ORIGEM)
+	for pedaco: PackedVector2Array in partes_apagadas():
+		var local := PackedVector2Array()
+		for q in pedaco:
+			local.append(q - BR_ORIGEM)
+		no.draw_colored_polygon(local, COR_TERRA_APAGADA)
+		local.append(local[0])
+		no.draw_polyline(local, Color(0.1, 0.11, 0.1), 10.0)
+	# borda de cada estado criado com a terra apagada: névoa
+	for id in poligonos_estado.keys():
+		var local := PackedVector2Array()
+		for q in poligonos_estado[id]:
+			local.append(q - BR_ORIGEM)
+		local.append(local[0])
+		no.draw_polyline(local, Color(0.75, 0.78, 0.8, 0.18), 90.0)
+		no.draw_polyline(local, Color(0.85, 0.88, 0.9, 0.25), 30.0)
+	no.draw_set_transform(Vector2.ZERO)
+
+
 ## Textura do chão: 2 pixels por célula, com a borda de cada célula "tremida" (fica orgânica),
 ## um granulado leve e uma margem clara onde a terra encosta na água doce.
+## Mapa grande (Brasil): células "lisas" (iguais às 4 vizinhas, como o oceano e a terra ainda não criada)
+## são pintadas em faixas de uma vez; só as outras passam pelo tremido pixel a pixel.
 func _imagem_chao() -> Image:
 	var cor_agua := Color(0.16, 0.29, 0.37)
 	var cor_pantano := Color(0.1, 0.13, 0.12)
 	var cor_gelo_agua := Color(0.3, 0.45, 0.55)
-	# cor final de cada célula e se é margem (terra encostada em lago/rio)
-	var final := PackedColorArray()
-	final.resize(colunas * linhas)
-	for y in linhas:
-		for x in colunas:
-			var i := y * colunas + x
-			if agua[i] == 1 and mar[i] == 0:
-				var pos := Vector2(x * CELULA, y * CELULA)
-				final[i] = cor_gelo_agua if na_ilha3(pos) else cor_agua.lerp(cor_pantano, escuridao(pos))
-			else:
-				var c := cores[i]
-				if agua[i] == 0 and _encosta_em_agua(x, y):
-					c = c.lerp(Color(0.62, 0.58, 0.45), 0.35)  # margem (areia molhada)
-				final[i] = c
+	var cor_mangue_agua := Color(0.2, 0.28, 0.25)
+	var cor_oceano := Color(0.08, 0.2, 0.34)
 	var largura := colunas * SUB
 	var altura := linhas * SUB
-	var dados := PackedByteArray()
-	dados.resize(largura * altura * 3)
-	var k := 0
-	for sy in altura:
-		for sx in largura:
-			var h := ((sx * 73856093) ^ (sy * 19349663)) & 0xFFFF
-			var h2 := ((sx * 83492791) ^ (sy * 2971215073)) & 0xFFFF
-			# borda tremida: às vezes pega a cor da célula vizinha
-			var cx := int((sx + (h / 65535.0 - 0.5) * 1.1) / SUB)
-			var cy := int((sy + (h2 / 65535.0 - 0.5) * 1.1) / SUB)
-			cx = clampi(cx, 0, colunas - 1)
-			cy = clampi(cy, 0, linhas - 1)
-			var c := final[cy * colunas + cx]
-			var grao := 1.0 + ((h ^ h2) & 0xFF) / 255.0 * 0.07 - 0.035
-			dados[k] = clampi(int(c.r * grao * 255.0), 0, 255)
-			dados[k + 1] = clampi(int(c.g * grao * 255.0), 0, 255)
-			dados[k + 2] = clampi(int(c.b * grao * 255.0), 0, 255)
-			k += 3
+	var img := Image.create(largura, altura, false, Image.FORMAT_RGB8)
+	img.fill(cor_oceano)
+	# só onde há terra: o mapa antigo e a caixa de cada estado criado (o resto é oceano liso)
+	var regioes: Array = [Rect2i(0, 0, mini(colunas, int(BR_INICIO / CELULA)), mini(linhas, int(ALTURA_ANTIGA / CELULA)))]
+	for id in caixas_estado.keys():
+		var c: Rect2 = caixas_estado[id]
+		var r := Rect2i(int(c.position.x / CELULA) - 2, int(c.position.y / CELULA) - 2, int(c.size.x / CELULA) + 5, int(c.size.y / CELULA) + 5)
+		regioes.append(r.intersection(Rect2i(0, 0, colunas, linhas)))
+	# cor final de cada célula e se é margem (terra encostada em lago/rio)
+	var final := cores.duplicate()
+	for reg: Rect2i in regioes:
+		for y in range(reg.position.y, reg.end.y):
+			for x in range(reg.position.x, reg.end.x):
+				var i := y * colunas + x
+				if mar[i] == 1:
+					continue
+				if agua[i] == 1:
+					var pos := Vector2(x * CELULA, y * CELULA)
+					if pos.x >= BR_INICIO:
+						final[i] = cor_mangue_agua
+					else:
+						final[i] = cor_gelo_agua if na_ilha3(pos) else cor_agua.lerp(cor_pantano, escuridao(pos))
+				elif _encosta_em_agua(x, y):
+					final[i] = cores[i].lerp(Color(0.62, 0.58, 0.45), 0.35)  # margem (areia molhada)
+	var dados := img.get_data()
+	for reg: Rect2i in regioes:
+		for cy0 in range(reg.position.y, reg.end.y):
+			for cx0 in range(reg.position.x, reg.end.x):
+				var i0 := cy0 * colunas + cx0
+				var c0 := final[i0]
+				if c0 == cor_oceano and (cx0 == 0 or final[i0 - 1] == c0) and (cx0 == colunas - 1 or final[i0 + 1] == c0) \
+						and (cy0 == 0 or final[i0 - colunas] == c0) and (cy0 == linhas - 1 or final[i0 + colunas] == c0):
+					continue  # oceano liso: já está pintado
+				for oy in SUB:
+					var sy := cy0 * SUB + oy
+					for ox in SUB:
+						var sx := cx0 * SUB + ox
+						var h := ((sx * 73856093) ^ (sy * 19349663)) & 0xFFFF
+						var h2 := ((sx * 83492791) ^ (sy * 2971215073)) & 0xFFFF
+						# borda tremida: às vezes pega a cor da célula vizinha
+						var cx := clampi(int((sx + (h / 65535.0 - 0.5) * 1.1) / SUB), 0, colunas - 1)
+						var cy := clampi(int((sy + (h2 / 65535.0 - 0.5) * 1.1) / SUB), 0, linhas - 1)
+						var c := final[cy * colunas + cx]
+						var grao := 1.0 + ((h ^ h2) & 0xFF) / 255.0 * 0.07 - 0.035
+						var k := (sy * largura + sx) * 3
+						dados[k] = clampi(int(c.r * grao * 255.0), 0, 255)
+						dados[k + 1] = clampi(int(c.g * grao * 255.0), 0, 255)
+						dados[k + 2] = clampi(int(c.b * grao * 255.0), 0, 255)
 	return Image.create_from_data(largura, altura, false, Image.FORMAT_RGB8, dados)
 
 
@@ -819,8 +1152,8 @@ func _detalhes_do_chao(grupos: Dictionary) -> void:
 				var i := _celula(p)
 				if i < 0 or cores[i].a <= 0.0:
 					continue
-				if alem_mar(p) and not (ILHA.has_point(p) or ILHA3.has_point(p) or ANDAR_CIMA.has_point(p)):
-					continue  # mar aberto
+				if alem_mar(p) and not (ILHA.has_point(p) or ILHA3.has_point(p) or ANDAR_CIMA.has_point(p) or no_brasil(p)):
+					continue  # mar aberto e terra do Brasil ainda não criada
 				_no_pedaco(grupos, p, ["detalhe", p, tipo, rng.randf()])
 
 
@@ -938,6 +1271,21 @@ func _desenhar_pedaco(no: Node2D, coisas: Array, lista_arvores: Array) -> void:
 ## Um detalhe do chão conforme a região. Risquinhos vão para a lista (uma chamada só no fim).
 func _detalhe(no: Node2D, p: Vector2, tipo: int, sorte: float, riscos: PackedVector2Array, cores_riscos: PackedColorArray) -> void:
 	var base := cores[_celula(p)]
+	if p.x >= BR_INICIO:
+		# mangue: tocas de caranguejo, raizinhas saindo da lama e capim
+		if tipo < 2:
+			_disco(no, p, 3.2 + sorte * 2.2, base.darkened(0.5))
+			_disco(no, p + Vector2(1, -1), 1.6 + sorte, Color(0.05, 0.04, 0.03))
+		elif tipo < 4:
+			var raiz := Color(0.32, 0.22, 0.14, 0.9)
+			for k in 3:
+				var a := sorte * 6.0 + k * 2.1
+				riscos.append(p)
+				riscos.append(p + Vector2.from_angle(a) * (8.0 + k * 2.0))
+				cores_riscos.append(raiz)
+		else:
+			_riscos_tufo(p, Color(0.3, 0.42, 0.22, 0.8), riscos, cores_riscos, 4, 11.0)
+		return
 	if na_ilha3(p):
 		# neve brilhando / lasquinha de gelo
 		if tipo < 3:
@@ -998,6 +1346,26 @@ func _desenhar_arvore(no: Node2D, a: Dictionary) -> void:
 		return
 	var semente := p.x * 0.13 + p.y * 0.07
 	match tipo:
+		"mangue":
+			# mangue visto de cima: raízes em arco saindo para os lados e copa baixa (desenha em volta do zero)
+			no.draw_set_transform(p)
+			_disco(no, Vector2(8, 10), r * 1.05, Color(0, 0, 0, 0.3))
+			var raiz := Color(0.36, 0.25, 0.16)
+			var linhas_raiz := PackedVector2Array()
+			for k in 7:
+				var ang := k * TAU / 7.0 + fmod(semente, TAU)
+				var d := Vector2.from_angle(ang)
+				var meio := d * r * 0.9 + d.orthogonal() * r * 0.25
+				linhas_raiz.append_array(PackedVector2Array([d * r * 0.2, meio, meio, d * r * 1.35]))
+			no.draw_multiline(linhas_raiz, raiz, 3.0)  # todas as raízes numa chamada só
+			var copa := Color(0.1, 0.27, 0.14)
+			_disco(no, Vector2.ZERO, r * 1.0, copa.darkened(0.3))
+			for k in 4:
+				var c := Vector2.from_angle(k * TAU / 4.0 + semente * 0.5) * r * 0.42
+				_disco(no, c, r * 0.52, copa)
+			_disco(no, Vector2(-r * 0.15, -r * 0.2), r * 0.38, copa.lightened(0.14))
+			_disco(no, Vector2(r * 0.25, -r * 0.3), r * 0.16, Color(0.75, 0.72, 0.35))  # florzinha amarela do mangue
+			no.draw_set_transform(Vector2.ZERO)
 		"palmeira":
 			# folhas longas saindo do centro
 			_disco(no, p + Vector2(7, 9), r * 0.7, Color(0, 0, 0, 0.3))
