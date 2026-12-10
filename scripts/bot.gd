@@ -2,7 +2,9 @@ extends Node
 ## Caça automática (bot). Ligado pelo botão AUTO.
 ##
 ## O que ele faz, em ordem de prioridade:
-##  1. Se a vida está baixa: poção de vida ou magia de cura.
+##  1. Vida abaixo de 70%: magia de cura; abaixo de 40%: poção primeiro.
+##  Magias vêm antes do ataque comum. O fôlego é gasto até acabar e depois
+##  carrega até 100% antes de atacar de novo (enquanto isso, só magias).
 ##  2. Come quando tem fome; acende a luz no escuro.
 ##  3. Rola para escapar quando um monstro perto termina o aviso de ataque.
 ##  4. Escolhe o monstro mais perto dentro da área de caça (não puxa chefes).
@@ -19,12 +21,17 @@ var centro := Vector2.ZERO
 var alvo: Node2D = null
 var t_decisao := 0.0
 var t_desvio := 0.0
+var recarregando := false     # fôlego acabou: espera encher até 100% para atacar de novo
+
+const VIDA_CURA := 0.7         # magia de cura abaixo disso
+const VIDA_POCAO := 0.4        # poção abaixo disso
 
 
 func ligar() -> void:
 	ativo = true
 	centro = main.player.global_position
 	alvo = null
+	recarregando = false
 	main.player.usar_arma_da_melhor_skill()
 	main.hud.mensagem("Caça automática ligada. A área de caça é aqui.", Color(0.6, 1, 0.6))
 
@@ -59,12 +66,17 @@ func _physics_process(delta: float) -> void:
 	t_desvio -= delta
 	var dedo_no_joystick: bool = main.hud.dedo_joystick != -1
 
-	# 1. sobreviver
-	if p.vida < p.vida_max() * 0.4:
-		if p.mochila.has("pocao_vida"):
-			p.usar_item("pocao_vida")
-		else:
-			p.lancar_magia(1)  # a 2ª magia de toda vocação é a cura
+	# 1. sobreviver (a 2ª magia de toda vocação é a cura)
+	if p.vida < p.vida_max() * VIDA_POCAO and p.mochila.has("pocao_vida") and t_decisao <= 0.0:
+		p.usar_item("pocao_vida")
+		t_decisao = 1.0
+	elif p.vida < p.vida_max() * VIDA_CURA:
+		_tentar_magia(p, 1)
+	# fôlego: gasta tudo, depois carrega até o fim
+	if p.stamina < p.custo_ataque():
+		recarregando = true
+	elif recarregando and p.stamina >= p.stamina_max() - 0.5:
+		recarregando = false
 	# 2. necessidades
 	if p.fome < 30.0 and t_decisao <= 0.0:
 		p.comer()
@@ -117,16 +129,12 @@ func _physics_process(delta: float) -> void:
 			elif dist < perto:
 				mover = -ate.normalized()
 			if dist < alcance * 0.85:
-				p.atacar()
-				if p.mana > p.mana_max() * 0.5:
-					p.lancar_magia(0)
+				_atacar(p)
 		else:
 			if dist > 38.0:
 				mover = ate.normalized()
 			if dist < 60.0:
-				p.atacar()
-				if p.mana > p.mana_max() * 0.6:
-					p.lancar_magia(0)
+				_atacar(p)
 	else:
 		# 5. voltar ao centro
 		# patrulha: vai até o monstro mais perto que mora dentro da área
@@ -137,6 +145,40 @@ func _physics_process(delta: float) -> void:
 			mover = (centro - p.global_position).normalized()
 	if not dedo_no_joystick:
 		p.entrada = mover
+
+
+## Magia de ataque primeiro; o ataque comum só se a magia não saiu e o fôlego não está carregando.
+func _atacar(p: Node) -> void:
+	if _tentar_magia(p, 0, _custo_cura(p)):
+		return
+	if recarregando:
+		return
+	# mago/curandeiro: o orbe gasta mana; guarda sempre o bastante para uma cura
+	if p.vocacao in ["mago", "curandeiro"] and p.mana >= p.CUSTO_ORBE and p.mana < p.CUSTO_ORBE + _custo_cura(p):
+		return
+	p.atacar()
+
+
+## Lança a magia só se ela pode sair agora (sem mensagens de "sem mana" ou "vida cheia").
+## reserva: mana que precisa sobrar depois (para a cura).
+func _tentar_magia(p: Node, indice: int, reserva: float = 0.0) -> bool:
+	var lista: Array = p.magias()
+	if indice >= lista.size() or p.estado != "normal" or p.cd_magia > 0.0:
+		return false
+	var id: String = lista[indice]
+	if p.mana < p.custo_magia(id) + reserva:
+		return false
+	if indice == 1 and p.vida >= p.vida_max():
+		return false
+	if id == "golpe" and main.inimigo_mais_proximo(p.global_position, float(p.MAGIAS[id]["alcance"])) == null:
+		return false
+	p.lancar_magia(indice)
+	return p.cd_magia > 0.0
+
+
+func _custo_cura(p: Node) -> float:
+	var lista: Array = p.magias()
+	return p.custo_magia(lista[1]) if lista.size() > 1 else 0.0
 
 
 func _escolher_alvo() -> Node2D:

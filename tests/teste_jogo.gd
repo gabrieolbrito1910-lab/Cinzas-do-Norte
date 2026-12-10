@@ -596,6 +596,43 @@ func _rodar() -> void:
 	main.bot.desligar()
 	checar(not main.bot.ativo, "bot desliga")
 
+	# bot: cura com magia, usa a magia de ataque e deixa o fôlego encher antes de bater de novo
+	reviver(p)
+	p.mochila = {}
+	p.global_position = lobo_bot.global_position + Vector2(0, 220) if is_instance_valid(lobo_bot) else p.global_position
+	main.bot.ligar()
+	p.mana = p.mana_max()
+	p.vida = p.vida_max() * 0.6
+	p.cd_magia = 0.0
+	var vida_antes: float = p.vida
+	await physics_frame
+	await physics_frame
+	checar(p.vida > vida_antes, "bot usa a magia de cura com 60% de vida")
+	p.vida = p.vida_max()
+	var magia_usada := false
+	var esperou_encher := false
+	var viu_vazio := false
+	var bateu_antes_de_encher := false
+	for i in 60 * 20:
+		var mana_antes: float = p.mana
+		var cd_antes: float = p.cd_magia
+		var st_antes: float = p.stamina
+		await physics_frame
+		p.vida = p.vida_max()
+		if p.cd_magia > cd_antes + 0.1 and p.mana < mana_antes - 1.0:
+			magia_usada = true
+		if main.bot.recarregando:
+			viu_vazio = true
+			if p.stamina < st_antes - 1.0 and p.estado == "ataque":
+				bateu_antes_de_encher = true
+		elif viu_vazio:
+			esperou_encher = true
+		if magia_usada and esperou_encher:
+			break
+	checar(magia_usada, "bot usa a magia de ataque")
+	checar(viu_vazio and esperou_encher and not bateu_antes_de_encher, "bot espera o fôlego encher antes de atacar de novo")
+	main.bot.desligar()
+
 	# ===== Ilha Esquecida =====
 	reviver(p)
 	p.vida = p.vida_max()
