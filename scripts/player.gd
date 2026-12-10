@@ -69,6 +69,11 @@ var tempo := 0.0
 var bencao := true        # protege mochila e equipamento na próxima morte (grátis até o nível 80)
 var auto_mana := true     # bebe poção de mana sozinho quando a mana cai
 var t_auto_mana := 0.0
+var auto_comer := true    # come sozinho quando a fome ou a sede baixam (bot ligado ou não)
+var t_auto_comer := 0.0
+var t_sem_comida := 0.0   # espera entre avisos de "acabou a comida"
+const AUTO_COMER_FOME := 60.0   # come abaixo disso (acima de 40 a vida regenera)
+const AUTO_COMER_SEDE := 0.35   # fração da sede: abaixo disso come o que mais mata a sede
 var alvo_preferido: Node2D = null  # o bot diz em quem mirar
 var t_preso := 0.0                 # tempo empurrando de frente contra uma árvore/pedra
 
@@ -448,6 +453,9 @@ func _physics_process(delta: float) -> void:
 	brilho_cura -= delta
 	t_auto_mana -= delta
 	_auto_pocao_mana()
+	t_auto_comer -= delta
+	t_sem_comida -= delta
+	_auto_comer()
 	if luz_restante > 0.0:
 		luz_restante -= delta
 		if luz_restante <= 0.0:
@@ -847,7 +855,7 @@ func desequipar(slot: String, avisar: bool = true) -> void:
 		main.hud.mensagem("Guardou: %s." % Data.nome_item(atual))
 
 
-func usar_item(id: String) -> void:
+func usar_item(id: String, avisar_uso: bool = true) -> void:
 	if not mochila.has(id):
 		return
 	var item: Dictionary = Data.ITENS[id]
@@ -860,7 +868,10 @@ func usar_item(id: String) -> void:
 			sede = minf(sede_max(), sede + float(item["sede"]))
 			remover_item(id)
 			main.caca_fora.gastou(id)
-			main.hud.mensagem("Você comeu: %s." % item["nome"])
+			if avisar_uso:
+				main.hud.mensagem("Você comeu: %s." % item["nome"])
+			else:
+				main.texto_flutuante("+" + String(item["nome"]).to_lower(), global_position + Vector2(0, -34), Color(0.95, 0.7, 0.4))
 		"pocao":
 			vida = minf(vida_max(), vida + float(item.get("vida", 0)))
 			mana = minf(mana_max(), mana + float(item.get("mana", 0)))
@@ -882,6 +893,43 @@ func _auto_pocao_mana() -> void:
 	remover_item("pocao_mana")
 	main.caca_fora.gastou("pocao_mana")
 	main.texto_flutuante("+mana", global_position + Vector2(0, -34), Color(0.45, 0.6, 1.0))
+
+
+## Auto comer: come sozinho (no máximo 1 a cada 2 s) quando a fome cai abaixo de 60
+## ou a sede abaixo de 35%. Funciona com o bot ligado ou desligado.
+func _auto_comer() -> void:
+	if not auto_comer or t_auto_comer > 0.0 or estado == "morto":
+		return
+	var com_fome := fome < AUTO_COMER_FOME
+	var com_sede := sede < sede_max() * AUTO_COMER_SEDE
+	if not com_fome and not com_sede:
+		return
+	t_auto_comer = 2.0
+	var id := melhor_comida(com_sede and not com_fome)
+	if id == "":
+		if t_sem_comida <= 0.0 and (fome < 30.0 or sede < sede_max() * 0.2):
+			main.hud.mensagem("Acabou a comida! Compre carne ou frutas no mercador.", Color(1, 0.6, 0.35))
+			t_sem_comida = 60.0
+		return
+	# sem fome, só com sede: só come se a comida matar a sede
+	if not com_fome and float(Data.ITENS[id].get("sede", 0)) <= 0.0:
+		return
+	usar_item(id, false)
+
+
+## A comida da mochila que mais mata a fome (ou a sede, com por_sede).
+func melhor_comida(por_sede: bool = false) -> String:
+	var melhor := ""
+	var valor := -1.0
+	for id in mochila.keys():
+		var item: Dictionary = Data.ITENS[id]
+		if item["tipo"] != "comida":
+			continue
+		var v := float(item.get("sede", 0)) * 10.0 + float(item["fome"]) if por_sede else float(item["fome"])
+		if v > valor:
+			melhor = id
+			valor = v
+	return melhor
 
 
 func comer() -> void:

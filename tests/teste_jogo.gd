@@ -657,6 +657,8 @@ func _rodar() -> void:
 					bateu_cedo = true
 			juntou = maxi(juntou, main.bot.tamanho_grupo())
 		else:
+			# o grupo pode fechar no mesmo quadro em que o bot para de juntar
+			juntou = maxi(juntou, main.bot.tamanho_grupo())
 			parou_de_juntar = true
 			break
 	checar(parou_de_juntar and juntou >= 2, "bot lurando junta o grupo e depois ataca (%d monstros, %s)" % [juntou, main.bot.ultimo_motivo])
@@ -930,17 +932,48 @@ func _rodar() -> void:
 	p.t_combate = 0.0
 	p.global_position = main.world.inicio
 	main.premium = false
-	checar(main.hud._texto_teleporte() == "" and main.teleporte_premium() != "", "sem premium não há teleporte")
+	checar(main.hud._texto_teleporte() == "" and main.teleporte_premium("ilha") != "", "sem premium não há teleporte")
 	main.premium = true
-	checar(main.hud._texto_teleporte() == "ILHA 2", "botão ILHA 2 com premium")
-	checar(main.teleporte_premium() == "" and main.world.na_ilha(p.global_position), "teleporta de graça para a ilha 2")
-	checar(main.hud._texto_teleporte() == "ILHA 3", "na ilha 2 o botão vira ILHA 3")
+	checar(main.hud._texto_teleporte() == "TELEPORT", "botão TELEPORT com premium")
+	main.hud.abrir_teleporte()
+	checar(main.hud.modo_painel == "teleporte" and main.hud.lista_npc.get_child_count() >= 5, "TELEPORT abre a lista de destinos")
+	main.hud.fechar_painel_npc()
+	checar(main.teleporte_premium("ilha3") == "" and main.world.na_ilha3(p.global_position), "vai direto do continente para a ilha 3")
+	checar(main.destino_teleporte_atual() == "ilha3", "lista marca a ilha 3 como \"você está aqui\"")
 	p.t_combate = 3.0
-	checar(main.teleporte_premium() != "", "não teleporta em combate")
+	checar(main.teleporte_premium("porto") != "", "não teleporta em combate")
 	p.t_combate = 0.0
-	checar(main.teleporte_premium() == "" and main.world.na_ilha3(p.global_position), "vai para a ilha 3")
-	checar(main.hud._texto_teleporte() == "PORTO", "na ilha 3 o botão vira PORTO")
-	checar(main.teleporte_premium() == "" and p.global_position.distance_to(main.world.CAIS_PORTO) < 5, "volta ao Porto")
+	checar(main.teleporte_premium("ilha") == "" and main.world.na_ilha(p.global_position), "vai para a ilha 2")
+	checar(main.teleporte_premium("vila_bosque") == "" and main.world.nome_regiao(p.global_position) != "", "vai para a Vila do Bosque")
+	checar(main.teleporte_premium("porto") == "" and p.global_position.distance_to(main.world.CAIS_PORTO) < 5, "volta ao Porto")
+	# comer sozinho
+	p.mochila["carne"] = 3
+	p.mochila["frutas"] = 2
+	p.fome = 50.0
+	p.t_auto_comer = 0.0
+	p._auto_comer()
+	checar(p.fome > 50.0 and int(p.mochila.get("carne", 0)) == 2, "come sozinho com fome (carne, a que mais mata a fome)")
+	p.fome = 95.0
+	p.sede = p.sede_max() * 0.2
+	p.t_auto_comer = 0.0
+	p._auto_comer()
+	checar(int(p.mochila.get("frutas", 0)) == 1, "com sede come frutas (matam a sede)")
+	p.t_auto_comer = 0.0
+	var carne_antes := int(p.mochila.get("carne", 0))
+	p.sede = p.sede_max()
+	p._auto_comer()
+	checar(int(p.mochila.get("carne", 0)) == carne_antes, "sem fome nem sede não come")
+	p.auto_comer = false
+	p.fome = 20.0
+	p.t_auto_comer = 0.0
+	p._auto_comer()
+	checar(p.fome == 20.0, "auto comer desligado não come")
+	p.auto_comer = true
+	p.fome = 100.0
+	# loot vai para a lista pequena, não para o meio da tela
+	var msgs_antes: int = main.hud.mensagens.size()
+	main.hud.loot({"carne": 2, "moedas": 15})
+	checar(main.hud.lista_loot.size() >= 1 and main.hud.mensagens.size() == msgs_antes, "loot aparece na lista pequena, não no meio")
 	# relógio real: o Guardião volta mesmo com o jogo fechado
 	main.chefes_mortos = {0: main.tempo_jogo}
 	main.salvar()

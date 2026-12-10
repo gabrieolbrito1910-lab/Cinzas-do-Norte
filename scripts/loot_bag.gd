@@ -18,12 +18,10 @@ func _physics_process(delta: float) -> void:
 	# com a caça automática ligada o saco é puxado de mais longe (o bot não precisa pisar em cima)
 	var raio_pegar := 130.0 if main.bot != null and main.bot.ativo else 28.0
 	if jogador.estado != "morto" and global_position.distance_to(jogador.global_position) < raio_pegar:
-		var partes: Array = []
 		for id in itens.keys():
 			jogador.adicionar_item(id, itens[id])
 			main.caca_fora.pegou(id, int(itens[id]))
-			partes.append("%dx %s" % [itens[id], Data.nome_item(id)])
-		main.hud.mensagem("Você pegou: " + ", ".join(partes), Color(0.9, 0.85, 0.6))
+		main.hud.loot(itens)
 		for id in itens.keys():
 			jogador.checar_melhor_item(id)
 		queue_free()

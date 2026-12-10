@@ -147,8 +147,9 @@ func _physics_process(delta: float) -> void:
 	elif recarregando and p.stamina >= p.stamina_max() - 0.5:
 		recarregando = false
 	# 2. necessidades
-	if p.fome < 30.0 and t_decisao <= 0.0:
-		p.comer()
+	# comer: o auto comer do jogador cuida disso; se ele estiver desligado, o bot come mesmo assim
+	if not p.auto_comer and p.fome < 30.0 and t_decisao <= 0.0 and p.melhor_comida() != "":
+		p.usar_item(p.melhor_comida(), false)
 		t_decisao = 2.0
 	if main.nivel_escuro > 0.3 and p.luz_restante <= 0.0 and p.mana >= p.custo_magia("luz") + 10.0:
 		p.lancar_luz()

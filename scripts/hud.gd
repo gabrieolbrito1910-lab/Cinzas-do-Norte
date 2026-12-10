@@ -94,12 +94,12 @@ func _layout() -> void:
 		{"id": "mic", "texto": " ", "centro": Vector2(386, 46), "raio": 24.0, "cor": Color(0.35, 0.7, 0.95)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 		# ícones do alto: cada informação no seu lugar (a mochila ficou só com itens e equipamento)
-		{"id": "habilidades", "texto": "SKILLS", "centro": Vector2(t.x - 158, 62), "raio": 31.0, "cor": Color(0.35, 0.65, 0.9)},
-		{"id": "bot", "texto": "BOT", "centro": Vector2(t.x - 234, 62), "raio": 31.0, "cor": Color(0.35, 0.8, 0.5)},
-		{"id": "bencao", "texto": "BÊNÇÃO", "centro": Vector2(t.x - 310, 62), "raio": 31.0, "cor": Color(0.95, 0.8, 0.35) if (main and main.player and main.player.bencao) else Color(0.55, 0.5, 0.4)},
-		{"id": "wiki", "texto": "WIKI", "centro": Vector2(t.x - 386, 62), "raio": 31.0, "cor": Color(0.7, 0.55, 0.9)},
-		# teleporte rápido (só premium): no continente leva para a ilha; na ilha volta ao Porto
-		{"id": "teleporte", "texto": _texto_teleporte(), "centro": Vector2(t.x - 250, 165), "raio": 32.0, "cor": Color(0.65, 0.45, 0.95)},
+		{"id": "habilidades", "texto": "SKILLS", "centro": Vector2(t.x - 162, 66), "raio": 40.0, "cor": Color(0.35, 0.65, 0.9)},
+		{"id": "bot", "texto": "BOT", "centro": Vector2(t.x - 252, 66), "raio": 40.0, "cor": Color(0.35, 0.8, 0.5)},
+		{"id": "bencao", "texto": "BÊNÇÃO", "centro": Vector2(t.x - 342, 66), "raio": 40.0, "cor": Color(0.95, 0.8, 0.35) if (main and main.player and main.player.bencao) else Color(0.55, 0.5, 0.4)},
+		{"id": "wiki", "texto": "WIKI", "centro": Vector2(t.x - 432, 66), "raio": 40.0, "cor": Color(0.7, 0.55, 0.9)},
+		# teleporte (só premium): abre a lista de destinos e o jogador escolhe direto
+		{"id": "teleporte", "texto": _texto_teleporte(), "centro": Vector2(t.x - 252, 172), "raio": 38.0, "cor": Color(0.65, 0.45, 0.95)},
 	]
 	# barra rápida de vocação no topo: 4 classes; depois de tocar numa, aparecem Single e Área
 	for i in Data.ORDEM_VOCACOES.size():
@@ -116,7 +116,7 @@ func _layout() -> void:
 func _texto_teleporte() -> String:
 	if main == null or main.player == null or not main.premium:
 		return ""
-	return {"porto": "PORTO", "ilha": "ILHA 2", "ilha3": "ILHA 3"}[main.destino_teleporte()]
+	return "TELEPORT"
 
 
 # ---------- aviso de item melhor ----------
@@ -248,6 +248,50 @@ func _texto_usar() -> String:
 	return "USAR"
 
 
+## Loot pego: vai para uma lista pequena à esquerda (embaixo das tasks), não para o meio da tela.
+## Cada saco vira uma linha com o ícone do melhor item; some sozinha em alguns segundos.
+var lista_loot: Array = []   # [texto, cor, tempo, id do ícone]
+const TEMPO_LOOT := 5.0
+const MAX_LOOT := 4
+
+
+func loot(itens: Dictionary) -> void:
+	if itens.is_empty():
+		return
+	var ids: Array = itens.keys()
+	# o mais raro primeiro (ele dá a cor e o ícone da linha)
+	ids.sort_custom(func(a, b): return Data.raridade(a) > Data.raridade(b) if Data.raridade(a) != Data.raridade(b) else (Data.equipavel(a) and not Data.equipavel(b)))
+	var partes: Array = []
+	for id in ids:
+		partes.append("%d %s" % [int(itens[id]), Data.nome_item(id)] if int(itens[id]) > 1 else Data.nome_item(id))
+	var principal: String = ids[0]
+	var cor := Data.cor_raridade(principal) if Data.equipavel(principal) and Data.raridade(principal) > 0 else Color(0.95, 0.9, 0.75)
+	lista_loot.append([", ".join(partes), cor, TEMPO_LOOT, principal])
+	if lista_loot.size() > MAX_LOOT:
+		lista_loot.pop_front()
+
+
+func _desenhar_loot(y: float) -> void:
+	var largura_max := 330.0
+	for l in lista_loot:
+		var alfa := clampf(float(l[2]), 0.0, 1.0)
+		var inteiro: String = l[0]
+		var texto := inteiro
+		var tam := 15
+		var corte := inteiro.length()
+		while corte > 4 and fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > largura_max - 34.0:
+			corte -= 1
+			texto = inteiro.left(corte) + "…"
+		var w := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + 40.0
+		draw_rect(Rect2(18, y - 17, w, 24), Color(0, 0, 0, 0.45 * alfa))
+		Visual.icone(self, String(l[3]), Vector2(31, y - 5), 18.0, 0.0)
+		var cor: Color = l[1]
+		cor.a = alfa
+		draw_string_outline(fonte, Vector2(46, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 4, Color(0, 0, 0, 0.8 * alfa))
+		draw_string(fonte, Vector2(46, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+		y += 28.0
+
+
 func mensagem(texto: String, cor: Color = Color(0.92, 0.92, 0.9)) -> void:
 	mensagens.append([texto, cor, 6.0])
 	if mensagens.size() > 5:
@@ -261,6 +305,9 @@ func _process(delta: float) -> void:
 		size = tela
 	for m in mensagens:
 		m[2] -= delta
+	for l in lista_loot:
+		l[2] -= delta
+	lista_loot = lista_loot.filter(func(l): return l[2] > 0.0)
 	t_modos = maxf(0.0, t_modos - delta)
 	t_aviso = maxf(0.0, t_aviso - delta)
 	if t_aviso <= 0.0:
@@ -406,9 +453,7 @@ func _acionar(id: String) -> void:
 		"wiki":
 			abrir_wiki()
 		"teleporte":
-			var erro: String = main.teleporte_premium()
-			if erro != "":
-				mensagem(erro, Color(1, 0.7, 0.4))
+			abrir_teleporte()
 		_:
 			if id.begins_with("v_"):
 				escolher_vocacao_rapida(id.substr(2))
@@ -456,6 +501,13 @@ func abrir_wiki() -> void:
 	if painel_mochila.visible:
 		alternar_mochila()
 	_abrir_painel("wiki")
+
+
+func abrir_teleporte() -> void:
+	if not main.premium:
+		mensagem("O teleporte rápido é só para conta premium.", Color(1, 0.7, 0.4))
+		return
+	_abrir_painel("teleporte")
 
 
 func abrir_tasks() -> void:
@@ -525,7 +577,7 @@ func _icone_botao(b: Dictionary) -> bool:
 		"teleporte":
 			if String(b["texto"]) == "":
 				return false
-			_ic_barco(c, tam * 0.42)
+			_ic_portal(c, tam * 0.42)
 		"m_single":
 			_ic_mira(c, tam * 0.36)
 		"m_area":
@@ -537,6 +589,16 @@ func _icone_botao(b: Dictionary) -> bool:
 				return true
 			return false
 	return true
+
+
+func _ic_portal(c: Vector2, r: float) -> void:
+	# portal: anel com espiral e brilho no meio
+	draw_arc(c, r, 0, TAU, 28, SOMBRA_ICONE, 6.0, true)
+	draw_arc(c, r, 0, TAU, 28, BRANCO_ICONE, 3.0, true)
+	for k in 3:
+		var a0 := k * TAU / 3.0
+		draw_arc(c, r * 0.62, a0, a0 + 1.4, 10, BRANCO_ICONE, 2.5, true)
+	draw_circle(c, r * 0.22, BRANCO_ICONE)
 
 
 func _linha_icone(a: Vector2, b: Vector2, largura: float, cor: Color = BRANCO_ICONE) -> void:
@@ -1198,6 +1260,9 @@ func _painel_bot() -> void:
 	_linha("", "Lurar: %s" % ("não (mata um por um)" if b.lurar <= 1 else "junta %d monstros antes de matar" % b.lurar), "Trocar  ›", func():
 		b.proximo_lurar()
 		main.salvar())
+	_linha("carne", "Comer sozinho: %s\n(come abaixo de 60 de fome ou com sede; avisa quando a comida acaba)" % ("SIM" if p.auto_comer else "não"), "Trocar  ›", func():
+		p.auto_comer = not p.auto_comer
+		main.salvar())
 	_linha("pocao_mana", "Auto poção de mana: %s\n(bebe sozinho abaixo de 50%% de mana)" % ("SIM" if p.auto_mana else "não"), "Trocar  ›", _alternar_auto_mana)
 	_secao("COM O JOGO MINIMIZADO")
 	var cf: Node = main.caca_fora
@@ -1354,6 +1419,20 @@ func _atualizar_painel_npc() -> void:
 			_linha("", "Premium (teste): %s" % ("LIGADO" if main.premium else "desligado"), "Desligar" if main.premium else "Ligar", func():
 				main.premium = not main.premium
 				main.salvar())
+		"teleporte":
+			titulo_npc.text = "Teleport  ·  grátis (premium)"
+			info_npc.text = "Escolha para onde ir. Não funciona em combate."
+			var aqui_t: String = main.destino_teleporte_atual()
+			for d in main.DESTINOS_TELEPORTE:
+				var id_d: String = d[0]
+				var nome_d: String = d[1]
+				var e_aqui := id_d == aqui_t
+				_linha("", "%s\n%s" % [nome_d, d[2]], "Você está aqui" if e_aqui else "Ir  ›", func():
+					var erro: String = main.teleporte_premium(id_d)
+					if erro != "":
+						mensagem(erro, Color(1, 0.7, 0.4))
+					else:
+						fechar_painel_npc(), not e_aqui)
 		"barco":
 			titulo_npc.text = "Barqueiro  ·  %d moedas" % _moedas()
 			var aqui: String = main.lugar_barco()
@@ -1988,21 +2067,34 @@ func _draw() -> void:
 	var xp_atual: int = p.xp - Data.xp_para_nivel(p.nivel)
 	var xp_prox: int = Data.xp_para_nivel(p.nivel + 1) - Data.xp_para_nivel(p.nivel)
 	var px := 22.0
-	draw_string_outline(fonte, Vector2(px, 180), "Nível %d" % p.nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8))
-	draw_string(fonte, Vector2(px, 180), "Nível %d" % p.nivel, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.85, 0.4))
-	draw_rect(Rect2(px, 188, 318, 7), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(px, 188, 318 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 7), Color(1, 0.8, 0.3))
-	var linha_xp := "XP %d / %d    Moedas: %d" % [p.xp, Data.xp_para_nivel(p.nivel + 1), _moedas()]
-	draw_string_outline(fonte, Vector2(px, 214), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
-	draw_string(fonte, Vector2(px, 214), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.9, 0.9))
+	var nivel_txt := "Nível %d" % p.nivel
+	draw_string_outline(fonte, Vector2(px, 186), nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 7, Color(0, 0, 0, 0.85))
+	draw_string(fonte, Vector2(px, 186), nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.85, 0.4))
+	# % do nível ao lado
+	var pct := "%d%%" % int(100.0 * clampf(float(xp_atual) / float(xp_prox), 0, 1))
+	var x_pct := px + fonte.get_string_size(nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 12.0
+	draw_string_outline(fonte, Vector2(x_pct, 186), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
+	draw_string(fonte, Vector2(x_pct, 186), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.65))
+	draw_rect(Rect2(px, 194, 318, 9), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(px, 194, 318 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 9), Color(1, 0.8, 0.3))
+	# moedas à direita, na linha do nível
+	var txt_moedas := "%s moedas" % _numero(_moedas())
+	var w_moedas := fonte.get_string_size(txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+	draw_string_outline(fonte, Vector2(px + 318 - w_moedas, 184), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
+	draw_string(fonte, Vector2(px + 318 - w_moedas, 184), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 0.82, 0.35))
+	var linha_xp := "XP %s / %s" % [_numero(p.xp), _numero(Data.xp_para_nivel(p.nivel + 1))]
+	draw_string_outline(fonte, Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
+	draw_string(fonte, Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.95, 0.95, 0.95))
 	# tarefas ativas
-	var y_tarefa := 240.0
+	var y_tarefa := 256.0
 	for tipo_t in main.tasks_recentes:
 		var t: Dictionary = main.task_de(tipo_t)
 		var texto_t := "Task %s %d/%d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], Data.etapa_task(int(t["etapa"]))]
-		draw_string_outline(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
-		draw_string(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.6, 1, 0.65))
-		y_tarefa += 20.0
+		draw_string_outline(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.85))
+		draw_string(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 1, 0.65))
+		y_tarefa += 25.0
+	# loot pego (pequeno, embaixo das tasks)
+	_desenhar_loot(y_tarefa + 12.0)
 	# contador de FPS (para medir no celular)
 	draw_string(fonte, Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
 	# chefe

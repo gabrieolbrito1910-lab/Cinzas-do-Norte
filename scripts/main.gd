@@ -1134,7 +1134,36 @@ func viajar_para(destino: String) -> String:
 	return ""
 
 
-## Teleporte rápido (só premium), grátis: continente -> Ilha Esquecida -> Ilha Gélida -> Porto.
+## Teleporte (só premium), grátis: o jogador escolhe o destino numa lista.
+## [id, nome, descrição]; a posição sai de `posicao_teleporte`.
+const DESTINOS_TELEPORTE := [
+	["vila_inicial", "Vila Inicial", "Continente · começo do jogo"],
+	["vila_bosque", "Vila do Bosque", "Continente · leste"],
+	["porto", "Porto", "Continente · barqueiro e pescador"],
+	["ilha", "Ilha Esquecida (ilha 2)", "Hordas de 1800 a 5000 XP"],
+	["ilha3", "Ilha Gélida (ilha 3)", "5 a 20 mil XP · itens laranja"],
+]
+
+
+func posicao_teleporte(destino: String) -> Vector2:
+	match destino:
+		"vila_inicial":
+			return world.vilas[0]["centro"] + Vector2(0, 120)
+		"vila_bosque":
+			return world.vilas[1]["centro"] + Vector2(0, -80)
+	return cais_de(destino)
+
+
+## Qual destino da lista é o lugar onde o jogador está (para marcar "Você está aqui").
+func destino_teleporte_atual() -> String:
+	var pos: Vector2 = player.global_position
+	for d in DESTINOS_TELEPORTE:
+		if pos.distance_to(posicao_teleporte(d[0])) < 600.0:
+			return d[0]
+	return ""
+
+
+## Mantido para compatibilidade: o próximo destino do ciclo antigo.
 func destino_teleporte() -> String:
 	match lugar_barco():
 		"porto":
@@ -1144,21 +1173,28 @@ func destino_teleporte() -> String:
 	return "porto"
 
 
-func teleporte_premium() -> String:
+func teleporte_premium(destino: String = "") -> String:
 	if not premium:
 		return "O teleporte rápido é só para conta premium."
 	if player.estado == "morto":
 		return "Você está morto."
 	if player.t_combate > 0.0:
 		return "Saia do combate para se teleportar (%d s)." % int(ceil(player.t_combate))
-	var destino := destino_teleporte()
-	player.global_position = cais_de(destino)
+	if destino == "":
+		destino = destino_teleporte()
+	var nome := ""
+	for d in DESTINOS_TELEPORTE:
+		if d[0] == destino:
+			nome = d[1]
+	if nome == "":
+		return "Destino desconhecido."
+	player.global_position = posicao_teleporte(destino)
 	player.entrada = Vector2.ZERO
 	bot.desligar()
 	camera_reset()
 	efeito_teleporte()
 	salvar()
-	hud.mensagem("Teleporte premium: você está %s." % {"porto": "no Porto", "ilha": "na Ilha Esquecida", "ilha3": "na Ilha Gélida"}[destino], Color(0.75, 0.6, 1.0))
+	hud.mensagem("Teleporte: você está em %s." % nome.split(" (")[0], Color(0.75, 0.6, 1.0))
 	return ""
 
 
@@ -1367,6 +1403,7 @@ func salvar() -> void:
 		"premium_v6": true,
 		"bencao": player.bencao,
 		"auto_mana": player.auto_mana,
+		"auto_comer": player.auto_comer,
 		"bot_lurar": bot.lurar,
 		"bot_area": bot.raio_area,
 		"bot_bioma": bot.mesmo_bioma,
@@ -1454,6 +1491,7 @@ func _carregar() -> void:
 	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
 	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
 	player.auto_mana = bool(dados.get("auto_mana", true))
+	player.auto_comer = bool(dados.get("auto_comer", true))
 	bot.lurar = int(dados.get("bot_lurar", 1))
 	bot.raio_area = float(dados.get("bot_area", 1200.0))
 	bot.mesmo_bioma = bool(dados.get("bot_bioma", true))
