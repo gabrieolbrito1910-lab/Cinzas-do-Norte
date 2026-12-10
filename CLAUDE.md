@@ -33,7 +33,7 @@
   o item é pintado na cor da raridade. Itens com `guardado: true` não caem nem aparecem na wiki. Continente até azul, Ilha Esquecida verde/azul/roxo; Ilha Gélida roxo/laranja
   (laranja: sets solar, fênix e astral). Monstros de gelo reaproveitam os desenhos com `Visual.gelo`.
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
-  Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium()`. `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
+  Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium(destino)` (lista `main.DESTINOS_TELEPORTE`, painel "teleporte" no hud). `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
 - Single: `Data.MULT_SINGLE` (+25%). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
   Bênção: `player.bencao`, `main.comprar_bencao()`, preço `Data.preco_bencao()`; `jogador_morreu()` não tira nada se abençoado.
   Vender tudo: `main.itens_para_vender()` segue `main.venda_regras` (por raridade: tudo/repetidos/guardar). Botões no alto da mochila.
@@ -54,6 +54,7 @@
 - Bot lurando: `bot.lurar` (salvo como `bot_lurar`), `bot.juntando`, `bot.tamanho_grupo()`; botão "Lurar" na mochila. Print: `tests/captura_lure.gd`.
 - Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola; arma da melhor skill em `player.usar_arma_da_melhor_skill()`.
 - Botões do HUD têm ícone em `hud._icone_botao()`.
+- Loot pego vai para `hud.loot()` (lista à esquerda), não para `hud.mensagem()`. Comer sozinho: `player._auto_comer()` (`auto_comer`, salvo). Print do HUD: `tests/captura_hud.gd`.
 - Medir um ponto parado: `xvfb-run godot --rendering-driver opengl3 -s res://tests/desempenho.gd -- ponto X Y`.
 - Skills: `Data.SKILLS`, `player.treinar()`. Guardiões: `world.arenas_chefe`, `main.chefes_mortos` (volta em 30 min).
 - Monstros humanoides (cavaleiro, necromante, bruxa) usam `Visual.personagem` com o `equip` definido em data.gd.

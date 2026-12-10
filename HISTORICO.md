@@ -6,6 +6,29 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 manhã (3) — Comer sozinho, loot discreto, HUD maior e TELEPORT com lista
+**Pedido (notas coladas no chat, 10/12 07:54–08:11, Ilha Gélida nível 77–80):** o bot precisa comer sozinho;
+a mensagem dos itens dropados no meio da tela está feia e grande; nível, experiência e tasks muito pequenos;
+ícones do bot e da bênção pequenos; o botão de teleporte (ILHA 2 / ILHA 3 / PORTO) virar uma aba "Teleport"
+que abre uma lista para escolher direto, sem passar de mapa em mapa.
+
+**Feito** (commit 3cb8ce9):
+- Comer sozinho (`player._auto_comer`, `player.auto_comer`, salvo como `auto_comer`, padrão SIM): come abaixo de 60 de fome
+  (antes o bot só comia abaixo de 30, e acima de 40 é que a vida regenera) ou com sede abaixo de 35% (aí prefere frutas, que matam a sede).
+  No máximo 1 a cada 2 s, funciona com o bot ligado ou não, mostra só um texto flutuante. Sem comida: aviso a cada 60 s.
+  Opção "Comer sozinho" no painel do Bot.
+- Loot: "Você pegou…" saiu do meio da tela. Agora é uma lista pequena à esquerda, embaixo das tasks (`hud.loot`, `_desenhar_loot`):
+  uma linha por saco, ícone do melhor item, cor da raridade, até 4 linhas, some em 5 s.
+- Nível 22 → 28 com % do nível ao lado; XP 15 → 19 (com pontos de milhar); moedas à direita na linha do nível; tasks 15 → 18.
+- Ícones do alto (WIKI, BÊNÇÃO, BOT, SKILLS) raio 31 → 40, nome embaixo maior.
+- Botão TELEPORT (ícone de portal) abre o painel "teleporte": Vila Inicial, Vila do Bosque, Porto, Ilha Esquecida e Ilha Gélida;
+  marca "Você está aqui". `main.teleporte_premium(destino)`, `main.DESTINOS_TELEPORTE`, `posicao_teleporte`. Continua só premium e fora de combate.
+- Testes: 12 checagens novas (lista do teleport, ir direto à ilha 3 e à Vila do Bosque, comer com fome/sede, não comer sem precisar,
+  desligado não come, loot fora do meio). O teste do bot lurando às vezes falhava por medir o grupo um quadro antes; corrigido.
+  Todos passaram. Print novo: `tests/captura_hud.gd`.
+
+**Decisões (minhas):** limites de 60 de fome e 35% de sede, vilas incluídas no teleporte, tamanhos das letras e dos ícones.
+
 ## 10/12 manhã (2) — Bot continua upando com o jogo minimizado
 **Pedido:** um sistema para o jogo continuar upando no bot mesmo com ele minimizado.
 

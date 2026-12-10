@@ -2,16 +2,16 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (10/12, manhã)
-- [x] Bot continua upando com o jogo minimizado ou fechado (até 12 h, gastando as poções da mochila).
-- [x] Mochila separada: ícones SKILLS, BOT, BÊNÇÃO e WIKI; auto mana dentro do bot; vender tudo na mochila.
-- [x] Bot: tamanho do círculo de caça e ficar no mesmo bioma.
-- [x] Bot não fica preso tentando lurar com monstro na frente.
-- [x] Autoloot do bot pega sacos mais longe.
-- [x] Comprar em quantidade no mercador.
-- [x] Armadura cai na Planície de Neve e mais na ilha 2.
+## Feito (10/12, manhã 3)
+- [x] Comer sozinho (com o bot ou não), opção no painel do Bot.
+- [x] Loot em lista pequena à esquerda, fora do meio da tela.
+- [x] Nível, XP e tasks maiores; ícones do alto maiores.
+- [x] Botão TELEPORT com lista de destinos (vilas, Porto e ilhas).
 
 ## A fazer
+- [ ] Ver no celular o HUD novo (letras maiores, loot à esquerda, ícones maiores) e o painel TELEPORT.
+- [ ] Ver se o comer sozinho a 60 de fome gasta comida demais na caça minimizada.
+- [ ] Sede no bot: na Ilha Gélida não há água perto; se a sede apertar, pensar num item de bebida (cantil) no mercador.
 - [ ] Testar no celular a caça minimizada: ligar o bot, esperar 1 min, minimizar e voltar; ver se o ritmo bate com o real.
   Decidir se fica 100% do ritmo e 12 h, ou se deve render menos / ter risco de morte / ser só premium.
 - [ ] **Próxima rodada: mais monstros na ilha 2** (resposta do dono em 10/12 à nota "achei a ilha 2 pequena").
