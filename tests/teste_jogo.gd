@@ -1178,7 +1178,7 @@ func _rodar() -> void:
 	var couro_f := int(p.mochila.get("osso", 0))
 	var r1: Dictionary = cf.creditar(3600.0)
 	checar(absf(float(r1.get("segundos", 0)) - 600.0) < 1.0 and String(r1.get("motivo", "")).begins_with("acabou"), "poções acabam: caça fora para em 10 min (%s)" % r1.get("motivo", ""))
-	checar(p.xp - xp_f >= 45 * xp_lobo and p.xp - xp_f <= 55 * xp_lobo, "ganha XP do tempo fora (+%d)" % (p.xp - xp_f))
+	checar(int(r1.get("mortos", 0)) == 50 and p.xp - xp_f >= 50 * xp_lobo, "ganha XP do tempo fora (50 lobos, +%d com tasks)" % (p.xp - xp_f))
 	checar(int(p.mochila.get("osso", 0)) - couro_f == 20 and not p.mochila.has("pocao_vida"), "ganha o loot e gasta as poções")
 	checar(not main.bot.ativo, "sem poção o bot desliga")
 	checar(main.hud.modo_painel == "fora" and main.hud.lista_npc.get_child_count() >= 3, "abre o resumo de quando estava fora")
