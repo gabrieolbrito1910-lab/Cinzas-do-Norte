@@ -11,6 +11,10 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Lobo redesenhado; menos lag em onda grande (monstros dormindo, números num nó só).
 
 ## A fazer
+- [ ] **Lobo (dono, 11/12 manhã): "o lobo aqui tinha ficado o mais bonito; na próxima rodada volte para ele."** O desenho aprovado é o
+  da vitrine (`tests/vitrine_lobo.gd`, commit 5f4c4b1), guardado em `docs/referencias/lobo_aprovado_11-12.png`. Na próxima rodada: conferir
+  se no jogo (tamanho real, câmera inclinada, modo econômico/cache das hordas) ele aparece igual ao print e deixar igual; usar como
+  padrão de qualidade para os outros monstros (nível 1 do gráfico).
 - [ ] **Gráfico: o dono escolhe o nível de melhoria** (1 silhueta dos monstros, 2 luz/sombra, 3 animação, 4 visão de lado, 5 sprites em imagem).
 - [ ] Jogar no celular a onda grande em Pernambuco e ver se o lag melhorou. Próximo passo de desempenho: o HUD (~300 draw calls).
 - [ ] Testar a noite toda com o bot minimizado e ver o resumo de manhã (ritmo medido x estimado).
