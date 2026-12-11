@@ -69,8 +69,14 @@ const MAGIAS_VOCACAO := {
 	"guerreiro": {"single": ["golpe", "cura"], "area": ["giro", "cura"]},
 	"arqueiro": {"single": ["sagrado", "cura_media"], "area": ["chuva", "cura_media"]},
 	"mago": {"single": ["fogo", "cura_leve"], "area": ["explosao", "cura_leve"]},
-	"curandeiro": {"single": ["gelo", "cura_forte"], "area": ["tempestade", "cura_forte"]},
+	"curandeiro": {"single": ["terra", "cura_forte"], "area": ["terremoto", "cura_forte"]},
 }
+## Elementos (11/12, dono): mago arma ENERGIA, single/área FOGO; arqueiro flecha FÍSICA, single/área SAGRADO;
+## curandeiro arma GELO, single/área TERRA; guerreiro FÍSICO em tudo. Opção de animação escolhida para cada um
+## (nomes em magia_fx.gd OPCOES; o dono aprova pela vitrine tests/vitrine_magias.gd).
+var ESTILO_MAGIA := {"energia": 1, "gelo": 1, "flecha": 1, "fogo": 1, "sagrado": 1, "terra": 1,
+	"explosao": 1, "chuva": 1, "terremoto": 1, "golpe": 1, "giro": 1}
+const ELEMENTO_ARMA := {"mago": "energia", "curandeiro": "gelo", "arqueiro": "flecha"}
 ## mana, recarga (s); "area" = raio do golpe em área; "alcance" = até onde mira; "mult" sobre a fórmula base.
 const MAGIAS := {
 	"golpe": {"nome": "GOLPE", "titulo": "Golpe brutal", "mana": 14.0, "recarga": 1.5, "alcance": 95.0, "mult": 2.6,
@@ -78,9 +84,9 @@ const MAGIAS := {
 	"giro": {"nome": "GIRO", "titulo": "Giro de aço", "mana": 20.0, "recarga": 1.6, "area": 160.0, "mult": 2.6,
 		"texto": "Gira a arma e acerta todos em volta."},
 	"sagrado": {"nome": "SAGRADO", "titulo": "Flecha sagrada", "mana": 8.0, "recarga": 0.7, "alcance": 620.0, "mult": 1.0,
-		"texto": "Uma estrela sagrada em um alvo."},
-	"chuva": {"nome": "CHUVA", "titulo": "Chuva de flechas", "mana": 16.0, "recarga": 1.5, "alcance": 600.0, "area": 140.0, "mult": 1.0,
-		"texto": "Flechas caem em volta do alvo."},
+		"texto": "Dano sagrado em um alvo."},
+	"chuva": {"nome": "LUZ", "titulo": "Chuva de luz", "mana": 16.0, "recarga": 1.5, "alcance": 600.0, "area": 140.0, "mult": 1.0,
+		"texto": "Dano sagrado: luz cai em volta do alvo."},
 	"fogo": {"nome": "FOGO", "titulo": "Bola de fogo", "mana": 8.0, "recarga": 0.6, "alcance": 560.0, "mult": 1.0,
 		"texto": "O maior dano mágico em um alvo."},
 	"explosao": {"nome": "EXPLOSÃO", "titulo": "Explosão de fogo", "mana": 18.0, "recarga": 1.4, "alcance": 560.0, "area": 150.0, "mult": 1.0,
@@ -89,6 +95,10 @@ const MAGIAS := {
 		"texto": "Uma lança de gelo em um alvo."},
 	"tempestade": {"nome": "TEMPESTADE", "titulo": "Tempestade de gelo", "mana": 18.0, "recarga": 1.4, "alcance": 560.0, "area": 150.0, "mult": 1.0,
 		"texto": "Gelo cai em volta do alvo."},
+	"terra": {"nome": "PEDRA", "titulo": "Pedrada", "mana": 8.0, "recarga": 0.6, "alcance": 560.0, "mult": 1.0,
+		"texto": "Dano de terra em um alvo."},
+	"terremoto": {"nome": "TERREMOTO", "titulo": "Terremoto", "mana": 18.0, "recarga": 1.4, "alcance": 560.0, "area": 150.0, "mult": 1.0,
+		"texto": "Dano de terra em volta do alvo."},
 	"cura": {"nome": "CURA", "titulo": "Cura", "mana": 16.0, "recarga": 1.2, "texto": "Recupera vida."},
 	"cura_media": {"nome": "CURA", "titulo": "Cura", "mana": 14.0, "recarga": 1.2, "texto": "Recupera vida."},
 	"cura_leve": {"nome": "CURA", "titulo": "Cura leve", "mana": 12.0, "recarga": 1.2, "texto": "Recupera pouca vida."},
@@ -669,12 +679,13 @@ const INIMIGOS := {
 	},
 	# ----- Brasil · Bahia. Mais forte que Pernambuco: lurar de 17 a 25 mil XP (acima dos 15 mil de PE),
 	# um por um de 40 a 60 mil (acima dos 35 mil de PE). Hordas corpo a corpo e os um por um atacam DE LONGE,
-	# cada tipo na sua parte (world.ZONAS_BA). Só laranja, e cai mais que em Pernambuco. -----
+	# cada tipo na sua parte (world.ZONAS_BA). Só laranja, e cai mais que em Pernambuco.
+	# Fragmento dourado raro (11/12, dono): 0,2–0,25% nas hordas, 0,6–0,8% nos de longe (10 fragmentos = 1 peça no ferreiro). -----
 	"bode_sertao": {
 		"nome": "Bode-do-sertão", "vida": 14500, "dano": 1260, "vel": 132.0, "raio": 18.0,
 		"xp": 17000, "aggro": 300.0, "alcance": 38.0, "preparo": 0.45, "recarga": 1.1, "investida": 430.0,
 		"cor": Color(0.6, 0.5, 0.38),
-		"loot": [["moedas", 1.0, 360, 820], ["pocao_vida", 0.5, 2, 4], ["carne", 0.7, 1, 3], ["osso", 0.5, 1, 2],
+		"loot": [["fragmento_dourado", 0.002, 1, 1], ["moedas", 1.0, 360, 820], ["pocao_vida", 0.5, 2, 4], ["carne", 0.7, 1, 3], ["osso", 0.5, 1, 2],
 			["botas_solares", 0.0055, 1, 1], ["botas_fenix", 0.0055, 1, 1], ["botas_astrais", 0.0055, 1, 1], ["capa_solar", 0.0055, 1, 1],
 			["capa_fenix", 0.0055, 1, 1], ["capa_astral", 0.0055, 1, 1], ["calca_solar", 0.0055, 1, 1], ["calca_fenix", 0.0055, 1, 1], ["calca_astral", 0.0055, 1, 1]],
 	},
@@ -682,7 +693,7 @@ const INIMIGOS := {
 		"nome": "Cangaceiro assombrado", "vida": 16500, "dano": 1350, "vel": 116.0, "raio": 18.0,
 		"xp": 19500, "aggro": 310.0, "alcance": 40.0, "preparo": 0.5, "recarga": 1.15, "pancada": 0.25, "raio_pancada": 140.0,
 		"cor": Color(0.55, 0.42, 0.28),
-		"loot": [["moedas", 1.0, 420, 940], ["pocao_vida", 0.55, 2, 4], ["minerio_ferro", 0.5, 1, 3],
+		"loot": [["fragmento_dourado", 0.002, 1, 1], ["moedas", 1.0, 420, 940], ["pocao_vida", 0.55, 2, 4], ["minerio_ferro", 0.5, 1, 3],
 			["elmo_solar", 0.006, 1, 1], ["elmo_fenix", 0.006, 1, 1], ["chapeu_astral", 0.006, 1, 1], ["escudo_solar", 0.006, 1, 1],
 			["espada_solar", 0.0055, 1, 1], ["machado_solar", 0.0055, 1, 1], ["arco_fenix", 0.0055, 1, 1], ["cajado_astral", 0.0055, 1, 1]],
 	},
@@ -690,7 +701,7 @@ const INIMIGOS := {
 		"nome": "Lobo-guará", "vida": 18500, "dano": 1450, "vel": 142.0, "raio": 19.0,
 		"xp": 22000, "aggro": 320.0, "alcance": 38.0, "preparo": 0.42, "recarga": 1.05, "investida": 470.0,
 		"cor": Color(0.78, 0.42, 0.18),
-		"loot": [["moedas", 1.0, 480, 1080], ["pocao_vida", 0.55, 2, 4], ["carne", 0.7, 1, 3], ["osso", 0.5, 1, 2],
+		"loot": [["fragmento_dourado", 0.0022, 1, 1], ["moedas", 1.0, 480, 1080], ["pocao_vida", 0.55, 2, 4], ["carne", 0.7, 1, 3], ["osso", 0.5, 1, 2],
 			["armadura_solar", 0.006, 1, 1], ["armadura_fenix", 0.006, 1, 1], ["manto_astral", 0.006, 1, 1],
 			["botas_solares", 0.006, 1, 1], ["botas_fenix", 0.006, 1, 1], ["botas_astrais", 0.006, 1, 1],
 			["capa_solar", 0.006, 1, 1], ["capa_fenix", 0.006, 1, 1], ["capa_astral", 0.006, 1, 1]],
@@ -699,7 +710,7 @@ const INIMIGOS := {
 		"nome": "Carranca viva", "vida": 21000, "dano": 1560, "vel": 100.0, "raio": 24.0,
 		"xp": 25000, "aggro": 310.0, "alcance": 46.0, "preparo": 0.6, "recarga": 1.3, "pancada": 0.3, "raio_pancada": 165.0,
 		"cor": Color(0.55, 0.35, 0.2),
-		"loot": [["moedas", 1.0, 540, 1220], ["pocao_vida", 0.6, 2, 5], ["madeira", 0.8, 3, 8], ["cinza_guardiao", 0.25, 1, 1],
+		"loot": [["fragmento_dourado", 0.0025, 1, 1], ["moedas", 1.0, 540, 1220], ["pocao_vida", 0.6, 2, 5], ["madeira", 0.8, 3, 8], ["cinza_guardiao", 0.25, 1, 1],
 			["elmo_solar", 0.0065, 1, 1], ["calca_solar", 0.0065, 1, 1], ["escudo_solar", 0.0065, 1, 1], ["martelo_solar", 0.0065, 1, 1],
 			["elmo_fenix", 0.0065, 1, 1], ["calca_fenix", 0.0065, 1, 1], ["chapeu_astral", 0.0065, 1, 1], ["calca_astral", 0.0065, 1, 1],
 			["armadura_solar", 0.0065, 1, 1], ["armadura_fenix", 0.0065, 1, 1], ["manto_astral", 0.0065, 1, 1]],
@@ -708,7 +719,7 @@ const INIMIGOS := {
 		"nome": "Garimpeiro maldito", "vida": 30000, "dano": 300, "vel": 92.0, "raio": 19.0,
 		"xp": 40000, "aggro": 470.0, "alcance": 420.0, "preparo": 0.9, "recarga": 2.0, "distancia": true, "projetil": "diamante", "rajada": 3,
 		"cor": Color(0.5, 0.45, 0.4),
-		"loot": [["moedas", 1.0, 800, 1700], ["pocao_mana", 0.6, 2, 4], ["pocao_vida", 0.6, 2, 4], ["minerio_ferro", 0.8, 3, 6], ["perola", 0.05, 1, 1],
+		"loot": [["fragmento_dourado", 0.006, 1, 1], ["moedas", 1.0, 800, 1700], ["pocao_mana", 0.6, 2, 4], ["pocao_vida", 0.6, 2, 4], ["minerio_ferro", 0.8, 3, 6], ["perola", 0.05, 1, 1],
 			["elmo_solar", 0.016, 1, 1], ["elmo_fenix", 0.016, 1, 1], ["chapeu_astral", 0.016, 1, 1], ["escudo_solar", 0.016, 1, 1],
 			["martelo_solar", 0.014, 1, 1], ["machado_solar", 0.014, 1, 1], ["arco_fenix", 0.014, 1, 1], ["cajado_astral", 0.014, 1, 1]],
 	},
@@ -716,7 +727,7 @@ const INIMIGOS := {
 		"nome": "Curupira", "vida": 37000, "dano": 340, "vel": 130.0, "raio": 17.0,
 		"xp": 50000, "aggro": 480.0, "alcance": 430.0, "preparo": 0.8, "recarga": 1.9, "distancia": true, "projetil": "fogo", "rajada": 4,
 		"cor": Color(0.85, 0.35, 0.15),
-		"loot": [["moedas", 1.0, 950, 2000], ["pocao_mana", 0.7, 2, 5], ["pocao_vida", 0.6, 2, 4], ["madeira", 0.6, 3, 8],
+		"loot": [["fragmento_dourado", 0.007, 1, 1], ["moedas", 1.0, 950, 2000], ["pocao_mana", 0.7, 2, 5], ["pocao_vida", 0.6, 2, 4], ["madeira", 0.6, 3, 8],
 			["armadura_solar", 0.018, 1, 1], ["armadura_fenix", 0.018, 1, 1], ["manto_astral", 0.018, 1, 1],
 			["calca_solar", 0.016, 1, 1], ["calca_fenix", 0.016, 1, 1], ["calca_astral", 0.016, 1, 1],
 			["botas_solares", 0.016, 1, 1], ["botas_fenix", 0.016, 1, 1], ["botas_astrais", 0.016, 1, 1]],
@@ -725,7 +736,7 @@ const INIMIGOS := {
 		"nome": "Caipora", "vida": 44000, "dano": 380, "vel": 115.0, "raio": 26.0,
 		"xp": 60000, "aggro": 480.0, "alcance": 430.0, "preparo": 0.9, "recarga": 2.1, "distancia": true, "projetil": "flecha", "rajada": 3,
 		"cor": Color(0.35, 0.28, 0.2),
-		"loot": [["moedas", 1.0, 1100, 2400], ["pocao_mana", 0.7, 2, 5], ["pocao_vida", 0.7, 3, 5], ["cinza_guardiao", 0.5, 1, 2], ["carne", 0.8, 2, 4],
+		"loot": [["fragmento_dourado", 0.008, 1, 1], ["moedas", 1.0, 1100, 2400], ["pocao_mana", 0.7, 2, 5], ["pocao_vida", 0.7, 3, 5], ["cinza_guardiao", 0.5, 1, 2], ["carne", 0.8, 2, 4],
 			["espada_solar", 0.02, 1, 1], ["machado_solar", 0.02, 1, 1], ["martelo_solar", 0.02, 1, 1], ["arco_fenix", 0.02, 1, 1], ["cajado_astral", 0.02, 1, 1],
 			["armadura_solar", 0.018, 1, 1], ["armadura_fenix", 0.018, 1, 1], ["manto_astral", 0.018, 1, 1],
 			["capa_solar", 0.018, 1, 1], ["capa_fenix", 0.018, 1, 1], ["capa_astral", 0.018, 1, 1]],

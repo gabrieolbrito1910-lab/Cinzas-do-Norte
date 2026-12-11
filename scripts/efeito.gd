@@ -1,37 +1,58 @@
 extends Node2D
-## Efeito rápido de magia em área: anel que se expande e some (giro, explosão, chuva, golpe).
+## Efeito rápido de magia (explosão, chuva, terremoto, golpe, giro, impactos). O desenho fica em magia_fx.gd;
+## a opção de cada um vem de `Data.ESTILO_MAGIA`. Efeitos que caem do céu ou sobem do chão podem levar o dano
+## junto (`dano` > 0): ele entra no instante do impacto (`MagiaFx.instante_impacto`), em todos no raio.
+
+const MagiaFx = preload("res://scripts/magia_fx.gd")
 
 var raio := 100.0
 var cor := Color.WHITE
 var tipo := "giro"
+var variante := 1
+var direcao := Vector2.RIGHT
 var tempo := 0.0
+var duracao := 0.35
+var semente := 0.0
+var main: Node
+var dano := 0          # > 0: dano em área no instante do impacto
+var raio_dano := 0.0
+var bateu := false
+var alvo_unico: Node2D = null   # dano só nele (espinho/lança no alvo)
 const DURACAO := 0.35
+
+
+func _ready() -> void:
+	duracao = MagiaFx.duracao(tipo, variante)
+	semente = float(get_instance_id() % 997)
 
 
 func _process(delta: float) -> void:
 	tempo += delta
-	if tempo >= DURACAO:
+	if dano > 0 and not bateu and tempo >= duracao * MagiaFx.instante_impacto(tipo, variante):
+		bateu = true
+		_causar_dano()
+	if tempo >= duracao:
+		if dano > 0 and not bateu:
+			bateu = true
+			_causar_dano()
 		queue_free()
 		return
 	queue_redraw()
 
 
+func _causar_dano() -> void:
+	if main == null:
+		return
+	if alvo_unico != null:
+		if is_instance_valid(alvo_unico) and alvo_unico.vida > 0.0:
+			alvo_unico.receber_dano(dano, global_position)
+		return
+	main.dano_area(global_position, raio_dano if raio_dano > 0.0 else raio, dano, global_position, false)
+	if tipo in ["explosao", "terremoto"]:
+		main.tremer_camera(4.0)
+
+
 func _draw() -> void:
-	var k := tempo / DURACAO
-	var r := raio * (0.35 + 0.65 * k)
-	var a := 1.0 - k
-	match tipo:
-		"giro":
-			draw_circle(Vector2.ZERO, r, Color(cor, 0.12 * a))
-			for i in 3:
-				var ini := k * TAU * 1.5 + i * TAU / 3.0
-				draw_arc(Vector2.ZERO, r * (0.8 + i * 0.08), ini, ini + 1.6, 14, Color(cor, 0.8 * a), 4.0)
-		"chuva":
-			draw_circle(Vector2.ZERO, raio, Color(cor, 0.15 * a))
-			draw_arc(Vector2.ZERO, raio, 0, TAU, 28, Color(cor, 0.7 * a), 2.0)
-			for i in 9:
-				var p := Vector2.from_angle(i * 2.4) * raio * fmod(i * 0.37, 1.0)
-				draw_line(p + Vector2(-6, -30) * (1.0 - k), p, Color(cor, 0.9 * a), 2.0)
-		_:
-			draw_circle(Vector2.ZERO, r, Color(cor, 0.22 * a))
-			draw_arc(Vector2.ZERO, r, 0, TAU, 28, Color(cor, 0.9 * a), 3.0)
+	var k := clampf(tempo / duracao, 0.0, 1.0)
+	var ap: float = main.achatamento if main and "achatamento" in main else 0.72
+	MagiaFx.efeito(self, tipo, variante, k, raio, tempo, ap, direcao, semente, cor)

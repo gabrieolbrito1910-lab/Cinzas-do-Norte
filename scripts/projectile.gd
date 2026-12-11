@@ -2,6 +2,7 @@ extends Node2D
 ## Projéteis do jogador: bola de fogo (magia), flecha (arco) e orbe (cajado).
 
 const Visual = preload("res://scripts/visual.gd")
+const MagiaFx = preload("res://scripts/magia_fx.gd")
 
 const VELOCIDADES := {"fogo": 470.0, "flecha": 680.0, "orbe": 520.0, "sombra": 300.0, "sagrado": 640.0, "gelo": 500.0}
 const CORES_AREA := {"fogo": Color(1, 0.55, 0.2), "gelo": Color(0.6, 0.85, 1.0), "flecha": Color(1, 0.9, 0.6), "orbe": Color(0.55, 0.75, 1.0)}
@@ -16,6 +17,10 @@ var rastro: Array = []
 var tempo := 0.0
 var hostil := false  # true = feitiço de inimigo, acerta o jogador
 var area := 0.0      # > 0: explode e acerta todos os monstros nesse raio
+## Elemento do desenho (magia_fx.gd) nos projéteis do jogador: energia, gelo, flecha, fogo, sagrado, terra. Vazio = desenho antigo.
+var elemento := ""
+var variante := 1
+const CORES_IMPACTO := {"energia": "impacto_energia", "gelo": "impacto_gelo", "fogo": "impacto_fogo", "sagrado": "impacto_sagrado", "terra": "impacto_terra"}
 
 
 func _physics_process(delta: float) -> void:
@@ -46,6 +51,8 @@ func _physics_process(delta: float) -> void:
 				_explodir()
 			else:
 				e.receber_dano(dano, global_position - direcao * 30.0)
+				if CORES_IMPACTO.has(elemento):
+					main.efeito(global_position, 22.0, Color.WHITE, CORES_IMPACTO[elemento])
 			if tipo == "flecha":
 				main.player.treinar("distancia")
 			queue_free()
@@ -59,10 +66,22 @@ func _physics_process(delta: float) -> void:
 
 func _explodir() -> void:
 	main.dano_area(global_position, area, dano, global_position)
-	main.efeito(global_position, area, CORES_AREA.get(tipo, Color.WHITE), "explosao")
+	if elemento == "fogo":
+		main.efeito(global_position, area, Color(1, 0.55, 0.2), "explosao", 1)
+	elif CORES_IMPACTO.has(elemento):
+		# respingo do modo área (orbe de energia/gelo): impacto um pouco maior
+		main.efeito(global_position, area * 0.5, Color.WHITE, CORES_IMPACTO[elemento])
+	else:
+		main.efeito(global_position, area, CORES_AREA.get(tipo, Color.WHITE), "anel")
 
 
 func _draw() -> void:
+	if elemento != "" and not hostil:
+		var local: Array = []
+		for p in rastro:
+			local.append(p - global_position)
+		MagiaFx.projetil(self, elemento, variante, tempo, direcao, local)
+		return
 	match tipo:
 		"gelo":
 			for i in rastro.size():

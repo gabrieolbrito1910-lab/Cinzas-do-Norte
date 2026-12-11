@@ -31,7 +31,7 @@ var arbustos: Array = []
 var spawns: Array = []          # {tipo, pos, no}
 var chefe_derrotado := false     # algum Guardião já caiu (estatística)
 const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
-const TEMPO_RENASCER_MONSTRO := 180.0  # monstros comuns voltam em 3 minutos (longe da sua vista)
+const TEMPO_RENASCER_MONSTRO := 120.0  # monstros comuns voltam em 2 minutos (longe da sua vista; era 3 até 11/12)
 var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
 var rei_morto_em := -1.0          # tempo_jogo em que o Rei Dourado (boss diário) morreu; -1 = vivo
 var tempo_jogo := 0.0
@@ -300,8 +300,8 @@ func _gerar_spawns_pe() -> void:
 ## Chapadões do Oeste (lobo-guará 22 mil), Barrancas do São Francisco (carranca viva 25 mil).
 ## De longe, um por um: Chapada Diamantina (garimpeiro 40 mil), Mata Atlântica (Curupira 50 mil),
 ## Costa do Descobrimento (Caipora 60 mil). Corpo a corpo a FOLGA_PERTO da divisa da parte, de longe a FOLGA_DISTANCIA.
-const HORDAS_BA := [["raso", "bode_sertao", 15], ["cangaco", "cangaceiro", 15], ["cerrado", "lobo_guara", 17], ["francisco", "carranca", 16]]
-const FORTES_BA := [["chapada", "garimpeiro", 26], ["mata", "curupira", 24], ["descobrimento", "caipora", 18]]
+const HORDAS_BA := [["raso", "bode_sertao", 17], ["cangaco", "cangaceiro", 17], ["cerrado", "lobo_guara", 21], ["francisco", "carranca", 20]]
+const FORTES_BA := [["chapada", "garimpeiro", 32], ["mata", "curupira", 30], ["descobrimento", "caipora", 24]]
 
 
 func _gerar_spawns_ba() -> void:
@@ -317,14 +317,14 @@ func _gerar_spawns_ba() -> void:
 		var caixa: Rect2 = world.caixa_parte_ba(zona[0])
 		var tentativas := 0
 		var hordas := 0
-		while hordas < int(zona[2]) and tentativas < 8000:
+		while hordas < int(zona[2]) and tentativas < 12000:
 			tentativas += 1
 			var c := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(c) != "ba" or world.parte_ba(c) != zona[0] or world.folga_parte_ba(c) < FOLGA_PERTO + 150.0:
 				continue
-			if perto.call(c, 520.0) or world.distancia_borda_estado(c, "ba") < 260.0 or not _lugar_livre_ilha(c):
+			if perto.call(c, 480.0) or world.distancia_borda_estado(c, "ba") < 260.0 or not _lugar_livre_ilha(c):
 				continue
-			var quantidade := rng.randi_range(5, 7)
+			var quantidade := rng.randi_range(6, 8)   # 11/12: hordas maiores (eram 5 a 7)
 			for i in quantidade:
 				var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
 				if world.is_agua(p) or world.estado_em(p) != "ba":
@@ -336,12 +336,12 @@ func _gerar_spawns_ba() -> void:
 		var caixa: Rect2 = world.caixa_parte_ba(zona[0])
 		var tentativas := 0
 		var criados := 0
-		while criados < int(zona[2]) and tentativas < 8000:
+		while criados < int(zona[2]) and tentativas < 12000:
 			tentativas += 1
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "ba" or world.parte_ba(p) != zona[0] or world.folga_parte_ba(p) < FOLGA_DISTANCIA:
 				continue
-			if perto.call(p, 380.0) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
+			if perto.call(p, 330.0) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			marcar.call(p)
@@ -1681,7 +1681,7 @@ func _contar_task(tipo: String) -> void:
 
 # ---------- eventos ----------
 
-func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0, hostil: bool = false, area := 0.0) -> void:
+func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo", alcance: float = 560.0, hostil: bool = false, area := 0.0, elemento := "") -> Node2D:
 	var p := Projectile.new()
 	p.area = area
 	p.main = self
@@ -1691,19 +1691,22 @@ func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo"
 	p.position = pos
 	p.direcao = dir
 	p.dano = dano
+	p.elemento = elemento
+	p.variante = int(Data.ESTILO_MAGIA.get(elemento, 1))
 	entidades.add_child(p)
+	return p
 
 
 var textos_flutuantes: Node2D   # um nó só desenha todos os números (float_text.gd)
 
 
-func texto_flutuante(texto: String, pos: Vector2, cor: Color) -> void:
+func texto_flutuante(texto: String, pos: Vector2, cor: Color, tipo := "") -> void:
 	if textos_flutuantes == null or not is_instance_valid(textos_flutuantes):
 		textos_flutuantes = FloatText.new()
 		textos_flutuantes.main = self
 		textos_flutuantes.name = "TextosFlutuantes"
 		add_child(textos_flutuantes)
-	textos_flutuantes.adicionar(texto, pos, cor)
+	textos_flutuantes.adicionar(texto, pos, cor, tipo)
 
 
 ## Dano em todos os monstros dentro do raio. Retorna quantos foram atingidos.
@@ -1721,14 +1724,22 @@ func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar 
 	return acertos
 
 
-func efeito(pos: Vector2, raio: float, cor: Color, tipo: String) -> void:
+## Efeito de magia (efeito.gd + magia_fx.gd). variante 0 = a escolhida em Data.ESTILO_MAGIA para esse tipo.
+## Com dano > 0, o dano entra no instante do impacto do desenho (meteoro, pedregulho, chuva de luz...).
+func efeito(pos: Vector2, raio: float, cor: Color, tipo: String, variante := 0, dir := Vector2.RIGHT, dano := 0, alvo_unico: Node2D = null) -> Node2D:
 	var f := Efeito.new()
+	f.main = self
 	f.position = pos
 	f.raio = raio
 	f.cor = cor
 	f.tipo = tipo
+	f.variante = variante if variante > 0 else int(Data.ESTILO_MAGIA.get(tipo, 1))
+	f.direcao = dir
+	f.dano = dano
+	f.alvo_unico = alvo_unico
 	f.z_index = 5
 	entidades.add_child(f)
+	return f
 
 
 func tremer_camera(forca: float) -> void:
@@ -1754,6 +1765,10 @@ func inimigo_morreu(e: Node2D) -> void:
 		saco.itens = itens
 		saco.position = e.global_position
 		entidades.add_child.call_deferred(saco)
+	if itens.has("fragmento_dourado") and e.tipo != "rei_dourado":
+		# raro fora do Rei (Bahia): avisa bem, para não passar batido
+		texto_flutuante("FRAGMENTO DOURADO!", e.global_position + Vector2(0, -62), Color(1, 0.84, 0.22), "ouro")
+		hud.mensagem("Caiu um FRAGMENTO DOURADO! (%d juntam 1 peça no ferreiro)" % Data.FRAGMENTOS_POR_PECA, Color(1, 0.86, 0.2))
 	for s in spawns:
 		if s["no"] == e and not s.has("chefe") and not s.has("diario"):
 			s["morto_em"] = tempo_jogo

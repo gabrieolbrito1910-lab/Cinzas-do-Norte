@@ -180,6 +180,8 @@ func _cor_magia(i: int) -> Color:
 			return Color(0.95, 0.55, 0.2)
 		"gelo", "tempestade":
 			return Color(0.5, 0.75, 1.0)
+		"terra", "terremoto":
+			return Color(0.72, 0.52, 0.3)
 		"sagrado", "chuva":
 			return Color(0.95, 0.85, 0.4)
 		"golpe", "giro":
@@ -646,6 +648,18 @@ func _ic_magia(id_m: String, c: Vector2, r: float) -> void:
 				for s: float in [-1.0, 1.0]:
 					var ponta := c + Vector2.from_angle(a) * r * 0.62 * s
 					_linha_icone(ponta, ponta + Vector2.from_angle(a + 0.7 * s) * r * 0.3 * s, 2.0, Color(0.75, 0.92, 1.0))
+		"terra", "terremoto":
+			var pedra := PackedVector2Array()
+			for k in 7:
+				pedra.append(c + Vector2(0, -r * 0.15) + Vector2.from_angle(k * TAU / 7.0) * r * (0.55 + 0.15 * float(k % 3) / 2.0))
+			draw_colored_polygon(pedra, Color(0.62, 0.45, 0.28))
+			pedra.append(pedra[0])
+			draw_polyline(pedra, Color(0.3, 0.2, 0.12), 2.0)
+			if id_m == "terremoto":
+				for k in 3:
+					var x := (k - 1) * r * 0.55
+					_linha_icone(c + Vector2(x, r * 0.55), c + Vector2(x + r * 0.15, r * 0.8), 2.0, Color(0.9, 0.75, 0.5))
+					_linha_icone(c + Vector2(x + r * 0.15, r * 0.8), c + Vector2(x - r * 0.05, r * 1.05), 2.0, Color(0.9, 0.75, 0.5))
 		"sagrado":
 			_ic_sol(c, r * 0.55, Color(1, 0.95, 0.6))
 		"chuva":

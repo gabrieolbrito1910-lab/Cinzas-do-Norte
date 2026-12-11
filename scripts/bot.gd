@@ -15,7 +15,7 @@ extends Node
 ## abaixo de 50%, se não houver mais monstros para puxar ou se passar 45 s juntando.
 ## Se o jogador mexer no joystick, o bot devolve o controle enquanto o dedo estiver lá.
 
-const OPCOES_AREA := [500, 800, 1200, 1600, 2000, 3000]
+const OPCOES_AREA := [500, 800, 1200, 1600, 2000, 3000, 4000, 5000, 6500, 8000]
 var raio_area := 1200.0        # círculo de caça: não se afasta mais que isso de onde foi ligado
 var mesmo_bioma := true        # só caça monstros da região (bioma) onde foi ligado
 var regiao := ""               # nome da região onde foi ligado
@@ -244,6 +244,8 @@ func _physics_process(delta: float) -> void:
 					ir = (puxar.global_position - p.global_position).normalized()
 				else:
 					ir = _patrulha(p)
+				if corpo_a_corpo and grupo > 0:
+					ir *= _ritmo_do_grupo(p)   # não deixa os mais lentos para trás (longe do aggro eles desistem)
 				_andar(p, ir, dedo_no_joystick, delta)
 				# caminho bloqueado (monstro do grupo ou árvore na frente) e não sai do lugar: luta com o que juntou
 				if vezes_preso >= 6 and grupo > 0:
@@ -324,6 +326,21 @@ func _physics_process(delta: float) -> void:
 			alvo = bloqueio
 			vezes_preso = 0
 	_andar(p, mover, dedo_no_joystick, delta)
+
+
+## Guerreiro juntando: anda no ritmo do monstro mais atrasado. Até RITMO_LIVRE de distância vai na velocidade toda;
+## daí até RITMO_ESPERA vai diminuindo; mais longe que isso para e espera (passando do aggro, longe de casa, eles desistem).
+const RITMO_LIVRE := 150.0
+const RITMO_ESPERA := 240.0
+func _ritmo_do_grupo(p: Node) -> float:
+	var mais_longe := 0.0
+	for e in _perseguidores(p, 900.0):
+		if e.estado != "perseguir":
+			continue
+		mais_longe = maxf(mais_longe, e.global_position.distance_to(p.global_position) - float(e.raio))
+	if mais_longe <= RITMO_LIVRE:
+		return 1.0
+	return clampf(1.0 - (mais_longe - RITMO_LIVRE) / (RITMO_ESPERA - RITMO_LIVRE), 0.0, 1.0)
 
 
 ## Monstros acordados (perseguindo/atacando) até `raio` do jogador.
@@ -479,7 +496,10 @@ func _andar(p: Node, dir: Vector2, dedo: bool, delta: float) -> void:
 		return
 	if t_checar_preso <= 0.0:
 		var andou: float = p.global_position.distance_to(pos_checada)
-		if andou < 14.0 and p.estado == "normal":
+		# andando devagar de propósito (esperando o grupo): o limite de "preso" acompanha a velocidade pedida
+		if dir.length() < 0.3:
+			vezes_preso = 0
+		elif andou < 14.0 * minf(dir.length(), 1.0) and p.estado == "normal":
 			vezes_preso += 1
 			lado_contorno = -lado_contorno if vezes_preso % 2 == 0 else lado_contorno
 			dir_contorno = (dir.orthogonal() * lado_contorno + dir * 0.25).normalized()

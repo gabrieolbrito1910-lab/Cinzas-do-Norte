@@ -32,7 +32,7 @@ const ATAQUES := {
 }
 
 var main: Node
-const Projectile_VEL := {"fogo": 470.0, "sagrado": 640.0, "gelo": 500.0}
+const Projectile_VEL := {"fogo": 470.0, "sagrado": 640.0, "gelo": 500.0, "terra": 500.0}
 
 var xp := 0
 var nivel := 1
@@ -491,13 +491,37 @@ func ao_acertar(dano: int) -> void:
 		return
 	var rv := _soma("roubo_vida")
 	if rv > 0.0:
+		var antes := vida
 		vida = minf(vida_max(), vida + dano * rv)
+		roubo_mostrar["roubo_vida"] += vida - antes
 	var rm := _soma("roubo_mana")
 	if rm > 0.0:
+		var antes_m := mana
 		mana = minf(mana_max(), mana + dano * rm)
+		roubo_mostrar["roubo_mana"] += mana - antes_m
 	var rf := _soma("roubo_folego")
 	if rf > 0.0:
+		var antes_f := stamina
 		stamina = minf(stamina_max(), stamina + stamina_max() * rf)
+		roubo_mostrar["folego"] += stamina - antes_f
+
+
+## Roubo de vida/mana/fôlego somado e mostrado de tempos em tempos (um número por tipo, não um por golpe).
+var roubo_mostrar := {"roubo_vida": 0.0, "roubo_mana": 0.0, "folego": 0.0}
+var t_roubo := 0.0
+const CORES_ROUBO := {"roubo_vida": Color(0.45, 1.0, 0.5), "roubo_mana": Color(0.55, 0.75, 1.0), "folego": Color(1.0, 0.92, 0.35)}
+
+
+func _mostrar_roubo(delta: float) -> void:
+	t_roubo -= delta
+	if t_roubo > 0.0:
+		return
+	t_roubo = 0.6
+	for tipo in roubo_mostrar.keys():
+		var v: float = roubo_mostrar[tipo]
+		if v >= 1.0 and main:
+			main.texto_flutuante("+%d" % int(round(v)), global_position + Vector2(0, -50), CORES_ROUBO[tipo], tipo)
+		roubo_mostrar[tipo] = 0.0
 
 
 func arma_id() -> String:
@@ -615,6 +639,7 @@ func _physics_process(delta: float) -> void:
 		return
 	cd_ataque -= delta
 	cd_magia -= delta
+	_mostrar_roubo(delta)
 	t_pausa_stamina -= delta
 	invulneravel -= delta
 	t_combate -= delta
@@ -750,18 +775,18 @@ func atacar() -> void:
 			_mirar(alcance, 680.0)
 			var dano := rolar_dano()
 			if area:
-				main.criar_projetil(global_position + direcao * 26.0, direcao, int(dano * Data.MULT_AREA), "flecha", alcance, false, RAIO_RESPINGO)
+				main.criar_projetil(global_position + direcao * 26.0, direcao, int(dano * Data.MULT_AREA), "flecha", alcance, false, RAIO_RESPINGO, "flecha")
 			else:
-				main.criar_projetil(global_position + direcao * 26.0, direcao, int(round(dano * Data.MULT_SINGLE)), "flecha", alcance)
+				main.criar_projetil(global_position + direcao * 26.0, direcao, int(round(dano * Data.MULT_SINGLE)), "flecha", alcance, false, 0.0, "flecha")
 		"mago", "curandeiro":
 			if mana >= CUSTO_ORBE:
 				_mirar(380.0, 520.0)
 				mana -= CUSTO_ORBE
 				var dano := int(round((7.0 + nivel * 1.2 + dano_arma() + poder_magico() * 0.8) * bonus_da_skill("magia") * float(voc()["dano"]) * randf_range(0.9, 1.1)))
 				if area:
-					main.criar_projetil(global_position + direcao * 30.0, direcao, int(dano * Data.MULT_AREA), "orbe", 380.0, false, RAIO_RESPINGO)
+					main.criar_projetil(global_position + direcao * 30.0, direcao, int(dano * Data.MULT_AREA), "orbe", 380.0, false, RAIO_RESPINGO, Data.ELEMENTO_ARMA[vocacao])
 				else:
-					main.criar_projetil(global_position + direcao * 30.0, direcao, int(round(dano * Data.MULT_SINGLE)), "orbe", 380.0)
+					main.criar_projetil(global_position + direcao * 30.0, direcao, int(round(dano * Data.MULT_SINGLE)), "orbe", 380.0, false, 0.0, Data.ELEMENTO_ARMA[vocacao])
 				treinar("magia", CUSTO_ORBE)
 			else:
 				# sem mana, o cajado vira um bastão fraco
@@ -912,7 +937,7 @@ func lancar_magia(indice: int) -> void:
 				return
 			direcao = (alvo.global_position - global_position).normalized()
 			alvo.receber_dano(int(round(rolar_dano() * float(cfg["mult"]) * Data.MULT_SINGLE)), global_position)
-			main.efeito(alvo.global_position, alvo.raio + 18.0, Color(1, 0.85, 0.5), "golpe")
+			main.efeito(alvo.global_position, alvo.raio + 18.0, Color(1, 0.85, 0.5), "golpe", 0, direcao)
 			treinar(skill_da_arma())
 		"giro":
 			var acertos: int = main.dano_area(global_position, float(cfg["area"]), int(rolar_dano_medio() * float(cfg["mult"]) * Data.MULT_AREA), global_position, true)
@@ -920,21 +945,37 @@ func lancar_magia(indice: int) -> void:
 			main.tremer_camera(3.0)
 			if acertos > 0:
 				treinar(skill_da_arma(), acertos)
-		"sagrado", "fogo", "gelo":
-			_mirar(float(cfg["alcance"]), float(Projectile_VEL.get(id, 500.0)))
-			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * Data.MULT_SINGLE * randf_range(0.9, 1.1))), id, float(cfg["alcance"]))
+		"sagrado", "fogo", "gelo", "terra":
+			var dano_s := int(round(dano_vocacao * Data.MULT_SINGLE * randf_range(0.9, 1.1)))
+			var instantaneo := (id == "sagrado" and int(Data.ESTILO_MAGIA.get("sagrado", 1)) == 2) or (id == "terra" and int(Data.ESTILO_MAGIA.get("terra", 1)) == 2)
+			var alvo_i: Node2D = main.inimigo_mais_proximo(global_position, float(cfg["alcance"])) if instantaneo else null
+			if alvo_i:
+				# lança do céu / espinho de pedra: cai (ou brota) em cima do alvo
+				direcao = (alvo_i.global_position - global_position).normalized()
+				main.efeito(alvo_i.global_position, 26.0, Color.WHITE, "lanca_ceu" if id == "sagrado" else "espinho", 1, direcao, dano_s, alvo_i)
+			else:
+				_mirar(float(cfg["alcance"]), float(Projectile_VEL.get(id, 500.0)))
+				main.criar_projetil(global_position + direcao * 20.0, direcao, dano_s, id, float(cfg["alcance"]), false, 0.0, id)
 		"explosao", "tempestade":
 			_mirar(float(cfg["alcance"]), 480.0)
 			var tipo := "fogo" if id == "explosao" else "gelo"
-			main.criar_projetil(global_position + direcao * 20.0, direcao, int(round(dano_vocacao * Data.MULT_AREA)), tipo, float(cfg["alcance"]), false, float(cfg["area"]))
-		"chuva":
+			var dano_a := int(round(dano_vocacao * Data.MULT_AREA))
+			var alvo_m: Node2D = null
+			if id == "explosao" and int(Data.ESTILO_MAGIA.get("explosao", 1)) != 1:
+				alvo_m = main.inimigo_mais_proximo(global_position, float(cfg["alcance"]))
+			if alvo_m:
+				# meteoro / pilar de fogo: no alvo, sem projétil
+				main.efeito(alvo_m.global_position, float(cfg["area"]), Color(1, 0.55, 0.2), "explosao", 0, direcao, dano_a)
+			else:
+				main.criar_projetil(global_position + direcao * 20.0, direcao, dano_a, tipo, float(cfg["alcance"]), false, float(cfg["area"]), tipo)
+		"chuva", "terremoto":
 			var alvo: Node2D = main.inimigo_mais_proximo(global_position, float(cfg["alcance"]))
 			var ponto: Vector2 = alvo.global_position if alvo else global_position + direcao * 220.0
 			if alvo:
 				direcao = (ponto - global_position).normalized()
-			main.dano_area(ponto, float(cfg["area"]), int(round(dano_vocacao * Data.MULT_AREA)), ponto, false)
-			main.efeito(ponto, float(cfg["area"]), Color(1, 0.9, 0.55), "chuva")
-	if id in ["golpe", "giro", "sagrado", "fogo", "gelo", "explosao", "tempestade", "chuva"]:
+			# o dano entra quando a luz/pedra bate no chão (efeito.gd)
+			main.efeito(ponto, float(cfg["area"]), Color(1, 0.9, 0.55), id, 0, direcao, int(round(dano_vocacao * Data.MULT_AREA)))
+	if id in ["golpe", "giro", "sagrado", "fogo", "gelo", "terra", "explosao", "tempestade", "chuva", "terremoto"]:
 		t_combate = 5.0
 	mana -= float(cfg["mana"])
 	treinar("magia", float(cfg["mana"]))
@@ -964,7 +1005,7 @@ func receber_dano(quantidade: float, origem: Vector2) -> bool:
 	if invulneravel > 0.0 or estado == "morto":
 		return false
 	if randf() < chance_esquiva():
-		main.texto_flutuante("ESQUIVOU", global_position + Vector2(0, -26), Color(0.7, 0.95, 1.0))
+		main.texto_flutuante("ESQUIVOU", global_position + Vector2(0, -26), Color(0.7, 0.95, 1.0), "esquiva")
 		return false
 	# cada ponto de defesa reduz o dano; 50 de defesa corta metade
 	# defesa dos itens e redução que vem do nível (forte no guerreiro)

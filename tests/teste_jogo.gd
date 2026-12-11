@@ -1497,6 +1497,7 @@ func _rodar() -> void:
 	await _testes_10_12_noite(p, Wb, D)
 	await _testes_treinador_wiki(p, D)
 	await _testes_bahia(p, Wb, D)
+	await _testes_11_12(p, Wb, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -2006,3 +2007,133 @@ func _testes_bahia(p, Wb, D) -> void:
 	checar(Wb.estado_em(p.global_position) == "ba", "não sai da Bahia pela borda oeste")
 	p.mochila["moedas"] = 200
 	checar(main.viajar_para("porto") == "", "volta ao Porto")
+
+
+func _testes_11_12(p, Wb, D) -> void:
+	print("\n--- 11/12: lurar no ritmo, fragmento na Bahia, sinais, magias por elemento ---")
+	# guerreiro juntando anda no ritmo do mais atrasado
+	reviver(p)
+	p.trocar_vocacao("guerreiro", "area")
+	var lento: Node2D = null
+	for s in main.spawns:
+		if s["tipo"] == "carranca" and s["no"] != null and is_instance_valid(s["no"]):
+			lento = s["no"]
+			break
+	p.global_position = Wb.SALVADOR
+	main.camera_reset()
+	await esperar(3)
+	lento.estado = "perseguir"
+	lento.global_position = p.global_position + Vector2(0, -100)
+	await esperar(8)
+	lento.estado = "perseguir"
+	lento.global_position = p.global_position + Vector2(0, -100)
+	checar(is_equal_approx(main.bot._ritmo_do_grupo(p), 1.0), "lurar: monstro perto, anda na velocidade toda")
+	lento.global_position = p.global_position + Vector2(0, -275)
+	checar(main.bot._ritmo_do_grupo(p) == 0.0, "lurar: o mais lento ficou para trás, o guerreiro espera")
+	lento.estado = "voltar"
+	await esperar(2)
+	checar(main.bot.OPCOES_AREA.max() >= 5000, "círculo de caça vai até %d m" % int(main.bot.OPCOES_AREA.max() / 10))
+	checar(main.TEMPO_RENASCER_MONSTRO <= 120.0, "monstros voltam em até 2 minutos")
+	var hordas_ba := 0
+	for s2 in main.spawns:
+		if s2["tipo"] in ["bode_sertao", "cangaceiro", "lobo_guara", "carranca"]:
+			hordas_ba += 1
+	checar(hordas_ba > 420, "mais monstros nas hordas da Bahia (%d)" % hordas_ba)
+	# fragmento dourado raro nos monstros da Bahia
+	var todos := true
+	for t in ["bode_sertao", "cangaceiro", "lobo_guara", "carranca", "garimpeiro", "curupira", "caipora"]:
+		var chance := 0.0
+		for linha in D.INIMIGOS[t]["loot"]:
+			if linha[0] == "fragmento_dourado":
+				chance = float(linha[1])
+		if chance <= 0.0 or chance > 0.01:
+			todos = false
+	checar(todos, "todo monstro da Bahia dropa fragmento dourado (raro, até 1%)")
+	# crítico e roubo aparecem na tela com selo
+	var ft: Node = main.textos_flutuantes
+	p.equip["arma"] = "espada_real"
+	var antes_crit: int = ft.quantos_tipo("critico") if ft else 0
+	var alvo_c: Node2D = main.inimigo_mais_proximo(p.global_position, 2000.0)
+	var critou := false
+	for i in 200:
+		alvo_c.vida = alvo_c.vida_max
+		alvo_c.receber_dano(10, p.global_position)
+		if main.textos_flutuantes.quantos_tipo("critico") > antes_crit:
+			critou = true
+			break
+	checar(critou, "crítico aparece com o selo CRÍTICO")
+	p.vida = p.vida_max() * 0.5
+	p.ao_acertar(5000)
+	p.t_roubo = 0.0
+	p._mostrar_roubo(0.1)
+	checar(main.textos_flutuantes.quantos_tipo("roubo_vida") > 0, "roubo de vida aparece (coração + número)")
+	# magias por elemento: cada vocação lança e cada opção de desenho funciona
+	var MFx = load("res://scripts/magia_fx.gd")
+	for grupo in MFx.OPCOES.keys():
+		checar(D.ESTILO_MAGIA.has(grupo), "magia %s tem opção escolhida" % grupo)
+	var casos := [["mago", "area", "explosao"], ["mago", "single", "fogo"], ["arqueiro", "area", "chuva"], ["arqueiro", "single", "sagrado"],
+		["curandeiro", "area", "terremoto"], ["curandeiro", "single", "terra"], ["guerreiro", "single", "golpe"], ["guerreiro", "area", "giro"]]
+	var ok_magias := true
+	for c in casos:
+		for v in range(1, MFx.OPCOES[c[2]].size() + 1):
+			D.ESTILO_MAGIA[c[2]] = v
+			reviver(p)
+			p.trocar_vocacao(c[0], c[1])
+			var m: Node2D = main.inimigo_mais_proximo(p.global_position, 2000.0)
+			p.global_position = m.global_position + Vector2(-70, 0)
+			p.mana = p.mana_max()
+			p.cd_magia = 0.0
+			p.estado = "normal"
+			var vidas := {}
+			for e in get_nodes_in_group("inimigos"):
+				if e.global_position.distance_to(p.global_position) < 700.0:
+					vidas[e] = e.vida
+			var acertou := false
+			for tentativa in 2:
+				if acertou:
+					break
+				p.mana = p.mana_max()
+				p.cd_magia = 0.0
+				p.estado = "normal"
+				p.lancar_magia(0)
+				await _esperar_acerto(p, vidas, 70)
+				for e in vidas.keys():
+					if not is_instance_valid(e) or e.vida < vidas[e]:
+						acertou = true
+			for q in 0:
+				await physics_frame
+				p.vida = p.vida_max()
+				for e in vidas.keys():
+					if not is_instance_valid(e) or e.vida < vidas[e]:
+						acertou = true
+			if acertou:
+				pass
+			else:
+				ok_magias = false
+				print("    magia sem dano: ", c, " opção ", v)
+		D.ESTILO_MAGIA[c[2]] = 1
+	checar(ok_magias, "todas as opções das magias acertam o monstro")
+	p.trocar_vocacao("mago", "single")
+	p.mana = p.mana_max()
+	p.cd_ataque = 0.0
+	p.stamina = 100
+	p.estado = "normal"
+	p.atacar()
+	var elem := ""
+	for filho in main.entidades.get_children():
+		if "elemento" in filho and filho.tipo == "orbe":
+			elem = filho.elemento
+	checar(elem == "energia", "cajado do mago atira energia")
+	p.trocar_vocacao("curandeiro", "single")
+	checar(p.magias()[0] == "terra", "curandeiro single é terra")
+	p.trocar_vocacao("guerreiro", "area")
+	reviver(p)
+
+
+func _esperar_acerto(p, vidas: Dictionary, quadros: int) -> void:
+	for q in quadros:
+		await physics_frame
+		p.vida = p.vida_max()
+		for e in vidas.keys():
+			if not is_instance_valid(e) or e.vida < vidas[e]:
+				return
