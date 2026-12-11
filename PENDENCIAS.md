@@ -2,15 +2,19 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (10/12, madrugada)
-- [x] Quantidade em todas as compras e vendas (loja, desmanche, forja, troca dourada).
-- [x] Treinador: moedas por skill, 1 ou várias (progresso dividido).
-- [x] Wiki interativa com Ir (Hunts, Lugares, monstro, quem dropa, tasks).
-- [x] Caça minimizada garantida a noite toda (ritmo salvo, estimativa, jogo lento em 2º plano, sem poção a 50%, tela acesa).
-- [x] Crítico, roubo de vida/mana/fôlego e esquiva no set dourado.
-- [x] Lobo redesenhado; menos lag em onda grande (monstros dormindo, números num nó só).
+## Feito (11/12, manhã 2)
+- [x] Guerreiro lurando no ritmo do grupo (não deixa monstro para trás).
+- [x] Círculo de caça até 800 m; respawn 2 min; mais monstros na Bahia.
+- [x] Fragmento dourado raro nos monstros da Bahia.
+- [x] Crítico, roubo e esquiva sinalizados com selo/ícone.
+- [x] Magias por elemento com opções de animação (página "Magias para aprovar").
 
 ## A fazer
+- [ ] **Dono escolher as animações das magias** (página "Magias para aprovar"; hoje tudo na opção 1). Pôr as escolhidas em `Data.ESTILO_MAGIA`
+  e apagar as opções não usadas de `magia_fx.gd` se ele quiser.
+- [ ] Ver no celular o lag com as hordas maiores da Bahia (6–8 por horda); se pesar, voltar para 5–7.
+- [ ] Ver se o fragmento na Bahia ficou baixo demais/alto demais (meta do dono: "pelo menos uma parte" depois de uns dias de caça).
+- [ ] Mais monstros também em Pernambuco e na ilha 2? (nesta rodada só a Bahia ganhou).
 - [ ] **Lobo (dono, 11/12 manhã): "o lobo aqui tinha ficado o mais bonito; na próxima rodada volte para ele."** O desenho aprovado é o
   da vitrine (`tests/vitrine_lobo.gd`, commit 5f4c4b1), guardado em `docs/referencias/lobo_aprovado_11-12.png`. Na próxima rodada: conferir
   se no jogo (tamanho real, câmera inclinada, modo econômico/cache das hordas) ele aparece igual ao print e deixar igual; usar como

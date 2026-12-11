@@ -6,6 +6,34 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 11/12 manhã (2) — Lurar no ritmo, hunt maior, fragmento na Bahia, sinais de crítico, magias por elemento
+**Pedido:** o guerreiro corria demais lurando e deixava os monstros para trás; 300 m de limite da hunt é pouco; mais monstros e respawn
+mais rápido; monstros da Bahia dropando fragmento do set de ouro (bem baixo); o crítico não aparecia ("deve sair um dano com uma imagem
+dizendo que foi crítico", e todo benefício novo sinalizado); magias por elemento: mago arma energia e single/área fogo; arqueiro flecha física
+e single/área sagrado; curandeiro arma gelo e single/área terra; guerreiro físico em tudo. Sugestões de animação para ele aprovar.
+
+**Feito** (commit 438fdf1):
+- Lurar do guerreiro: anda no ritmo do monstro mais atrasado (`bot._ritmo_do_grupo`: até 150 px normal, até 240 px vai freando, mais longe
+  espera). Medido (`tests/lure_guerreiro.gd -- carranca 20 60`): carranca (a mais lenta) 11 monstros desistiam em 60 s → 0; grupo de 20 junta.
+  Andar devagar de propósito não conta mais como "preso".
+- Círculo de caça: opções até 400, 500, 650 e 800 m (era até 300 m).
+- Respawn 3 → 2 min (`TEMPO_RENASCER_MONSTRO` 120). Bahia: hordas de 6–8 (eram 5–7) e mais hordas onde coube; corpo a corpo 346 → ~460,
+  de longe 68 → 86. As partes do Raso e do Cangaço já estavam quase cheias. Carga igual (3,7 s neste PC antes e depois).
+- Fragmento dourado na Bahia: 0,2–0,25% nas hordas, 0,6–0,8% nos de longe. Aviso grande na tela e mensagem quando cai.
+- Sinais: crítico com estrela laranja, "CRÍTICO" em cima e número grande que dá um pulo; roubo de vida (coração), mana (gota), fôlego (raio)
+  somados a cada 0,6 s; esquiva com risco de vento; fragmento com estrela dourada (`float_text.gd`, tipos). Obs.: o crítico só existe no set
+  dourado — por isso nunca tinha aparecido.
+- Magias: arquivo novo `scripts/magia_fx.gd` com 27 opções de desenho (energia 3, gelo 2, flecha 2, fogo 2, sagrado 3, terra 2, explosão 3,
+  chuva 3, terremoto 3, golpe 2, giro 2), impacto por elemento. Curandeiro troca gelo/tempestade por Pedrada/Terremoto; chuva do arqueiro
+  vira Chuva de luz. Meteoro, pilar, lança, espinho, chuva e terremoto dão o dano quando batem (`efeito.gd`). Opção escolhida em
+  `Data.ESTILO_MAGIA` (tudo na 1 até o dono aprovar). Vitrine `tests/vitrine_magias.gd` → página "Magias para aprovar" com os gifs.
+- Desempenho (onda de 20 carrancas, xvfb, oscila muito): guerreiro ~89 → ~103 ms, mago ~80 → ~88–98 ms, com 36–50 monstros perto
+  em vez de 31 (hordas maiores). Os efeitos novos pesam pouco; o grosso é o número de monstros.
+- Testes: 22 checagens novas (ritmo do lurar, círculo, respawn, hordas, fragmento, selo de crítico e roubo, cada opção de cada magia acerta,
+  cajado do mago atira energia, curandeiro terra). Todas passaram (2 rodadas seguidas).
+
+**Decisões (minhas):** chances do fragmento; ritmo 150/240 px; tamanhos do círculo; respawn 2 min; hordas 6–8; opção 1 como padrão até a escolha.
+
 ## 11/12 manhã — Bahia, o estado ao lado de Pernambuco
 **Pedido:** "Pernambuco já ficou fraco" (nível 300): criar o estado ao lado, eu escolho qual e digo os biomas. Escolhi a Bahia; o dono
 aceitou com o teto que sugeri (25 mil lurar, 60 mil um por um) e mínimo acima de Pernambuco (15 mil e 35 mil): nada mais fraco que PE.
