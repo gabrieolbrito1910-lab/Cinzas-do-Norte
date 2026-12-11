@@ -14,8 +14,10 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
   - Fragmento dourado não pode ser vendido no NPC (o dono vendeu sem querer). Tirar da lista VENDER do mercador e bloquear em `main.vender`.
   - Preço de venda dos itens laranja maior. Hoje: roxo 101–532, laranja 134–751, dourado 181–1.053 (só ~1,4× o roxo).
     Proposta: laranja ×3 (uns 400–2.250); ver se o dourado acompanha.
-  - Botão do nível da hunt mais claro: o dono viu "Difícil: faltam 39.500" no carranca e achou que estava travado no Fácil,
-    mas o Médio já estava liberado (é só tocar). Mostrar "Fácil · toque p/ Médio ✓" e o "faltam" menor.
+  - Nível da hunt muda SOZINHO (dono, 15:10): ao chegar em 2.500 abates o monstro vira Médio e em 50.000 vira Difícil,
+    com aviso na tela ("Carranca agora no Médio!"). Saves que já liberaram sobem ao carregar. "Pela quantidade de bicho,
+    o boneco já está forte o suficiente." O botão vira só informação (nível atual e quanto falta pro próximo);
+    deixar um jeito de baixar manualmente só se o dono pedir.
 - [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
 - [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
 - [ ] Ver o lag nas arenas com as magias grandes dos bosses (no xvfb não dá para medir FPS de verdade).
