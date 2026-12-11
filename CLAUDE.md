@@ -25,6 +25,11 @@
   fundo = perna/rei), separadas por uma faixa sem monstros ("trilha"/"Mangue Aberto", 0,3 grau, SEM árvores a mais: o dono não quer parede de árvore); `parte_pe`, `folga_parte_pe`; spawns `main.HORDAS_PE`/`FORTES_PE`
   a `FOLGA_PE` da divisa (monstros de partes vizinhas a >1000 px). Acampamento `world.RECIFE`, `CAIS_PE`. Fogueiras de PE nas trilhas.
   Coordenadas grandes: desenhe com draw_set_transform e pontos locais (árvore "mangue", terra apagada).
+- Bahia (`ba`, 11/12): divisa com PE usa os mesmos pontos (sem parede: `world.bordas_externas(id)`, borda = SegmentShape2D em volta de BR_ORIGEM).
+  Partes = caixas lon/lat em `world.ZONAS_BA` (`parte_ba`, `folga_parte_ba`, `caixa_parte_ba`; `BA_LONGE` = partes de monstros de longe),
+  biomas por `bioma_ba` (divisas tremidas), chão em `_celula_bahia`, rio `RIO_SF`/`SOBRADINHO`. Acampamentos `SALVADOR` (barco, `CAIS_BA`),
+  `JUAZEIRO`, `BARREIRAS`. Spawns `main.HORDAS_BA`/`FORTES_BA` com grade (`_perto_na_grade`). Árvores mandacaru/seca/cerrado/mata.
+  Teto: lurar > 15 mil e ≤ 25 mil, um por um > 35 mil e ≤ 60 mil (estado novo nunca mais fraco que o anterior). Print: `tests/captura_bahia.gd`.
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".
 - Sets travados: `player.sets_voc` (guerreiro/arqueiro/mago; curandeiro usa o do mago), fora da mochila. O da vocação atual é o `equip`.

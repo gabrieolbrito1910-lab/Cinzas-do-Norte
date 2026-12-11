@@ -851,7 +851,8 @@ func _rodar() -> void:
 	# ===== pacote 10/12: raridade, item melhor, modo área com vida, teleporte premium, relógio real =====
 	var ilha2 := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes", "xama_lagarto", "vigia_arcano", "dragao_jovem", "lich"]
 	var ilha3 := ["lobo_glacial", "yeti", "minotauro_gelo", "golem_cristal", "gargula_gelo", "feiticeira_gelo", "lich_gelo", "dragao_gelo"]
-	var brasil := ["caranguejo_uca", "guaiamum", "jacare_papo", "homem_caranguejo", "perna_cabeluda", "caranguejo_rei"]
+	var brasil := ["caranguejo_uca", "guaiamum", "jacare_papo", "homem_caranguejo", "perna_cabeluda", "caranguejo_rei",
+		"bode_sertao", "cangaceiro", "lobo_guara", "carranca", "garimpeiro", "curupira", "caipora"]
 	var cores_brasil := {}
 	var cores_ilha3 := {}
 	var max_continente := 0
@@ -876,7 +877,7 @@ func _rodar() -> void:
 	checar(max_continente == 2, "continente dropa no máximo azul (%d)" % max_continente)
 	checar(cores_ilha.has(1) and cores_ilha.has(2) and cores_ilha.has(3) and not cores_ilha.has(0), "ilha 2 dropa verde, azul e roxo (%s)" % str(cores_ilha.keys()))
 	checar(not laranja, "laranja não cai fora da ilha 3 e do Brasil")
-	checar(cores_brasil.keys() == [4], "Pernambuco dropa só laranja (%s)" % str(cores_brasil.keys()))
+	checar(cores_brasil.keys() == [4], "Pernambuco e Bahia dropam só laranja (%s)" % str(cores_brasil.keys()))
 	checar(cores_ilha3.has(3) and cores_ilha3.has(4) and cores_ilha3.size() == 2, "ilha 3 dropa roxo e laranja (%s)" % str(cores_ilha3.keys()))
 	checar(D.raridade("armadura_ferro") == 0 and D.raridade("gibao_cacador") == 1 and D.raridade("manto_druida") == 2 and D.raridade("armadura_draconica") == 3, "ferro branco, caçador verde, druida azul, dracônico roxo")
 	# 12 sets: 3 por cor (guerreiro, arqueiro, mago); a mesma cor tem a mesma força e cada cor é mais forte que a anterior
@@ -1443,7 +1444,7 @@ func _rodar() -> void:
 
 	# Brasil · Pernambuco
 	checar(Wb.contorno_brasil.size() > 50 and Wb.poligonos_estado.has("pe") and Wb.partes_apagadas().size() >= 1, "contorno do Brasil e Pernambuco criados")
-	checar(Wb.estado_em(Wb.CAIS_PE) == "pe" and not Wb.is_agua(Wb.CAIS_PE) and Wb.estado_em(Wb.vilas[-1]["centro"]) == "pe", "cais e acampamento do Recife em terra")
+	checar(Wb.estado_em(Wb.CAIS_PE) == "pe" and not Wb.is_agua(Wb.CAIS_PE) and Wb.estado_em(Wb.vilas[5]["centro"]) == "pe", "cais e acampamento do Recife em terra")
 	checar(Wb.estado_em(Wb.geo(-50.0, -15.0)) == "" and Wb.estado_em(Wb.geo(-36.0, -8.4)) == "pe", "Pernambuco no lugar certo do mapa")
 	var tipos_pe := {}
 	var pe_ok := true
@@ -1495,6 +1496,7 @@ func _rodar() -> void:
 
 	await _testes_10_12_noite(p, Wb, D)
 	await _testes_treinador_wiki(p, D)
+	await _testes_bahia(p, Wb, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -1602,10 +1604,10 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 	checar(menor5 > 1000.0, "monstros de partes diferentes a mais de 1000 px (%d)" % int(menor5))
 	checar(por_tipo.get("jacare_papo", []).size() >= 60 and por_tipo.get("caranguejo_uca", []).size() >= 60, "hordas cheias em cada parte (jacaré %d, uçá %d)" % [por_tipo.get("jacare_papo", []).size(), por_tipo.get("caranguejo_uca", []).size()])
 	var fog_ok := true
-	for f in Wb.pontos_fogueira.slice(21):
+	for f in Wb.pontos_fogueira.slice(21, 26):
 		if Wb.estado_em(f) != "pe" or Wb.is_agua(f) or not Wb.parte_pe(f) in ["trilha", "recife"]:
 			fog_ok = false
-	checar(fog_ok and Wb.pontos_fogueira.size() == 26, "fogueiras de Pernambuco em terra, nas trilhas e no Recife")
+	checar(fog_ok and Wb.pontos_fogueira.size() >= 26, "fogueiras de Pernambuco em terra, nas trilhas e no Recife")
 	checar(Wb.parte_pe(Wb.RECIFE) == "recife" and Wb.estado_em(Wb.CAIS_PE) == "pe", "Recife fora das partes com monstros")
 	var antigo := Vector2(77440, 18990)
 	checar(Wb.estado_em(Wb.converter_escala_br(antigo, 1400.0)) == "pe" and Wb.converter_escala_br(Vector2(3000, 8600), 1400.0) == Vector2(3000, 8600),
@@ -1898,3 +1900,109 @@ func _testes_treinador_wiki(p, D) -> void:
 	checar(esquivas > 4000 * 0.04 and esquivas < 4000 * 0.08, "esquiva de 6%% (%d de 4000)" % esquivas)
 	p.limpar_equipamento()
 	p.vida = p.vida_max()
+
+
+## 11/12: Bahia, o estado ao lado de Pernambuco. Lurar acima de 15 mil XP (até 25 mil), um por um acima de 35 mil (até 60 mil).
+func _testes_bahia(p, Wb, D) -> void:
+	print("\n--- Bahia ---")
+	checar(Wb.poligonos_estado.has("ba") and Wb.estado_em(Wb.geo(-41.5, -12.8)) == "ba" and Wb.estado_em(Wb.geo(-36.0, -8.4)) == "pe"
+		and Wb.estado_em(Wb.geo(-48.0, -12.0)) == "", "Bahia no lugar certo do mapa")
+	var caixa_ba: Rect2 = Wb.caixas_estado["ba"]
+	checar(caixa_ba.size.x > 17000.0 and caixa_ba.size.y > 18000.0, "Bahia do tamanho real (%d x %d)" % [int(caixa_ba.size.x), int(caixa_ba.size.y)])
+	checar(Wb.estado_em(Wb.CAIS_BA) == "ba" and not Wb.is_agua(Wb.CAIS_BA) and Wb.estado_em(Wb.SALVADOR) == "ba" and Wb.estado_em(Wb.JUAZEIRO) == "ba"
+		and Wb.estado_em(Wb.BARREIRAS) == "ba", "Salvador, Juazeiro e Barreiras em terra na Bahia")
+	var lurar := {"bode_sertao": "raso", "cangaceiro": "cangaco", "lobo_guara": "cerrado", "carranca": "francisco"}
+	var longe := {"garimpeiro": "chapada", "curupira": "mata", "caipora": "descobrimento"}
+	var xp_ok := true
+	for t in lurar.keys():
+		var xp: int = D.INIMIGOS[t]["xp"]
+		if xp <= 15000 or xp > 25000 or D.INIMIGOS[t].get("distancia", false):
+			xp_ok = false
+	checar(xp_ok, "lurar na Bahia: corpo a corpo, acima de 15 mil e até 25 mil XP")
+	xp_ok = true
+	for t in longe.keys():
+		var xp: int = D.INIMIGOS[t]["xp"]
+		if xp <= 35000 or xp > 60000 or not D.INIMIGOS[t].get("distancia", false):
+			xp_ok = false
+	checar(xp_ok, "um por um na Bahia: de longe, acima de 35 mil e até 60 mil XP")
+	var por_tipo := {}
+	var zona_certa := true
+	var fora := 0
+	for s in main.spawns:
+		if Wb.estado_em(s["pos"]) != "ba":
+			continue
+		if not por_tipo.has(s["tipo"]):
+			por_tipo[s["tipo"]] = []
+		por_tipo[s["tipo"]].append(s["pos"])
+		var parte: String = Wb.parte_ba(s["pos"])
+		if lurar.get(s["tipo"], longe.get(s["tipo"], "")) != parte:
+			zona_certa = false
+			fora += 1
+	checar(por_tipo.size() == 7, "Bahia com 7 monstros (%s)" % ", ".join(por_tipo.keys()))
+	checar(zona_certa, "cada parte da Bahia tem um monstro só (%d fora)" % fora)
+	var perto: Array = []
+	var de_longe: Array = []
+	for t in por_tipo.keys():
+		(de_longe if D.INIMIGOS[t].get("distancia", false) else perto).append_array(por_tipo[t])
+	var menor := INF
+	for a in perto:
+		for b in de_longe:
+			menor = minf(menor, a.distance_to(b))
+	checar(menor > 600.0, "Bahia: corpo a corpo e de longe a mais de 600 px (%d)" % int(menor))
+	var menor2 := INF
+	var tipos: Array = por_tipo.keys()
+	for i in tipos.size():
+		for j in range(i + 1, tipos.size()):
+			for a in por_tipo[tipos[i]]:
+				for b in por_tipo[tipos[j]]:
+					menor2 = minf(menor2, a.distance_to(b))
+	checar(menor2 > 1000.0, "Bahia: monstros de partes diferentes a mais de 1000 px (%d)" % int(menor2))
+	var hordas_ok := true
+	for t in lurar.keys():
+		if por_tipo.get(t, []).size() < 60:
+			hordas_ok = false
+	checar(hordas_ok, "hordas cheias em cada parte (bode %d, cangaceiro %d, guará %d, carranca %d)" % [por_tipo.get("bode_sertao", []).size(),
+		por_tipo.get("cangaceiro", []).size(), por_tipo.get("lobo_guara", []).size(), por_tipo.get("carranca", []).size()])
+	checar(por_tipo.get("garimpeiro", []).size() >= 20 and por_tipo.get("curupira", []).size() >= 18 and por_tipo.get("caipora", []).size() >= 14,
+		"um por um espalhados (garimpeiro %d, curupira %d, caipora %d)" % [por_tipo.get("garimpeiro", []).size(), por_tipo.get("curupira", []).size(), por_tipo.get("caipora", []).size()])
+	checar(Wb.nome_regiao(Wb.geo(-38.9, -10.25)) == "Raso da Catarina" and Wb.nome_regiao(Wb.geo(-41.5, -12.8)) == "Chapada Diamantina"
+		and Wb.nome_regiao(Wb.SALVADOR) == "Salvador" and Wb.nome_regiao(Wb.geo(-42.35, -12.4)) == "Serras da Chapada", "nomes das partes da Bahia")
+	var fog_ok := true
+	for f in Wb.pontos_fogueira.slice(26):
+		if Wb.estado_em(f) != "ba" or Wb.is_agua(f) or not Wb.parte_ba(f) in ["trilha", "salvador", "juazeiro", "barreiras"]:
+			fog_ok = false
+	checar(fog_ok and Wb.pontos_fogueira.size() == 33, "fogueiras da Bahia em terra, fora das partes com monstros")
+	checar(Wb.bordas_externas("ba").size() == Wb.poligonos_estado["ba"].size() - 4 and Wb.bordas_externas("pe").size() == Wb.poligonos_estado["pe"].size() - 4,
+		"divisa Pernambuco–Bahia sem parede (4 lados em comum)")
+	# barco e teleporte
+	main.bot.desligar()
+	reviver(p)
+	p.global_position = Wb.CAIS_PORTO
+	p.mochila["moedas"] = D.PRECO_BARCO_BA + 50
+	checar(main.viajar_para("ba") == "" and Wb.estado_em(p.global_position) == "ba" and main.lugar_barco() == "ba", "barco leva a Salvador")
+	checar(int(p.mochila.get("moedas", 0)) == 50, "barco para a Bahia custa %d" % D.PRECO_BARCO_BA)
+	var tem := 0
+	for d in main.DESTINOS_TELEPORTE:
+		if d[0] in ["ba", "juazeiro", "barreiras"]:
+			tem += 1
+			if Wb.estado_em(main.posicao_teleporte(d[0])) != "ba":
+				tem -= 10
+	checar(tem == 3, "teleporte para Salvador, Juazeiro e Barreiras")
+	# a pé de Pernambuco para a Bahia (sem parede na divisa)
+	await esperar(3)
+	p.global_position = Wb.geo(-40.0, -9.2)
+	main.camera_reset()
+	checar(Wb.estado_em(p.global_position) == "pe", "começa em Pernambuco, perto da divisa")
+	p.entrada = Vector2(0, 1)
+	await esperar(150)
+	p.entrada = Vector2.ZERO
+	checar(Wb.estado_em(p.global_position) == "ba", "atravessa a pé de Pernambuco para a Bahia (%s)" % Wb.nome_regiao(p.global_position))
+	# e a borda de fora da Bahia segura (oeste)
+	p.global_position = Wb.geo(-46.2, -12.3)
+	main.camera_reset()
+	p.entrada = Vector2(-1, 0)
+	await esperar(150)
+	p.entrada = Vector2.ZERO
+	checar(Wb.estado_em(p.global_position) == "ba", "não sai da Bahia pela borda oeste")
+	p.mochila["moedas"] = 200
+	checar(main.viajar_para("porto") == "", "volta ao Porto")

@@ -244,6 +244,7 @@ func _gerar_spawns() -> void:
 	_gerar_spawns_ilha()
 	_gerar_spawns_ilha3()
 	_gerar_spawns_pe()
+	_gerar_spawns_ba()
 
 
 ## Brasil · Pernambuco (mangue). Tudo corpo a corpo. Cada parte tem um monstro só, separada das outras por mata
@@ -260,6 +261,7 @@ func _gerar_spawns_pe() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_MUNDO + 8181
 	var caixa: Rect2 = world.caixas_estado["pe"]
+	var grade := {}   # spawns de Pernambuco (só eles ficam perto uns dos outros; mais rápido que olhar a lista toda)
 	for zona in HORDAS_PE:
 		var tentativas := 0
 		var hordas := 0
@@ -268,7 +270,7 @@ func _gerar_spawns_pe() -> void:
 			var c := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(c) != "pe" or world.parte_pe(c) != zona[0] or world.folga_parte_pe(c) < FOLGA_PE:
 				continue
-			if world.distancia_borda_estado(c, "pe") < 260.0 or not _lugar_livre_ilha(c) or _perto_de_spawn(c, 420.0):
+			if world.distancia_borda_estado(c, "pe") < 260.0 or not _lugar_livre_ilha(c) or _perto_na_grade(grade, c, 420.0):
 				continue
 			var quantidade := rng.randi_range(5, 7)
 			for i in quantidade:
@@ -276,6 +278,7 @@ func _gerar_spawns_pe() -> void:
 				if world.is_agua(p) or world.estado_em(p) != "pe":
 					continue
 				spawns.append({"tipo": zona[1], "pos": p, "no": null})
+				_marcar_na_grade(grade, p)
 			hordas += 1
 	for zona in FORTES_PE:
 		var tentativas := 0
@@ -285,10 +288,82 @@ func _gerar_spawns_pe() -> void:
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "pe" or world.parte_pe(p) != zona[0] or world.folga_parte_pe(p) < FOLGA_PE - 100.0:
 				continue
-			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_de_spawn(p, 320.0):
+			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_na_grade(grade, p, 320.0):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
+			_marcar_na_grade(grade, p)
 			criados += 1
+
+
+## Brasil · Bahia. Mais forte que Pernambuco (lurar 17 a 25 mil XP, um por um 40 a 60 mil).
+## Hordas corpo a corpo para lurar: Raso da Catarina (bode-do-sertão 17 mil), Terra do Cangaço (cangaceiro 19,5 mil),
+## Chapadões do Oeste (lobo-guará 22 mil), Barrancas do São Francisco (carranca viva 25 mil).
+## De longe, um por um: Chapada Diamantina (garimpeiro 40 mil), Mata Atlântica (Curupira 50 mil),
+## Costa do Descobrimento (Caipora 60 mil). Corpo a corpo a FOLGA_PERTO da divisa da parte, de longe a FOLGA_DISTANCIA.
+const HORDAS_BA := [["raso", "bode_sertao", 15], ["cangaco", "cangaceiro", 15], ["cerrado", "lobo_guara", 17], ["francisco", "carranca", 16]]
+const FORTES_BA := [["chapada", "garimpeiro", 26], ["mata", "curupira", 24], ["descobrimento", "caipora", 18]]
+
+
+func _gerar_spawns_ba() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 8282
+	# grade de 600 px com os spawns já postos na Bahia (procurar em todos os 1700 spawns deixava a carga 1 s mais lenta)
+	var grade := {}
+	var perto := func(p: Vector2, distancia: float) -> bool:
+		return _perto_na_grade(grade, p, distancia)
+	var marcar := func(p: Vector2) -> void:
+		_marcar_na_grade(grade, p)
+	for zona in HORDAS_BA:
+		var caixa: Rect2 = world.caixa_parte_ba(zona[0])
+		var tentativas := 0
+		var hordas := 0
+		while hordas < int(zona[2]) and tentativas < 8000:
+			tentativas += 1
+			var c := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
+			if world.estado_em(c) != "ba" or world.parte_ba(c) != zona[0] or world.folga_parte_ba(c) < FOLGA_PERTO + 150.0:
+				continue
+			if perto.call(c, 520.0) or world.distancia_borda_estado(c, "ba") < 260.0 or not _lugar_livre_ilha(c):
+				continue
+			var quantidade := rng.randi_range(5, 7)
+			for i in quantidade:
+				var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
+				if world.is_agua(p) or world.estado_em(p) != "ba":
+					continue
+				spawns.append({"tipo": zona[1], "pos": p, "no": null})
+				marcar.call(p)
+			hordas += 1
+	for zona in FORTES_BA:
+		var caixa: Rect2 = world.caixa_parte_ba(zona[0])
+		var tentativas := 0
+		var criados := 0
+		while criados < int(zona[2]) and tentativas < 8000:
+			tentativas += 1
+			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
+			if world.estado_em(p) != "ba" or world.parte_ba(p) != zona[0] or world.folga_parte_ba(p) < FOLGA_DISTANCIA:
+				continue
+			if perto.call(p, 380.0) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
+				continue
+			spawns.append({"tipo": zona[1], "pos": p, "no": null})
+			marcar.call(p)
+			criados += 1
+
+
+## Grade de 600 px para achar spawns perto sem olhar a lista inteira (distância até 600).
+func _perto_na_grade(grade: Dictionary, p: Vector2, distancia: float) -> bool:
+	var c := Vector2i(floori(p.x / 600.0), floori(p.y / 600.0))
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			for q: Vector2 in grade.get(c + Vector2i(dx, dy), []):
+				if q.distance_to(p) < distancia:
+					return true
+	return false
+
+
+func _marcar_na_grade(grade: Dictionary, p: Vector2) -> void:
+	var c := Vector2i(floori(p.x / 600.0), floori(p.y / 600.0))
+	if not grade.has(c):
+		grade[c] = []
+	grade[c].append(p)
 
 
 func _perto_de_spawn(p: Vector2, distancia: float) -> bool:
@@ -1359,6 +1434,8 @@ func preco_barco(destino: String) -> int:
 	match destino:
 		"pe":
 			return Data.PRECO_BARCO_PE
+		"ba":
+			return Data.PRECO_BARCO_BA
 		"ilha3":
 			return Data.PRECO_BARCO_ILHA3
 		"ilha":
@@ -1374,6 +1451,8 @@ func cais_de(destino: String) -> Vector2:
 			return world.CAIS_ILHA3
 		"pe":
 			return world.CAIS_PE
+		"ba":
+			return world.CAIS_BA
 	return world.CAIS_PORTO
 
 
@@ -1381,7 +1460,7 @@ func cais_de(destino: String) -> Vector2:
 func lugar_barco() -> String:
 	var pos: Vector2 = player.global_position
 	if pos.x >= world.BR_INICIO:
-		return "pe"
+		return "ba" if world.estado_em(pos) == "ba" else "pe"
 	if world.na_ilha3(pos):
 		return "ilha3"
 	if world.na_ilha(pos) or world.no_andar_cima(pos):
@@ -1399,7 +1478,7 @@ func viajar_para(destino: String) -> String:
 	bot.desligar()
 	camera_reset()
 	salvar()
-	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida", "pe": "a Pernambuco"}[destino], Color(0.6, 0.85, 1.0))
+	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida", "pe": "a Pernambuco", "ba": "a Salvador, na Bahia"}[destino], Color(0.6, 0.85, 1.0))
 	return ""
 
 
@@ -1412,6 +1491,9 @@ const DESTINOS_TELEPORTE := [
 	["ilha", "Ilha Esquecida (ilha 2)", "Hordas de 1800 a 5000 XP"],
 	["ilha3", "Ilha Gélida (ilha 3)", "5 a 20 mil XP · itens laranja"],
 	["pe", "Pernambuco (Brasil)", "Mangue · 9 a 35 mil XP · mais laranja"],
+	["ba", "Salvador, Bahia (Brasil)", "Sertão, cerrado e mata · 17 a 60 mil XP"],
+	["juazeiro", "Juazeiro, Bahia", "Divisa com Pernambuco · Raso e Cangaço"],
+	["barreiras", "Barreiras, Bahia", "Oeste · cerrado e São Francisco"],
 ]
 
 
@@ -1421,6 +1503,10 @@ func posicao_teleporte(destino: String) -> Vector2:
 			return world.vilas[0]["centro"] + Vector2(0, 120)
 		"vila_bosque":
 			return world.vilas[1]["centro"] + Vector2(0, -80)
+		"juazeiro":
+			return world.JUAZEIRO + Vector2(0, 120)
+		"barreiras":
+			return world.BARREIRAS + Vector2(0, 120)
 	return cais_de(destino)
 
 

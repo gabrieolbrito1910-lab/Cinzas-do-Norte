@@ -6,6 +6,28 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 11/12 manhã — Bahia, o estado ao lado de Pernambuco
+**Pedido:** "Pernambuco já ficou fraco" (nível 300): criar o estado ao lado, eu escolho qual e digo os biomas. Escolhi a Bahia; o dono
+aceitou com o teto que sugeri (25 mil lurar, 60 mil um por um) e mínimo acima de Pernambuco (15 mil e 35 mil): nada mais fraco que PE.
+
+**Feito** (commit deste registro):
+- Bahia com o contorno real (19400 x 19800 px). A divisa com Pernambuco usa os mesmos pontos e não tem parede: dá para ir a pé
+  (`world.bordas_externas`, borda virou segmentos). Costa com os pontos do contorno do Brasil (2 pontos novos na costa).
+- Biomas com divisas tremidas: caatinga (mandacaru e arbusto seco), cerrado (árvore torta), Chapada Diamantina (pedra), Mata Atlântica
+  (mata fechada, ipê), vale do São Francisco. Rio São Francisco e lago de Sobradinho (água rasa, atravessa devagar). Praia no litoral.
+- 7 partes, um monstro cada, entre elas terra aberta sem monstros. Hordas corpo a corpo para lurar: Raso da Catarina (bode-do-sertão 17 mil),
+  Terra do Cangaço (cangaceiro assombrado 19,5 mil), Chapadões do Oeste (lobo-guará 22 mil), Barrancas do São Francisco (carranca viva 25 mil).
+  De longe, um por um: Chapada Diamantina (garimpeiro maldito 40 mil, lasca de diamante), Mata Atlântica (Curupira 50 mil, fogo),
+  Costa do Descobrimento (Caipora na queixada 60 mil, lança). Só laranja, mais que em PE. Desenhos novos (`tests/vitrine.gd`, página bahia).
+- Acampamentos com mercador, ferreiro e treinador: Salvador (barqueiro, 10 mil moedas), Juazeiro (divisa com PE) e Barreiras (oeste).
+  Teleporte premium para os três. 7 fogueiras novas (no fim da lista). Nomes no mapa e na wiki.
+- Spawns da Bahia e de Pernambuco com grade de 600 px (a carga tinha ido a 3,5 s; ficou 2,2 s no PC, antes da Bahia era 1,6 s).
+- Desempenho parado na hunt: Lagoa dos Jacarés 30,7 → 32,3 ms, Raso 31,3 ms; onda de 20 carrancas 58 ms (jacaré 59 ms). Sem piora real.
+- Testes: 22 checagens novas da Bahia (XP acima de PE, corpo a corpo x de longe a 1711 px, partes a 1553 px, travessia a pé). Tudo passou.
+  O teste do kite do arqueiro falhou uma vez e passou na repetição (já era instável). Prints: `tests/captura_bahia.gd`.
+
+**Decisões (minhas):** Bahia (vizinho com mais biomas); valores de vida/dano/loot; barco 10 mil; 3 acampamentos; hordas 15–17 por parte.
+
 ## 10/12 madrugada — Treinador, quantidade em tudo, wiki com Ir, caça minimizada garantida, crítico/roubo/esquiva, lobo novo
 **Pedido:** todas as compras e vendas com quantidade; um jeito de gastar o dinheiro acumulado comprando skill (Treinador: 1 skill com grana
 ou várias com o progresso dividido); sugestões de níveis de melhoria do gráfico (a esposa achou que o lobo parecia um peixe); garantia de que o

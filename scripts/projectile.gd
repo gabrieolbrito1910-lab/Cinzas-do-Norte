@@ -71,6 +71,16 @@ func _draw() -> void:
 			var cristal := PackedVector2Array([direcao * 10.0, direcao.orthogonal() * 5.0, -direcao * 6.0, -direcao.orthogonal() * 5.0])
 			draw_colored_polygon(cristal, Color(0.75, 0.95, 1.0))
 			draw_circle(Vector2.ZERO, 2.0, Color.WHITE)
+		"diamante":
+			# lasca de diamante do garimpeiro: losango branco-azulado girando, com brilho
+			for i in rastro.size():
+				var p: Vector2 = rastro[i] - global_position
+				draw_circle(p, 4.5 - i * 0.6, Color(0.8, 0.95, 1.0, 0.35 - i * 0.05))
+			var gira := Vector2.from_angle(tempo * 14.0)
+			var pedra := PackedVector2Array([gira * 8.0, gira.orthogonal() * 5.0, -gira * 8.0, -gira.orthogonal() * 5.0])
+			draw_colored_polygon(pedra, Color(0.75, 0.92, 1.0))
+			draw_colored_polygon(PackedVector2Array([gira * 8.0, gira.orthogonal() * 5.0, Vector2.ZERO]), Color(1, 1, 1))
+			draw_polyline(PackedVector2Array([gira * 8.0, gira.orthogonal() * 5.0, -gira * 8.0, -gira.orthogonal() * 5.0, gira * 8.0]), Color(0.35, 0.55, 0.75), 1.2)
 		"flecha":
 			Visual.flecha(self, -direcao * 14.0, direcao, 1.0)
 		"sagrado":

@@ -1228,6 +1228,7 @@ func _painel_wiki() -> void:
 					["Ruínas Altas — andar de cima", "Monstros que atacam de longe, 3400 a 5000 XP. Bom para arqueiro e mago."],
 					["Ilha Gélida (ilha 3)", "Barco por %d moedas. Planície de Neve no sul; Geleira das Hordas (oeste) para lurar, 5 a 10 mil XP; Bosque de Cristal (leste) e Trono do Inverno (norte), monstros de 12 a 20 mil XP para matar um por um. Só aqui cai item laranja." % Data.PRECO_BARCO_ILHA3],
 					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Cada parte tem um monstro só, com o chão do bioma dele (a Lagoa dos Jacarés é a mais verde). Hordas para lurar, de leste a oeste: Mangue do Capibaribe (caranguejo-uçá, 9 mil XP), Lamaçal do Beberibe (guaiamum, 11 mil), Lagoa dos Jacarés (13 mil) e Manguetown (homem-caranguejo, 15 mil). Mangue Profundo (oeste), um por um: Mata da Perna Cabeluda (25 mil) e Toca do Caranguejo-rei (35 mil). O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
+					["Bahia (Brasil)", "Barco até Salvador por %d moedas, ou a pé pela divisa com Pernambuco (Juazeiro). Acampamentos em Salvador, Juazeiro e Barreiras. Hordas para lurar: Raso da Catarina (bode-do-sertão, 17 mil XP), Terra do Cangaço (cangaceiro assombrado, 19,5 mil), Chapadões do Oeste (lobo-guará, 22 mil) e Barrancas do São Francisco (carranca viva, 25 mil). Monstros de longe, um por um: Chapada Diamantina (garimpeiro maldito, 40 mil), Mata Atlântica (Curupira, 50 mil) e Costa do Descobrimento (Caipora, 60 mil)." % Data.PRECO_BARCO_BA],
 					["Mapa", "Toque no minimapa para abrir. Arraste, use pinça ou +/− para zoom, toque num ícone para ver o nome e no chão para marcar um destino (aparece uma seta na tela)."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"sistemas":
@@ -1802,10 +1803,14 @@ func _atualizar_painel_npc() -> void:
 				"ilha":
 					info_npc.text = "Daqui dá para voltar ao Porto ou seguir para a Ilha Gélida (itens laranja) ou para Pernambuco, no Brasil (o mais difícil)."
 				"ilha3":
-					info_npc.text = "Pernambuco (Brasil): mangue com hordas de 9 a 15 mil XP e dois monstros de 25 e 35 mil para matar um por um. Laranja cai mais que aqui."
+					info_npc.text = "Pernambuco (Brasil): mangue com hordas de 9 a 15 mil XP e dois monstros de 25 e 35 mil para matar um por um. Laranja cai mais que aqui. Bahia (Salvador): o mais difícil, hordas de 17 a 25 mil e monstros de longe de 40 a 60 mil."
+				"pe":
+					info_npc.text = "Bahia (Salvador): sertão, cerrado, chapada e mata. Hordas de 17 a 25 mil XP e monstros de longe de 40 a 60 mil para matar um por um. Também dá para ir a pé: atravesse a divisa no sul de Pernambuco até Juazeiro."
+				"ba":
+					info_npc.text = "Para voltar, escolha o destino. Pernambuco também fica a pé, ao norte de Juazeiro."
 				_:
 					info_npc.text = "Para voltar, escolha o destino."
-			for destino in ["porto", "ilha", "ilha3", "pe"]:
+			for destino in ["porto", "ilha", "ilha3", "pe", "ba"]:
 				if destino == aqui:
 					continue
 				var dest: String = destino
@@ -2000,7 +2005,9 @@ const REGIOES_MAPA := [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3
 	["Trono do Inverno", Vector2(19900, 2300)],
 	# Pernambuco (world.geo de cada parte, escala 2100 px por grau)
 	["Mangue do Capibaribe", Vector2(103095, 29600)], ["Lamaçal do Beberibe", Vector2(100575, 29705)], ["Lagoa dos Jacarés", Vector2(98055, 29705)],
-	["Manguetown", Vector2(95535, 29390)], ["Mata da Perna Cabeluda", Vector2(92805, 27710)], ["Toca do Caranguejo-rei", Vector2(92805, 29810)]]
+	["Manguetown", Vector2(95535, 29390)], ["Mata da Perna Cabeluda", Vector2(92805, 27710)], ["Toca do Caranguejo-rei", Vector2(92805, 29810)],
+	# Bahia
+	["Raso da Catarina", Vector2(97110, 32855)], ["Terra do Cangaço", Vector2(93540, 34010)], ["Barrancas do São Francisco", Vector2(88080, 36530)], ["Chapadões do Oeste", Vector2(83250, 37370)], ["Chapada Diamantina", Vector2(91650, 38210)], ["Mata Atlântica", Vector2(94800, 43460)], ["Costa do Descobrimento", Vector2(95325, 47450)]]
 
 
 func _mapa_inteiro() -> void:

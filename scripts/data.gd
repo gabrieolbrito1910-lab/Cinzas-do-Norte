@@ -667,6 +667,69 @@ const INIMIGOS := {
 			["elmo_fenix", 0.012, 1, 1], ["chapeu_astral", 0.012, 1, 1], ["escudo_solar", 0.012, 1, 1], ["martelo_solar", 0.012, 1, 1],
 			["capa_solar", 0.012, 1, 1], ["capa_fenix", 0.012, 1, 1], ["capa_astral", 0.012, 1, 1]],
 	},
+	# ----- Brasil · Bahia. Mais forte que Pernambuco: lurar de 17 a 25 mil XP (acima dos 15 mil de PE),
+	# um por um de 40 a 60 mil (acima dos 35 mil de PE). Hordas corpo a corpo e os um por um atacam DE LONGE,
+	# cada tipo na sua parte (world.ZONAS_BA). Só laranja, e cai mais que em Pernambuco. -----
+	"bode_sertao": {
+		"nome": "Bode-do-sertão", "vida": 14500, "dano": 1260, "vel": 132.0, "raio": 18.0,
+		"xp": 17000, "aggro": 300.0, "alcance": 38.0, "preparo": 0.45, "recarga": 1.1, "investida": 430.0,
+		"cor": Color(0.6, 0.5, 0.38),
+		"loot": [["moedas", 1.0, 360, 820], ["pocao_vida", 0.5, 2, 4], ["carne", 0.7, 1, 3], ["osso", 0.5, 1, 2],
+			["botas_solares", 0.0055, 1, 1], ["botas_fenix", 0.0055, 1, 1], ["botas_astrais", 0.0055, 1, 1], ["capa_solar", 0.0055, 1, 1],
+			["capa_fenix", 0.0055, 1, 1], ["capa_astral", 0.0055, 1, 1], ["calca_solar", 0.0055, 1, 1], ["calca_fenix", 0.0055, 1, 1], ["calca_astral", 0.0055, 1, 1]],
+	},
+	"cangaceiro": {
+		"nome": "Cangaceiro assombrado", "vida": 16500, "dano": 1350, "vel": 116.0, "raio": 18.0,
+		"xp": 19500, "aggro": 310.0, "alcance": 40.0, "preparo": 0.5, "recarga": 1.15, "pancada": 0.25, "raio_pancada": 140.0,
+		"cor": Color(0.55, 0.42, 0.28),
+		"loot": [["moedas", 1.0, 420, 940], ["pocao_vida", 0.55, 2, 4], ["minerio_ferro", 0.5, 1, 3],
+			["elmo_solar", 0.006, 1, 1], ["elmo_fenix", 0.006, 1, 1], ["chapeu_astral", 0.006, 1, 1], ["escudo_solar", 0.006, 1, 1],
+			["espada_solar", 0.0055, 1, 1], ["machado_solar", 0.0055, 1, 1], ["arco_fenix", 0.0055, 1, 1], ["cajado_astral", 0.0055, 1, 1]],
+	},
+	"lobo_guara": {
+		"nome": "Lobo-guará", "vida": 18500, "dano": 1450, "vel": 142.0, "raio": 19.0,
+		"xp": 22000, "aggro": 320.0, "alcance": 38.0, "preparo": 0.42, "recarga": 1.05, "investida": 470.0,
+		"cor": Color(0.78, 0.42, 0.18),
+		"loot": [["moedas", 1.0, 480, 1080], ["pocao_vida", 0.55, 2, 4], ["carne", 0.7, 1, 3], ["osso", 0.5, 1, 2],
+			["armadura_solar", 0.006, 1, 1], ["armadura_fenix", 0.006, 1, 1], ["manto_astral", 0.006, 1, 1],
+			["botas_solares", 0.006, 1, 1], ["botas_fenix", 0.006, 1, 1], ["botas_astrais", 0.006, 1, 1],
+			["capa_solar", 0.006, 1, 1], ["capa_fenix", 0.006, 1, 1], ["capa_astral", 0.006, 1, 1]],
+	},
+	"carranca": {
+		"nome": "Carranca viva", "vida": 21000, "dano": 1560, "vel": 100.0, "raio": 24.0,
+		"xp": 25000, "aggro": 310.0, "alcance": 46.0, "preparo": 0.6, "recarga": 1.3, "pancada": 0.3, "raio_pancada": 165.0,
+		"cor": Color(0.55, 0.35, 0.2),
+		"loot": [["moedas", 1.0, 540, 1220], ["pocao_vida", 0.6, 2, 5], ["madeira", 0.8, 3, 8], ["cinza_guardiao", 0.25, 1, 1],
+			["elmo_solar", 0.0065, 1, 1], ["calca_solar", 0.0065, 1, 1], ["escudo_solar", 0.0065, 1, 1], ["martelo_solar", 0.0065, 1, 1],
+			["elmo_fenix", 0.0065, 1, 1], ["calca_fenix", 0.0065, 1, 1], ["chapeu_astral", 0.0065, 1, 1], ["calca_astral", 0.0065, 1, 1],
+			["armadura_solar", 0.0065, 1, 1], ["armadura_fenix", 0.0065, 1, 1], ["manto_astral", 0.0065, 1, 1]],
+	},
+	"garimpeiro": {
+		"nome": "Garimpeiro maldito", "vida": 30000, "dano": 300, "vel": 92.0, "raio": 19.0,
+		"xp": 40000, "aggro": 470.0, "alcance": 420.0, "preparo": 0.9, "recarga": 2.0, "distancia": true, "projetil": "diamante", "rajada": 3,
+		"cor": Color(0.5, 0.45, 0.4),
+		"loot": [["moedas", 1.0, 800, 1700], ["pocao_mana", 0.6, 2, 4], ["pocao_vida", 0.6, 2, 4], ["minerio_ferro", 0.8, 3, 6], ["perola", 0.05, 1, 1],
+			["elmo_solar", 0.016, 1, 1], ["elmo_fenix", 0.016, 1, 1], ["chapeu_astral", 0.016, 1, 1], ["escudo_solar", 0.016, 1, 1],
+			["martelo_solar", 0.014, 1, 1], ["machado_solar", 0.014, 1, 1], ["arco_fenix", 0.014, 1, 1], ["cajado_astral", 0.014, 1, 1]],
+	},
+	"curupira": {
+		"nome": "Curupira", "vida": 37000, "dano": 340, "vel": 130.0, "raio": 17.0,
+		"xp": 50000, "aggro": 480.0, "alcance": 430.0, "preparo": 0.8, "recarga": 1.9, "distancia": true, "projetil": "fogo", "rajada": 4,
+		"cor": Color(0.85, 0.35, 0.15),
+		"loot": [["moedas", 1.0, 950, 2000], ["pocao_mana", 0.7, 2, 5], ["pocao_vida", 0.6, 2, 4], ["madeira", 0.6, 3, 8],
+			["armadura_solar", 0.018, 1, 1], ["armadura_fenix", 0.018, 1, 1], ["manto_astral", 0.018, 1, 1],
+			["calca_solar", 0.016, 1, 1], ["calca_fenix", 0.016, 1, 1], ["calca_astral", 0.016, 1, 1],
+			["botas_solares", 0.016, 1, 1], ["botas_fenix", 0.016, 1, 1], ["botas_astrais", 0.016, 1, 1]],
+	},
+	"caipora": {
+		"nome": "Caipora", "vida": 44000, "dano": 380, "vel": 115.0, "raio": 26.0,
+		"xp": 60000, "aggro": 480.0, "alcance": 430.0, "preparo": 0.9, "recarga": 2.1, "distancia": true, "projetil": "flecha", "rajada": 3,
+		"cor": Color(0.35, 0.28, 0.2),
+		"loot": [["moedas", 1.0, 1100, 2400], ["pocao_mana", 0.7, 2, 5], ["pocao_vida", 0.7, 3, 5], ["cinza_guardiao", 0.5, 1, 2], ["carne", 0.8, 2, 4],
+			["espada_solar", 0.02, 1, 1], ["machado_solar", 0.02, 1, 1], ["martelo_solar", 0.02, 1, 1], ["arco_fenix", 0.02, 1, 1], ["cajado_astral", 0.02, 1, 1],
+			["armadura_solar", 0.018, 1, 1], ["armadura_fenix", 0.018, 1, 1], ["manto_astral", 0.018, 1, 1],
+			["capa_solar", 0.018, 1, 1], ["capa_fenix", 0.018, 1, 1], ["capa_astral", 0.018, 1, 1]],
+	},
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
@@ -1009,5 +1072,6 @@ const PRECO_BARCO_IDA := 1000
 const PRECO_BARCO_VOLTA := 100
 const PRECO_BARCO_ILHA3 := 3000   # para a Ilha Gélida
 const PRECO_BARCO_PE := 6000      # para Pernambuco (Brasil)
+const PRECO_BARCO_BA := 10000     # para a Bahia (Salvador)
 ## Destinos do barqueiro: nome, onde chega.
-const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida", "pe": "Pernambuco (Brasil)"}
+const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida", "pe": "Pernambuco (Brasil)", "ba": "Salvador, Bahia (Brasil)"}

@@ -46,7 +46,7 @@ const BR_INICIO := 23300.0               # daqui para a direita (ou abaixo de AL
 const CONTORNO_BRASIL := [
 	[-51.6, 4.4], [-51.0, 3.5], [-50.0, 1.8], [-49.9, 0.0], [-48.4, -1.0], [-46.0, -1.0], [-44.3, -2.5],
 	[-41.8, -2.8], [-39.0, -3.3], [-37.2, -4.8], [-35.2, -5.2], [-34.8, -7.1], [-34.9, -8.1], [-35.7, -9.6],
-	[-37.0, -11.0], [-38.5, -13.0], [-39.0, -15.0], [-39.2, -17.7], [-39.7, -19.6], [-41.0, -22.0], [-42.0, -23.0],
+	[-37.0, -11.0], [-37.3525, -11.47], [-38.5, -13.0], [-39.0, -15.0], [-39.2, -17.7], [-39.371, -18.35], [-39.7, -19.6], [-41.0, -22.0], [-42.0, -23.0],
 	[-44.5, -23.2], [-46.5, -24.1], [-48.0, -25.3], [-48.6, -26.5], [-48.8, -28.5], [-50.0, -30.0], [-51.2, -31.8],
 	[-52.8, -33.7], [-53.5, -33.6], [-53.4, -32.5], [-55.6, -30.8], [-57.6, -30.2], [-55.7, -28.0], [-53.8, -27.1],
 	[-54.6, -25.6], [-54.3, -24.0], [-55.6, -22.6], [-57.9, -22.1], [-57.6, -19.0], [-58.1, -17.5], [-60.2, -16.3],
@@ -62,6 +62,15 @@ const ESTADOS := {
 		[-34.845, -7.55], [-35.6, -7.4], [-36.5, -7.85], [-37.2, -7.95], [-37.6, -7.4], [-38.6, -7.3], [-39.6, -7.4],
 		[-40.6, -7.4], [-41.2, -7.6], [-41.35, -8.3], [-40.9, -8.9], [-40.4, -9.45], [-39.7, -9.3], [-38.9, -9.0],
 		[-38.2, -9.3], [-37.5, -9.2], [-36.6, -9.3], [-35.9, -9.0], [-35.33, -8.9], [-34.9, -8.1]]},
+	# Bahia: a divisa com Pernambuco usa os MESMOS pontos do contorno de Pernambuco (ali não há parede, dá para
+	# atravessar a pé); a costa usa os pontos do CONTORNO_BRASIL.
+	"ba": {"nome": "Bahia", "bioma": "sertão", "contorno": [
+		[-40.9, -8.9], [-40.4, -9.45], [-39.7, -9.3], [-38.9, -9.0], [-38.2, -9.3],
+		[-38.05, -9.7], [-38.25, -10.25], [-37.85, -10.75], [-37.7, -11.3], [-37.3525, -11.47],
+		[-38.5, -13.0], [-39.0, -15.0], [-39.2, -17.7], [-39.371, -18.35],
+		[-40.2, -17.95], [-40.3, -17.2], [-39.9, -16.0], [-41.2, -15.9], [-42.4, -15.2], [-43.0, -14.75], [-43.9, -14.6],
+		[-44.4, -14.3], [-45.0, -14.8], [-45.9, -15.05], [-46.3, -14.2], [-46.0, -13.2], [-46.4, -12.3], [-46.6, -11.3],
+		[-46.2, -10.4], [-45.5, -10.3], [-44.6, -10.1], [-43.8, -9.7], [-43.0, -9.4], [-42.2, -9.15], [-41.4, -9.0]]},
 }
 ## Pernambuco em faixas (longitude), uma por monstro, cada uma com o chão do bioma dela. Entre elas fica uma faixa
 ## sem monstros ("trilha", "Mangue Aberto", 0,3 grau) só para não misturar; sem árvores a mais (pedido do dono).
@@ -77,6 +86,30 @@ const PE_RECIFE_LON := -35.6      # a leste disso: acampamento do Recife e praia
 const PE_FUNDO_NORTE := -8.1      # Mangue Profundo: acima dessa latitude, Mata da Perna Cabeluda
 const PE_FUNDO_SUL := -8.4        # abaixo dessa, Toca do Caranguejo-rei; no meio, trilha
 const RECIFE := BR_ORIGEM + Vector2((-35.3 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 8.12) * BR_PX_GRAU)
+
+## Bahia: cada parte com monstros é uma caixa (longitude oeste, leste, latitude norte, sul) com um monstro só.
+## Entre as caixas fica terra aberta sem monstros (trilhas). Corpo a corpo (hordas para lurar) e de longe
+## (um por um) nunca na mesma parte; as caixas de longe ficam longe das de corpo a corpo.
+## Caixas encostadas no mar ou na borda do estado passam da borda (a folga só conta contra as trilhas).
+## [id, lon oeste, lon leste, lat norte, lat sul, nome]
+const ZONAS_BA := [
+	["raso", -39.6, -37.5, -9.6, -10.9, "Raso da Catarina"],              # hordas de bode-do-sertão (17 mil)
+	["cangaco", -41.4, -39.9, -10.1, -11.5, "Terra do Cangaço"],          # hordas de cangaceiro assombrado (19,5 mil)
+	["francisco", -43.9, -42.5, -10.9, -13.2, "Barrancas do São Francisco"],  # hordas de carranca viva (25 mil)
+	["cerrado", -47.0, -44.6, -11.0, -13.8, "Chapadões do Oeste"],        # hordas de lobo-guará (22 mil)
+	["chapada", -42.2, -40.8, -11.9, -13.7, "Chapada Diamantina"],        # de longe: garimpeiro maldito (40 mil)
+	["mata", -41.2, -38.5, -14.6, -16.1, "Mata Atlântica"],               # de longe: Curupira (50 mil)
+	["descobrimento", -41.0, -38.5, -16.6, -19.0, "Costa do Descobrimento"],  # de longe: Caipora (60 mil)
+]
+const BA_LONGE := ["chapada", "mata", "descobrimento"]   # partes com monstros que atacam de longe
+const SALVADOR := BR_ORIGEM + Vector2((-38.62 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 12.75) * BR_PX_GRAU)
+const JUAZEIRO := BR_ORIGEM + Vector2((-40.5 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 9.68) * BR_PX_GRAU)
+const BARREIRAS := BR_ORIGEM + Vector2((-44.25 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 12.3) * BR_PX_GRAU)
+## Rio São Francisco dentro da Bahia (longitude, latitude), de Carinhanha até a divisa com Pernambuco em Juazeiro.
+## Passa pelo lago de Sobradinho. É água rasa: dá para atravessar andando, mais devagar.
+const RIO_SF := [[-43.85, -14.5], [-43.45, -13.3], [-43.25, -12.2], [-43.15, -11.2], [-42.7, -10.6], [-42.2, -10.15],
+	[-41.6, -9.85], [-41.0, -9.55], [-40.55, -9.43]]
+const SOBRADINHO := [-41.75, -9.85, 0.42, 0.2]   # lago: centro (lon, lat), meia largura, meia altura (graus)
 
 const COR_TERRA_APAGADA := Color(0.16, 0.18, 0.15)   # Brasil ainda não criado
 const CELULA := 80
@@ -107,6 +140,7 @@ var pilares: Array = []           # colunas das ruínas: [pos, raio]
 var contorno_brasil := PackedVector2Array()   # no mapa
 var poligonos_estado := {}        # id -> PackedVector2Array (no mapa)
 var caixas_estado := {}           # id -> Rect2
+var rio_sf := PackedVector2Array() # rio São Francisco (Bahia), no mapa
 
 var inicio := Vector2(3000, 8600)
 var arena_chefe := Vector2(3000, 3560)
@@ -149,6 +183,14 @@ var pontos_fogueira: Array = [
 	geo(-40.25, -8.45),          # trilha Manguetown / Mangue Profundo
 	geo(-36.65, -8.6),           # trilha Capibaribe / Beberibe
 	geo(-39.05, -8.5),           # trilha Jacarés / Manguetown
+	# Brasil · Bahia (nas trilhas, fora das partes com monstros)
+	SALVADOR + Vector2(0, -190),  # acampamento de Salvador
+	JUAZEIRO + Vector2(0, -190),  # Juazeiro, na divisa com Pernambuco
+	BARREIRAS + Vector2(0, -190), # Barreiras, no oeste
+	geo(-39.75, -10.6),           # trilha Raso / Cangaço
+	geo(-42.35, -12.4),           # trilha São Francisco / Chapada
+	geo(-40.2, -14.2),            # trilha Chapada / Mata
+	geo(-40.0, -16.35),           # trilha Mata / Descobrimento
 ]
 
 ## Vilas: casas de madeira prontas e moradores (NPCs).
@@ -175,12 +217,25 @@ var vilas: Array = [
 		"casas": [RECIFE + Vector2(-310, 50), RECIFE + Vector2(310, 50)],
 		"npcs": [{"tipo": "barqueiro", "pos": RECIFE + Vector2(350, 210)}, {"tipo": "mercador", "pos": RECIFE + Vector2(170, -170)},
 			{"tipo": "ferreiro", "pos": RECIFE + Vector2(-170, -170)}, {"tipo": "treinador", "pos": RECIFE + Vector2(0, -230)}]},
+	{"nome": "Salvador", "centro": SALVADOR,
+		"casas": [SALVADOR + Vector2(-310, 50), SALVADOR + Vector2(310, 50), SALVADOR + Vector2(0, 260)],
+		"npcs": [{"tipo": "barqueiro", "pos": CAIS_BA + Vector2(-40, 0)}, {"tipo": "mercador", "pos": SALVADOR + Vector2(170, -170)},
+			{"tipo": "ferreiro", "pos": SALVADOR + Vector2(-170, -170)}, {"tipo": "treinador", "pos": SALVADOR + Vector2(0, -230)}]},
+	{"nome": "Juazeiro", "centro": JUAZEIRO,
+		"casas": [JUAZEIRO + Vector2(-300, 60), JUAZEIRO + Vector2(300, 60)],
+		"npcs": [{"tipo": "mercador", "pos": JUAZEIRO + Vector2(170, -170)}, {"tipo": "ferreiro", "pos": JUAZEIRO + Vector2(-170, -170)},
+			{"tipo": "treinador", "pos": JUAZEIRO + Vector2(0, -230)}]},
+	{"nome": "Barreiras", "centro": BARREIRAS,
+		"casas": [BARREIRAS + Vector2(-300, 60), BARREIRAS + Vector2(300, 60)],
+		"npcs": [{"tipo": "mercador", "pos": BARREIRAS + Vector2(170, -170)}, {"tipo": "ferreiro", "pos": BARREIRAS + Vector2(-170, -170)},
+			{"tipo": "treinador", "pos": BARREIRAS + Vector2(0, -230)}]},
 ]
 ## Onde o barco deixa o jogador.
 const CAIS_PORTO := Vector2(9560, 7700)
 const CAIS_ILHA := Vector2(13850, 8340)
 const CAIS_ILHA3 := Vector2(19900, 8340)
 const CAIS_PE := RECIFE + Vector2(180, 210)
+const CAIS_BA := SALVADOR + Vector2(420, 120)
 
 ## Estradas (pontos de controle; são suavizadas na geração).
 const ROTAS := [
@@ -253,6 +308,7 @@ func _montar_brasil() -> void:
 		for q in poly:
 			caixa = caixa.expand(q)
 		caixas_estado[id] = caixa
+	rio_sf = _poligono_geo(RIO_SF)
 
 
 ## Estado do Brasil (já criado) onde fica a posição, ou "".
@@ -327,6 +383,80 @@ func folga_parte_pe(pos: Vector2) -> float:
 
 
 
+## Parte da Bahia: "salvador"/"juazeiro"/"barreiras" (acampamentos), um id de ZONAS_BA ou "trilha" (terra aberta sem monstros).
+func parte_ba(pos: Vector2) -> String:
+	if pos.distance_to(SALVADOR) < 1500.0:
+		return "salvador"
+	if pos.distance_to(JUAZEIRO) < 900.0:
+		return "juazeiro"
+	if pos.distance_to(BARREIRAS) < 900.0:
+		return "barreiras"
+	var lon := lon_de(pos.x)
+	var lat := lat_de(pos.y)
+	for z in ZONAS_BA:
+		if lon >= float(z[1]) and lon <= float(z[2]) and lat <= float(z[3]) and lat >= float(z[4]):
+			return z[0]
+	return "trilha"
+
+
+## Retângulo (no mapa) da parte da Bahia, cortado pela caixa do estado (para sortear spawns só ali).
+func caixa_parte_ba(id: String) -> Rect2:
+	for z in ZONAS_BA:
+		if z[0] == id:
+			var a := geo(float(z[1]), float(z[3]))
+			var b := geo(float(z[2]), float(z[4]))
+			return Rect2(a, b - a).intersection(caixas_estado["ba"])
+	return Rect2()
+
+
+## Distância (px) até a divisa da parte da Bahia onde fica o ponto (bordas da caixa da parte e dos acampamentos).
+func folga_parte_ba(pos: Vector2) -> float:
+	var lon := lon_de(pos.x)
+	var lat := lat_de(pos.y)
+	for z in ZONAS_BA:
+		if lon >= float(z[1]) and lon <= float(z[2]) and lat <= float(z[3]) and lat >= float(z[4]):
+			var d := minf(minf(lon - float(z[1]), float(z[2]) - lon), minf(float(z[3]) - lat, lat - float(z[4]))) * BR_PX_GRAU
+			for v in [[SALVADOR, 1500.0], [JUAZEIRO, 900.0], [BARREIRAS, 900.0]]:
+				d = minf(d, pos.distance_to(v[0]) - float(v[1]))
+			return d
+	return 0.0
+
+
+## Bioma da Bahia num ponto (o chão, as árvores e o nome das trilhas): "caatinga", "cerrado", "chapada", "mata" ou "vale" (beira do rio).
+func bioma_ba(pos: Vector2) -> String:
+	# divisas tremidas (senão os biomas viram retângulos no mapa)
+	var lon0 := lon_de(pos.x)
+	var lat0 := lat_de(pos.y)
+	var lon := lon0 + 0.16 * sin(lat0 * 4.1 + lon0 * 1.3) + 0.06 * sin(lat0 * 13.0)
+	var lat := lat0 + 0.16 * sin(lon0 * 3.7 - lat0 * 1.1) + 0.06 * sin(lon0 * 11.0)
+	if (lat < -14.0 and lon > -41.3) or (lat < -12.3 and lon > -39.7):
+		return "mata"
+	if lon < -44.3:
+		return "cerrado"
+	if lon > -42.4 and lon < -40.6 and lat < -11.6 and lat > -14.0:
+		return "chapada"
+	if distancia_rio_sf(pos) < 0.45 * BR_PX_GRAU:
+		return "vale"
+	if lat < -13.6:
+		return "cerrado"
+	return "caatinga"
+
+
+## Distância (px) até o meio do rio São Francisco.
+func distancia_rio_sf(pos: Vector2) -> float:
+	var menor := INF
+	for k in rio_sf.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(pos, rio_sf[k], rio_sf[k + 1])
+		menor = minf(menor, pos.distance_to(q))
+	return menor
+
+
+func no_lago_sobradinho(pos: Vector2) -> bool:
+	var dx := (lon_de(pos.x) - float(SOBRADINHO[0])) / float(SOBRADINHO[2])
+	var dy := (lat_de(pos.y) - float(SOBRADINHO[1])) / float(SOBRADINHO[3])
+	return dx * dx + dy * dy < 1.0
+
+
 ## Leito do rio Capibaribe: y do meio do rio para um x (de RIO_INICIO até o mar). Desce do agreste
 ## mais ao sul e chega ao mar ao norte do acampamento do Recife.
 const RIO_INICIO := BR_ORIGEM.x + (-38.0 - BR_LON0) * BR_PX_GRAU
@@ -379,6 +509,22 @@ func nome_regiao(pos: Vector2) -> String:
 					if z[0] == parte:
 						return z[3]
 				return "Pernambuco"
+			"ba":
+				var parte := parte_ba(pos)
+				match parte:
+					"salvador":
+						return "Salvador"
+					"juazeiro":
+						return "Juazeiro"
+					"barreiras":
+						return "Barreiras"
+					"trilha":
+						return {"caatinga": "Sertão Aberto", "cerrado": "Cerrado Aberto", "chapada": "Serras da Chapada",
+							"mata": "Mata Aberta", "vale": "Vale do São Francisco"}[bioma_ba(pos)]
+				for z in ZONAS_BA:
+					if z[0] == parte:
+						return z[5]
+				return "Bahia"
 		return "Brasil"
 	if na_ilha3(pos):
 		match parte_ilha3(pos):
@@ -627,6 +773,39 @@ func gerar(semente: int) -> void:
 		var p := Vector2(rng6.randf_range(caixa_pe.position.x, caixa_pe.end.x), rng6.randf_range(caixa_pe.position.y, caixa_pe.end.y))
 		if estado_em(p) == "pe":
 			_tentar_rocha(p, rng6.randf_range(14, 26))
+	# Brasil · Bahia: cada bioma com a sua vegetação; aberto nas partes com hordas, mais fechado na mata
+	var rng7 := RandomNumberGenerator.new()
+	rng7.seed = semente + 2027
+	var caixa_ba: Rect2 = caixas_estado["ba"]
+	for _i in 14000:
+		var p := Vector2(rng7.randf_range(caixa_ba.position.x, caixa_ba.end.x), rng7.randf_range(caixa_ba.position.y, caixa_ba.end.y))
+		if estado_em(p) != "ba":
+			continue
+		var parte := parte_ba(p)
+		var chance := 0.22   # trilhas e caatinga aberta
+		match bioma_ba(p):
+			"mata":
+				chance = 0.75
+			"cerrado":
+				chance = 0.3
+			"chapada":
+				chance = 0.18
+			"vale":
+				chance = 0.3
+		if parte in ["raso", "cangaco", "francisco", "cerrado"]:
+			chance *= 0.45   # chão aberto para juntar as hordas
+		elif parte in BA_LONGE:
+			chance *= 0.8
+		if rng7.randf() > chance:
+			continue
+		_tentar_arvore(p, rng7.randf_range(18, 30))
+	for _i in 1400:
+		var p := Vector2(rng7.randf_range(caixa_ba.position.x, caixa_ba.end.x), rng7.randf_range(caixa_ba.position.y, caixa_ba.end.y))
+		if estado_em(p) != "ba":
+			continue
+		var b := bioma_ba(p)
+		if b in ["chapada", "caatinga"] or rng7.randf() < 0.3:
+			_tentar_rocha(p, rng7.randf_range(16, 34) if b == "chapada" else rng7.randf_range(12, 26))
 	# arbustos garantidos perto do início
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
@@ -710,7 +889,11 @@ func _pintar_brasil(faixas_brasil: Dictionary, faixas_estados: Dictionary, ruido
 				for x in range(x0, x1 + 1):
 					var i: int = y * colunas + x
 					mar[i] = 0
-					_celula_estado(Vector2((x + 0.5) * CELULA, (y + 0.5) * CELULA), x, y, i, faixas_brasil, ruido, ruido_agua)
+					var centro := Vector2((x + 0.5) * CELULA, (y + 0.5) * CELULA)
+					if id == "ba":
+						_celula_bahia(centro, x, y, i, faixas_brasil, ruido, ruido_agua)
+					else:
+						_celula_estado(centro, x, y, i, faixas_brasil, ruido, ruido_agua)
 
 
 ## Em volta de cada estado: a terra ainda não criada não é água (senão aparece "beber" e brilho de água na divisa).
@@ -756,6 +939,52 @@ func _celula_estado(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dict
 	var limite_agua := -0.32 if parte == "jacare" else -0.5
 	var gamboa := na < limite_agua and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0)
 	if (no_rio or gamboa) and not centro.distance_to(CAIS_PE) < 400.0:
+		agua[i] = 1
+
+
+## Célula da Bahia: chão de cada bioma (caatinga, cerrado, chapada, mata, vale do rio), um tom próprio em cada
+## parte com monstros, praia perto do mar e o rio São Francisco com o lago de Sobradinho.
+func _celula_bahia(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dictionary,
+		ruido: FastNoiseLite, ruido_agua: FastNoiseLite) -> void:
+	agua[i] = 0
+	var n := ruido.get_noise_2d(x, y)
+	var na := ruido_agua.get_noise_2d(x, y)
+	var cor: Color
+	var bioma := bioma_ba(centro)
+	match bioma:
+		"caatinga":
+			cor = Color(0.52, 0.43, 0.3).lerp(Color(0.4, 0.4, 0.27), clampf(0.5 + n * 1.3, 0.0, 1.0))   # terra seca e mato cinza
+		"cerrado":
+			cor = Color(0.5, 0.45, 0.26).lerp(Color(0.3, 0.36, 0.18), clampf(0.5 + n * 1.3, 0.0, 1.0))  # capim dourado e verde
+		"chapada":
+			cor = Color(0.38, 0.36, 0.33).lerp(Color(0.26, 0.32, 0.22), clampf(0.5 + n * 1.2, 0.0, 1.0))  # rocha e campo rupestre
+		"mata":
+			cor = Color(0.1, 0.25, 0.13).lerp(Color(0.16, 0.32, 0.15), clampf(0.5 + n * 1.2, 0.0, 1.0))  # mata fechada
+		_:
+			cor = Color(0.3, 0.38, 0.2).lerp(Color(0.42, 0.4, 0.26), clampf(0.5 + n * 1.2, 0.0, 1.0))    # vale do rio
+	# tom de cada parte com monstros, sumindo perto da divisa (sem retângulo marcado no chão)
+	var parte := parte_ba(centro)
+	var peso := clampf(folga_parte_ba(centro) / 900.0, 0.0, 1.0) if parte not in ["trilha", "salvador", "juazeiro", "barreiras"] else 0.0
+	match parte:
+		"raso":
+			cor = cor.lerp(Color(0.62, 0.38, 0.22), 0.5 * peso)    # cânions vermelhos
+		"cangaco":
+			cor = cor.lerp(Color(0.48, 0.42, 0.34), 0.35 * peso)   # chão batido
+		"francisco":
+			cor = cor.lerp(Color(0.32, 0.4, 0.22), 0.3 * peso)
+		"cerrado":
+			cor = cor.lerp(Color(0.62, 0.55, 0.3), 0.3 * peso)     # capim dourado
+		"chapada":
+			cor = cor.lerp(Color(0.3, 0.27, 0.3), 0.3 * peso)      # pedra escura
+		"mata", "descobrimento":
+			cor = cor.darkened(0.15 * peso)
+	if lon_de(centro.x) > -40.0 and _perto_do_oceano(centro, faixas_brasil, 3):
+		cor = Color(0.78, 0.7, 0.5)   # praia
+	cores[i] = cor.lightened(n * 0.05) if n > 0.0 else cor.darkened(-n * 0.07)
+	# rio São Francisco e Sobradinho (longe dos acampamentos); poças e riachos na mata
+	var no_rio := distancia_rio_sf(centro) < 120.0 or no_lago_sobradinho(centro)
+	var riacho := bioma == "mata" and na < -0.5 and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0)
+	if (no_rio or riacho) and not _perto_de_vila(centro, 500.0):
 		agua[i] = 1
 
 
@@ -818,6 +1047,15 @@ func _celula_ilha(centro: Vector2, n: float, _na: float, ruido_costa: FastNoiseL
 
 func _tipo_arvore(p: Vector2) -> String:
 	if p.x >= BR_INICIO:
+		if estado_em(p) == "ba":
+			match bioma_ba(p):
+				"caatinga":
+					return "mandacaru" if fmod(p.x * 0.31 + p.y * 0.17, 10.0) > 5.5 else "seca"
+				"cerrado", "chapada":
+					return "cerrado"
+				"mata":
+					return "mata"
+			return "cerrado"
 		return "mangue"
 	if na_ilha3(p):
 		return "cristal" if parte_ilha3(p) in ["cristal", "trono"] else "nevado"
@@ -865,6 +1103,14 @@ func _tentar_rocha(p: Vector2, r: float) -> void:
 		cor = Color(0.62, 0.7, 0.8)
 	elif p.x >= BR_INICIO:
 		cor = Color(0.36, 0.29, 0.21)  # monte de lama
+		if estado_em(p) == "ba":
+			match bioma_ba(p):
+				"chapada":
+					cor = Color(0.42, 0.4, 0.4)    # arenito cinza da chapada
+				"caatinga":
+					cor = Color(0.58, 0.4, 0.28) if parte_ba(p) == "raso" else Color(0.5, 0.45, 0.38)
+				_:
+					cor = Color(0.4, 0.38, 0.33)
 	var rocha := [p, r, cor]
 	rochas.append(rocha)
 	_criar_colisor(p, r).set_meta("rocha", rocha)
@@ -921,15 +1167,18 @@ func _criar_bordas() -> void:
 	_criar_retangulo(Rect2(ILHA3.end.x + 100.0, -200, BR_INICIO - ILHA3.end.x - 100.0, ALTURA_ANTIGA + 200))
 	# embaixo do mapa antigo (o mundo ficou mais alto por causa do Brasil)
 	_criar_retangulo(Rect2(-200, ALTURA_ANTIGA, BR_INICIO + 200, TAMANHO.y - ALTURA_ANTIGA + 200))
-	# Brasil: cada estado criado é cercado pela própria borda (mar e terra ainda não criada)
+	# Brasil: cada estado criado é cercado pela própria borda (mar e terra ainda não criada).
+	# A divisa entre dois estados criados não tem parede (dá para ir a pé de Pernambuco para a Bahia).
 	for id in poligonos_estado.keys():
 		var corpo := StaticBody2D.new()
-		var forma := CollisionPolygon2D.new()
-		forma.build_mode = CollisionPolygon2D.BUILD_SEGMENTS
-		var pts: PackedVector2Array = poligonos_estado[id].duplicate()
-		pts.append(pts[0])
-		forma.polygon = pts
-		corpo.add_child(forma)
+		corpo.position = BR_ORIGEM   # pontos em volta da origem do Brasil (não perde precisão)
+		for seg in bordas_externas(id):
+			var forma := CollisionShape2D.new()
+			var linha := SegmentShape2D.new()
+			linha.a = seg[0] - BR_ORIGEM
+			linha.b = seg[1] - BR_ORIGEM
+			forma.shape = linha
+			corpo.add_child(forma)
 		add_child(corpo)
 	_criar_retangulo(Rect2(ILHA3.position.x - 100.0, ILHA3.end.y + 100.0, ILHA3.size.x + 200.0, 400))
 	_criar_retangulo(Rect2(ILHA3.position.x - 100.0, -200, ILHA3.size.x + 200.0, ILHA3.position.y + 100.0))
@@ -1127,6 +1376,31 @@ func _montar_desenho() -> void:
 	arena.queue_redraw()
 
 
+## Lados do contorno do estado que NÃO são divisa com outro estado criado: [[a, b], ...] no mapa.
+func bordas_externas(id: String) -> Array:
+	var poly: PackedVector2Array = poligonos_estado[id]
+	var lados: Array = []
+	for k in poly.size():
+		var a := poly[k]
+		var b := poly[(k + 1) % poly.size()]
+		var divisa := false
+		for outro in poligonos_estado.keys():
+			if outro == id:
+				continue
+			var p2: PackedVector2Array = poligonos_estado[outro]
+			for j in p2.size():
+				var c := p2[j]
+				var d := p2[(j + 1) % p2.size()]
+				if (a.distance_to(c) < 1.0 and b.distance_to(d) < 1.0) or (a.distance_to(d) < 1.0 and b.distance_to(c) < 1.0):
+					divisa = true
+					break
+			if divisa:
+				break
+		if not divisa:
+			lados.append([a, b])
+	return lados
+
+
 ## Pedaços do Brasil que ainda não foram criados (contorno do Brasil menos os estados), em volta de BR_ORIGEM.
 var _partes_apagadas: Array = []
 
@@ -1154,14 +1428,13 @@ func _desenhar_terra_apagada(no: Node2D) -> void:
 		no.draw_colored_polygon(local, COR_TERRA_APAGADA)
 		local.append(local[0])
 		no.draw_polyline(local, Color(0.1, 0.11, 0.1), 10.0)
-	# borda de cada estado criado com a terra apagada: névoa
+	# borda de cada estado criado com a terra apagada: névoa (a divisa entre dois estados criados fica sem névoa)
 	for id in poligonos_estado.keys():
 		var local := PackedVector2Array()
-		for q in poligonos_estado[id]:
-			local.append(q - BR_ORIGEM)
-		local.append(local[0])
-		no.draw_polyline(local, Color(0.75, 0.78, 0.8, 0.18), 90.0)
-		no.draw_polyline(local, Color(0.85, 0.88, 0.9, 0.25), 30.0)
+		for seg in bordas_externas(id):
+			local.append_array(PackedVector2Array([seg[0] - BR_ORIGEM, seg[1] - BR_ORIGEM]))
+		no.draw_multiline(local, Color(0.75, 0.78, 0.8, 0.18), 90.0)
+		no.draw_multiline(local, Color(0.85, 0.88, 0.9, 0.25), 30.0)
 	no.draw_set_transform(Vector2.ZERO)
 
 
@@ -1196,7 +1469,7 @@ func _imagem_chao() -> Image:
 				if agua[i] == 1:
 					var pos := Vector2(x * CELULA, y * CELULA)
 					if pos.x >= BR_INICIO:
-						final[i] = cor_mangue_agua
+						final[i] = Color(0.18, 0.32, 0.38) if estado_em(pos) == "ba" else cor_mangue_agua
 					else:
 						final[i] = cor_gelo_agua if na_ilha3(pos) else cor_agua.lerp(cor_pantano, escuridao(pos))
 				elif _encosta_em_agua(x, y):
@@ -1475,6 +1748,73 @@ func _desenhar_arvore(no: Node2D, a: Dictionary) -> void:
 				_disco(no, c, r * 0.52, copa)
 			_disco(no, Vector2(-r * 0.15, -r * 0.2), r * 0.38, copa.lightened(0.14))
 			_disco(no, Vector2(r * 0.25, -r * 0.3), r * 0.16, Color(0.75, 0.72, 0.35))  # florzinha amarela do mangue
+			no.draw_set_transform(Vector2.ZERO)
+		"mandacaru":
+			# cacto visto de cima: braços em cruz saindo do tronco, com costelas e espinhos (desenha em volta do zero)
+			no.draw_set_transform(p)
+			_disco(no, Vector2(6, 8), r * 0.75, Color(0, 0, 0, 0.3))
+			var cacto := Color(0.24, 0.42, 0.3)
+			var bracos := PackedVector2Array()
+			for k in 4:
+				var d := Vector2.from_angle(k * TAU / 4.0 + fmod(semente, 1.0))
+				bracos.append_array(PackedVector2Array([Vector2.ZERO, d * r * 0.8, d * r * 0.8, d * r * 0.8 + d.orthogonal() * r * 0.35]))
+			no.draw_multiline(bracos, cacto.darkened(0.35), r * 0.36)
+			no.draw_multiline(bracos, cacto, r * 0.24)
+			_disco(no, Vector2.ZERO, r * 0.42, cacto.darkened(0.2))
+			_disco(no, Vector2.ZERO, r * 0.3, cacto.lightened(0.1))
+			for k in 8:
+				var d2 := Vector2.from_angle(k * TAU / 8.0)
+				no.draw_line(d2 * r * 0.3, d2 * r * 0.48, Color(0.92, 0.88, 0.7), 1.0)
+			_disco(no, Vector2(r * 0.1, -r * 0.1), r * 0.1, Color(0.9, 0.4, 0.5))   # flor
+			no.draw_set_transform(Vector2.ZERO)
+		"seca":
+			# arbusto da caatinga: galhos cinzentos e retorcidos com pouquíssimas folhas
+			no.draw_set_transform(p)
+			_disco(no, Vector2(5, 7), r * 0.7, Color(0, 0, 0, 0.3))
+			var galho := Color(0.55, 0.52, 0.48)
+			var galhos := PackedVector2Array()
+			for k in 7:
+				var ang := k * TAU / 7.0 + fmod(semente, TAU)
+				var meio := Vector2.from_angle(ang) * r * 0.55
+				var fim := meio + Vector2.from_angle(ang + 0.5 * sin(semente + k)) * r * 0.5
+				galhos.append_array(PackedVector2Array([Vector2.ZERO, meio, meio, fim]))
+			no.draw_multiline(galhos, galho.darkened(0.3), 3.2)
+			no.draw_multiline(galhos, galho, 2.0)
+			for k in 4:
+				_disco(no, Vector2.from_angle(k * 1.7 + semente) * r * 0.75, r * 0.16, Color(0.45, 0.5, 0.3))
+			_disco(no, Vector2.ZERO, r * 0.2, galho.darkened(0.15))
+			no.draw_set_transform(Vector2.ZERO)
+		"cerrado":
+			# árvore torta do cerrado: tronco grosso e retorcido aparecendo, copa baixa e rala, verde-amarelada
+			no.draw_set_transform(p)
+			_disco(no, Vector2(7, 9), r * 0.95, Color(0, 0, 0, 0.28))
+			var tronco := Color(0.36, 0.26, 0.17)
+			no.draw_polyline(PackedVector2Array([Vector2(-r * 0.5, r * 0.5), Vector2(-r * 0.1, r * 0.1), Vector2(r * 0.2, r * 0.25), Vector2(r * 0.55, -r * 0.2)]), tronco, 4.5)
+			var copa := Color(0.38, 0.45, 0.2)
+			for k in 4:
+				var c := Vector2.from_angle(k * TAU / 4.0 + semente) * r * 0.45
+				_disco(no, c, r * 0.48, copa.darkened(0.25))
+			for k in 4:
+				var c := Vector2.from_angle(k * TAU / 4.0 + semente) * r * 0.45
+				_disco(no, c + Vector2(-1.5, -1.5), r * 0.38, copa)
+			_disco(no, Vector2(-r * 0.2, -r * 0.25), r * 0.22, copa.lightened(0.18))
+			no.draw_set_transform(Vector2.ZERO)
+		"mata":
+			# árvore da Mata Atlântica: copa grande e fechada, em camadas, com cipó e flor de ipê às vezes
+			no.draw_set_transform(p)
+			_disco(no, Vector2(8, 10), r * 1.15, Color(0, 0, 0, 0.32))
+			var copa := Color(0.08, 0.26, 0.12)
+			for k in 6:
+				var c := Vector2.from_angle(k * TAU / 6.0 + semente) * r * 0.58
+				_disco(no, c, r * 0.6, copa.darkened(0.3))
+			for k in 6:
+				var c := Vector2.from_angle(k * TAU / 6.0 + semente) * r * 0.52
+				_disco(no, c, r * 0.5, copa)
+			_disco(no, Vector2.ZERO, r * 0.65, copa.lightened(0.06))
+			_disco(no, Vector2(-r * 0.2, -r * 0.25), r * 0.32, copa.lightened(0.18))
+			if fmod(semente * 7.0, 10.0) > 8.2:
+				for k in 5:
+					_disco(no, Vector2.from_angle(k * 1.3 + semente) * r * 0.4, r * 0.18, Color(0.95, 0.75, 0.2))  # ipê amarelo
 			no.draw_set_transform(Vector2.ZERO)
 		"palmeira":
 			# folhas longas saindo do centro

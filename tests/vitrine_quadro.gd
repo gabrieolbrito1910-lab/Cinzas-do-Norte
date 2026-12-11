@@ -24,6 +24,8 @@ func _draw() -> void:
 			_dourados()
 		"mangue":
 			_mangue()
+		"bahia":
+			_bahia()
 
 
 func _itens() -> void:
@@ -141,3 +143,17 @@ func _mangue() -> void:
 			if linha == 0:
 				_texto(c + Vector2(0, 112), Data.INIMIGOS[lista[i][0]]["nome"], 15, 210)
 				_texto(c + Vector2(0, 132), "%d XP" % int(Data.INIMIGOS[lista[i][0]]["xp"]), 14, 210, Color(1, 0.85, 0.4))
+
+
+## Monstros da Bahia: parados em cima, atacando embaixo.
+func _bahia() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.4, 0.34, 0.24))
+	_texto(Vector2(640, 26), "BAHIA · SERTÃO, CERRADO, CHAPADA E MATA", 20, 900, Color(1, 0.85, 0.5))
+	var lista := [["bode_sertao", 2.4], ["cangaceiro", 2.4], ["lobo_guara", 2.3], ["carranca", 1.8], ["garimpeiro", 2.3], ["curupira", 2.5], ["caipora", 1.7]]
+	for i in lista.size():
+		for linha in 2:
+			var c := Vector2(92 + i * 182, 170 + linha * 290)
+			_monstro(lista[i][0], c, lista[i][1], linha == 1)
+			if linha == 0:
+				_texto(c + Vector2(0, 112), Data.INIMIGOS[lista[i][0]]["nome"], 15, 180)
+				_texto(c + Vector2(0, 132), "%d XP" % int(Data.INIMIGOS[lista[i][0]]["xp"]), 14, 180, Color(1, 0.85, 0.4))

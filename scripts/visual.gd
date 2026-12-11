@@ -1030,6 +1030,22 @@ static func monstro(ci: CanvasItem, tipo: String, anim: Dictionary) -> void:
 			_homem_caranguejo(ci, anim)
 		"perna_cabeluda":
 			_perna_cabeluda(ci, anim)
+		"bode_sertao":
+			_bode(ci, anim)
+		"cangaceiro":
+			_cangaceiro(ci, anim)
+		"lobo_guara":
+			var a2 := anim.duplicate()
+			a2["raio"] = float(anim.get("raio", 19.0)) * 0.72   # o desenho do lobo é maior que o raio
+			_lobo(ci, a2, false, true)
+		"carranca":
+			_carranca(ci, anim)
+		"garimpeiro":
+			_garimpeiro(ci, anim)
+		"curupira":
+			_curupira(ci, anim)
+		"caipora":
+			_caipora(ci, anim)
 		"lobo", "lobo_sombrio":
 			_lobo(ci, anim, tipo == "lobo_sombrio")
 		"golem":
@@ -1090,7 +1106,7 @@ static func _olho_aceso(anim: Dictionary) -> bool:
 	return String(anim.get("estado", "parado")) != "parado"
 
 
-static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> void:
+static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false, guara: bool = false) -> void:
 	# Visto de cima, virado para +X. Silhueta de lobo: patas para fora do corpo, peito largo e cintura fina,
 	# juba no pescoço, cabeça em cunha com focinho comprido, orelhas pequenas em pé e rabo peludo que abana.
 	var e: float = float(anim.get("raio", 13.0)) / 13.0
@@ -1100,8 +1116,11 @@ static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> vo
 	var cor := Color(0.55, 0.55, 0.58) if not sombrio else Color(0.22, 0.18, 0.29)
 	if gelo:
 		cor = Color(0.8, 0.88, 0.96)
+	if guara:
+		cor = Color(0.82, 0.42, 0.16)   # lobo-guará: ruivo, com "meias" pretas e crina preta
 	var escura := cor.darkened(0.38)
 	var clara := cor.lightened(0.28)
+	var pernas := Color(0.1, 0.08, 0.07) if guara else escura
 	if sombrio:
 		# fumaça escura saindo do corpo
 		for k in 4:
@@ -1111,10 +1130,11 @@ static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> vo
 	var p := sin(passo) * 3.5
 	for pata: Vector2 in [Vector2(6 + p, 8.4), Vector2(6 - p, -8.4), Vector2(-8 - p, 7.6), Vector2(-8 + p, -7.6)]:
 		var base := Vector2(pata.x, pata.y * 0.45) * e
+		var ponta_pata := pata * e * (1.25 if guara else 1.0)   # o guará tem pernas compridas
 		if not economico:
-			ci.draw_line(base, pata * e, CONTORNO, 4.6 * e)
-		ci.draw_line(base, pata * e, escura, 3.0 * e)
-		oval(ci, pata * e + Vector2(1.0, 0) * e, 2.5 * e, 1.9 * e, escura)
+			ci.draw_line(base, ponta_pata, CONTORNO, 4.6 * e)
+		ci.draw_line(base, ponta_pata, pernas, 3.0 * e)
+		oval(ci, ponta_pata + Vector2(1.0, 0) * e, (1.7 if guara else 2.5) * e, (1.4 if guara else 1.9) * e, pernas)
 	# rabo peludo: bolinhas ao longo de uma curva que abana (grosso no meio), ponta clara
 	var abana := sin(t * 8.0) * 5.5
 	var pontos_rabo: Array = []
@@ -1126,8 +1146,9 @@ static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> vo
 			ci.draw_circle(pr[0], pr[1] + 1.2 * e, CONTORNO)
 	for pr in pontos_rabo:
 		ci.draw_circle(pr[0], pr[1], escura)
-	ci.draw_circle(pontos_rabo[6][0], pontos_rabo[6][1] * 0.8, clara)
-	ci.draw_circle(pontos_rabo[7][0], pontos_rabo[7][1] * 0.9, clara)
+	var ponta_rabo := Color(0.95, 0.93, 0.88) if guara else clara
+	ci.draw_circle(pontos_rabo[6][0], pontos_rabo[6][1] * 0.8, ponta_rabo)
+	ci.draw_circle(pontos_rabo[7][0], pontos_rabo[7][1] * 0.9, ponta_rabo)
 	# corpo comprido: quadril atrás, peito na frente
 	oval(ci, Vector2(-5, 0) * e, 6.8 * e, 5.4 * e, cor)
 	oval(ci, Vector2(3, 0) * e, 7.2 * e, 6.4 * e, cor)
@@ -1145,7 +1166,7 @@ static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> vo
 	if not economico:
 		ci.draw_polyline(juba, CONTORNO, 2.0 * e)
 	juba.append(Vector2(10.0, 0) * e)
-	ci.draw_colored_polygon(juba, clara.darkened(0.12))
+	ci.draw_colored_polygon(juba, Color(0.12, 0.09, 0.07) if guara else clara.darkened(0.12))
 	# cabeça em cunha
 	var bote := 0.0
 	if estado == "preparar":
@@ -1154,8 +1175,9 @@ static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> vo
 	var boca_aberta := estado == "recuperar" or (estado == "preparar" and float(anim.get("progresso", 0.0)) > 0.6)
 	circulo(ci, cab, 5.8 * e, cor)
 	# orelhas pontudas em pé no alto da cabeça (por cima do crânio, pontas para fora)
+	var orelha := 1.45 if guara else 1.0   # orelhas grandes do guará
 	for s: float in [-1.0, 1.0]:
-		poligono(ci, PackedVector2Array([cab + Vector2(-2.8, 0.8 * s) * e, cab + Vector2(-2.2, 6.4 * s) * e, cab + Vector2(1.4, 2.6 * s) * e]), escura)
+		poligono(ci, PackedVector2Array([cab + Vector2(-2.8, 0.8 * s) * e, cab + Vector2(-2.2 * orelha, 6.4 * s * orelha) * e, cab + Vector2(1.4, 2.6 * s) * e]), escura)
 		ci.draw_colored_polygon(PackedVector2Array([cab + Vector2(-1.9, 1.7 * s) * e, cab + Vector2(-1.7, 4.9 * s) * e, cab + Vector2(0.4, 2.6 * s) * e]), Color(0.78, 0.58, 0.58) if not sombrio else Color(0.5, 0.3, 0.6))
 	if boca_aberta:
 		# mandíbulas abertas com dentes
@@ -2059,3 +2081,301 @@ static func _perna_cabeluda(ci: CanvasItem, anim: Dictionary) -> void:
 		for k in 3:
 			var fase := fmod(t * 1.5 + k * 0.33, 1.0)
 			ci.draw_circle(Vector2(-4 - fase * 10, (k - 1) * 6) * e, 3 * e * (1.0 - fase), Color(1, 1, 1, 0.3 * (1.0 - fase)))
+
+
+# ---------------- Brasil · Bahia ----------------
+
+## Bode-do-sertão visto de cima: corpo malhado (branco e marrom), chifres grossos curvados para trás,
+## barbicha, orelhas caídas e rabinho em pé. Na investida abaixa a cabeça.
+static func _bode(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 18.0)) / 18.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 3.5
+	var pelo := Color(0.86, 0.82, 0.72)
+	var malha := Color(0.45, 0.3, 0.18)
+	var casco := Color(0.2, 0.16, 0.12)
+	for pata: Vector2 in [Vector2(7 + p, 8), Vector2(7 - p, -8), Vector2(-8 - p, 7.5), Vector2(-8 + p, -7.5)]:
+		ci.draw_line(Vector2(pata.x, pata.y * 0.4) * e, pata * e, pelo.darkened(0.25), 3.2 * e)
+		oval(ci, pata * e, 2.2 * e, 1.8 * e, casco)
+	# rabinho em pé, abanando
+	var rabo := Vector2(-14, sin(t * 10.0) * 1.5) * e
+	ci.draw_line(Vector2(-11, 0) * e, rabo, malha, 2.6 * e)
+	# corpo
+	oval(ci, Vector2(-1, 0) * e, 12 * e, 7.5 * e, pelo)
+	oval(ci, Vector2(-5, -2) * e, 4.5 * e, 3.2 * e, malha, false)
+	oval(ci, Vector2(3, 3) * e, 3.5 * e, 2.6 * e, malha, false)
+	ci.draw_line(Vector2(-9, 0) * e, Vector2(6, 0) * e, pelo.darkened(0.18), 1.4 * e)   # espinha
+	# cabeça (abaixa na investida)
+	var baixa := 0.0
+	if String(anim.get("estado", "")) == "preparar":
+		baixa = 2.5 * float(anim.get("progresso", 0.0))
+	var h := Vector2(13 + baixa, 0) * e
+	# orelhas caídas para os lados
+	for s: float in [-1.0, 1.0]:
+		poligono(ci, PackedVector2Array([h + Vector2(-1, 3 * s) * e, h + Vector2(-3, 8.5 * s) * e, h + Vector2(1.5, 7 * s) * e, h + Vector2(2, 3.5 * s) * e]), pelo.darkened(0.12))
+	oval(ci, h, 6 * e, 4.8 * e, pelo)
+	oval(ci, h + Vector2(5, 0) * e, 3.2 * e, 3 * e, pelo.darkened(0.08))
+	ci.draw_circle(h + Vector2(7.2, -1) * e, 0.7 * e, CONTORNO)
+	ci.draw_circle(h + Vector2(7.2, 1) * e, 0.7 * e, CONTORNO)
+	# barbicha
+	ci.draw_line(h + Vector2(6, 0) * e, h + Vector2(9.5, 0.6 * sin(t * 3.0)) * e, malha.darkened(0.2), 2 * e)
+	# chifres grossos, em arco para trás
+	for s: float in [-1.0, 1.0]:
+		var chifre := PackedVector2Array()
+		for k in 7:
+			var u := k / 6.0
+			chifre.append(h + (Vector2(-1, 2.2 * s) + Vector2(-9 * u, (3.5 * sin(u * PI * 0.9)) * s)) * e)
+		if not economico:
+			ci.draw_polyline(chifre, CONTORNO, 4.4 * e)
+		ci.draw_polyline(chifre, Color(0.62, 0.56, 0.44), 3.0 * e)
+		for k in 3:
+			var q := chifre[k * 2 + 1]
+			ci.draw_line(q + Vector2(0, -1.2) * e, q + Vector2(0, 1.2) * e, Color(0.4, 0.36, 0.28), 0.9 * e)
+	var olho := Color(1, 0.3, 0.15) if _olho_aceso(anim) else Color(0.9, 0.75, 0.2)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(1.5, 3 * s) * e, 1.2 * e, olho)
+		ci.draw_line(h + Vector2(1.0, 3 * s) * e, h + Vector2(2.0, 3 * s) * e, CONTORNO, 0.6 * e)
+
+
+## Cangaceiro assombrado visto de cima: chapéu de couro em meia-lua com estrelas, gibão de couro,
+## cartucheiras cruzadas, lenço vermelho e a peixeira na mão direita. Uma névoa verde sai das costas.
+static func _cangaceiro(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 18.0)) / 18.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 4.0
+	var couro := Color(0.55, 0.4, 0.25)
+	# névoa de assombração
+	for k in 4:
+		var fase := fmod(t * 0.7 + k * 0.25, 1.0)
+		ci.draw_circle(Vector2(-10 - fase * 14, (k - 1.5) * 4) * e, 5 * e * (1.0 - fase), Color(0.45, 0.9, 0.6, 0.3 * (1.0 - fase)))
+	# pés (alpercatas)
+	oval(ci, Vector2(p + 1, 6.5) * e, 4.5 * e, 2.8 * e, Color(0.35, 0.24, 0.15))
+	oval(ci, Vector2(-p + 1, -6.5) * e, 4.5 * e, 2.8 * e, Color(0.35, 0.24, 0.15))
+	# corpo: gibão de couro
+	oval(ci, Vector2.ZERO, 8 * e, 12 * e, couro)
+	# cartucheiras em X
+	for s: float in [-1.0, 1.0]:
+		ci.draw_line(Vector2(-6, -9 * s) * e, Vector2(5, 9 * s) * e, Color(0.3, 0.22, 0.14), 3 * e)
+		for k in 4:
+			var q := Vector2(-6, -9 * s).lerp(Vector2(5, 9 * s), 0.15 + k * 0.23) * e
+			ci.draw_circle(q, 0.9 * e, Color(0.95, 0.8, 0.35))
+	# braço esquerdo de guarda e braço direito com a peixeira
+	oval(ci, Vector2(5, -11) * e, 3 * e, 3 * e, couro.darkened(0.1))
+	var a := _angulo_golpe(anim, deg_to_rad(40), deg_to_rad(115), deg_to_rad(-30))
+	var mao := Vector2.from_angle(a) * 15.0 * e
+	ci.draw_line(Vector2(0, 10) * e, mao, couro.darkened(0.1), 4 * e)
+	circulo(ci, mao, 2.6 * e, PELE.darkened(0.35))
+	var lamina := Vector2.from_angle(a - 1.2)
+	ci.draw_line(mao, mao + lamina * 4 * e, MADEIRA, 2.4 * e)
+	poligono(ci, PackedVector2Array([mao + lamina * 4 * e + lamina.orthogonal() * 1.3 * e, mao + lamina * 15 * e, mao + lamina * 4 * e - lamina.orthogonal() * 1.3 * e]), Color(0.85, 0.87, 0.9))
+	# lenço vermelho no pescoço
+	oval(ci, Vector2(4, 0) * e, 3.6 * e, 5.5 * e, Color(0.75, 0.15, 0.12))
+	# chapéu de couro em meia-lua (aba levantada na frente e atrás, de lado a lado), com estrelas
+	var h := Vector2(4, 0) * e
+	var aba := PackedVector2Array()
+	for k in 13:
+		var ang := -PI * 0.5 + k * PI / 12.0
+		aba.append(h + Vector2(cos(ang) * 7.0, sin(ang) * 13.0) * e)
+	for k in 13:
+		var ang := PI * 0.5 - k * PI / 12.0
+		aba.append(h + Vector2(cos(ang) * 2.5 - 1.0, sin(ang) * 10.0) * e)
+	poligono(ci, aba, Color(0.62, 0.45, 0.26))
+	circulo(ci, h + Vector2(-1, 0) * e, 5.2 * e, Color(0.5, 0.35, 0.2))
+	estrela(ci, h + Vector2(4.5, 0) * e, 2.4 * e, Color(1.0, 0.85, 0.3))
+	for s: float in [-1.0, 1.0]:
+		estrela(ci, h + Vector2(2.6, 7 * s) * e, 1.6 * e, Color(1.0, 0.85, 0.3))
+	# olhos verdes brilhando debaixo da aba
+	var olho := Color(0.6, 1.0, 0.6) if _olho_aceso(anim) else Color(0.4, 0.8, 0.5)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(5.8, 2.2 * s) * e, 1.0 * e, olho)
+
+
+## Carranca viva: a figura de proa das barcas do Velho Chico que ganhou vida. Vista de cima: o casco de
+## madeira em ponta (a proa) e, na frente, a cabeça entalhada de leão com juba, olhos arregalados e boca de dentes.
+static func _carranca(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 24.0)) / 24.0
+	var t: float = anim.get("t", 0.0)
+	var madeira := Color(0.5, 0.32, 0.18)
+	var clara := Color(0.68, 0.46, 0.26)
+	# respingos de água em volta (ela "nada" pela terra)
+	for k in 5:
+		var fase := fmod(t * 0.9 + k * 0.2, 1.0)
+		ci.draw_arc(Vector2(-6, 0) * e, (10 + fase * 16) * e, deg_to_rad(100 + k * 30), deg_to_rad(130 + k * 30), 6, Color(0.6, 0.8, 0.95, 0.4 * (1.0 - fase)), 1.4 * e)
+	# casco da proa: tábuas em ponta
+	var balanco := sin(t * 2.0) * 0.06
+	var casco := PackedVector2Array([Vector2(-22, -10) * e, Vector2(-4, -12.5) * e, Vector2(8, -8) * e, Vector2(16, 0) * e,
+		Vector2(8, 8) * e, Vector2(-4, 12.5) * e, Vector2(-22, 10) * e])
+	for i in casco.size():
+		casco[i] = casco[i].rotated(balanco)
+	poligono(ci, casco, madeira)
+	for k in 3:
+		var y := -6.0 + k * 6.0
+		ci.draw_line(Vector2(-21, y).rotated(balanco) * e, Vector2(6, y * 0.6).rotated(balanco) * e, madeira.darkened(0.3), 1.2 * e)
+	# faixa pintada (azul e vermelha, como nas barcas)
+	ci.draw_line(Vector2(-20, -10).rotated(balanco) * e, Vector2(-4, -11).rotated(balanco) * e, Color(0.2, 0.4, 0.75), 2.0 * e)
+	ci.draw_line(Vector2(-20, 10).rotated(balanco) * e, Vector2(-4, 11).rotated(balanco) * e, Color(0.75, 0.2, 0.15), 2.0 * e)
+	# cabeça: avança no golpe
+	var avanco := 0.0
+	match String(anim.get("estado", "")):
+		"preparar":
+			avanco = -3.0 * float(anim.get("progresso", 0.0))
+		"recuperar":
+			avanco = 4.0
+	var h := Vector2(12 + avanco, 0) * e
+	# juba entalhada em raios
+	var juba := PackedVector2Array()
+	for k in 20:
+		var ang := k * TAU / 20.0
+		juba.append(h + Vector2.from_angle(ang) * (14.0 if k % 2 == 0 else 10.0) * e)
+	poligono(ci, juba, Color(0.78, 0.45, 0.16))
+	circulo(ci, h, 9.5 * e, clara)
+	# olhos arregalados, pintados de branco com pupila vermelha
+	var olho := Color(1, 0.2, 0.1) if _olho_aceso(anim) else Color(0.15, 0.1, 0.08)
+	for s: float in [-1.0, 1.0]:
+		circulo(ci, h + Vector2(2, 3.5 * s) * e, 2.4 * e, Color(0.96, 0.94, 0.88))
+		ci.draw_circle(h + Vector2(2.7, 3.5 * s) * e, 1.2 * e, olho)
+		ci.draw_line(h + Vector2(0, 1.2 * s) * e, h + Vector2(-0.5, 5.8 * s) * e, madeira.darkened(0.4), 1.2 * e)  # sobrancelha brava
+	# focinho e boca aberta com dentes
+	oval(ci, h + Vector2(6.5, 0) * e, 3.5 * e, 5 * e, clara.lightened(0.08))
+	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(6, -3.2) * e, h + Vector2(10.5, -2.2) * e, h + Vector2(10.5, 2.2) * e, h + Vector2(6, 3.2) * e]), Color(0.55, 0.1, 0.1))
+	for k in 4:
+		var y := (-2.4 + k * 1.6) * e
+		ci.draw_line(h + Vector2(6.4, 0) * e + Vector2(0, y), h + Vector2(8.2, 0) * e + Vector2(0, y), Color(0.95, 0.93, 0.85), 1.0 * e)
+
+
+## Garimpeiro maldito visto de cima: capacete com lanterna, mochila com bateia nas costas, picareta,
+## pele pálida e diamantes azuis brilhando pelo corpo. Atira lascas de diamante.
+static func _garimpeiro(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 19.0)) / 19.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 4.0
+	var roupa := Color(0.42, 0.38, 0.3)
+	oval(ci, Vector2(p + 1, 6.5) * e, 4.5 * e, 3 * e, Color(0.25, 0.2, 0.15))
+	oval(ci, Vector2(-p + 1, -6.5) * e, 4.5 * e, 3 * e, Color(0.25, 0.2, 0.15))
+	# bateia (prato de garimpo) presa nas costas
+	circulo(ci, Vector2(-9, 0) * e, 8 * e, Color(0.38, 0.32, 0.26))
+	ci.draw_arc(Vector2(-9, 0) * e, 5 * e, 0, TAU, 14, Color(0.3, 0.25, 0.2), 1.2 * e)
+	# corpo
+	oval(ci, Vector2.ZERO, 8 * e, 11.5 * e, roupa)
+	# diamantes encravados brilhando
+	for k in 3:
+		var q := Vector2(-3 + k * 3, -5 + k * 5) * e
+		var brilho := 0.6 + 0.4 * sin(t * 4.0 + k * 2.0)
+		ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -2.2) * e, q + Vector2(1.6, 0) * e, q + Vector2(0, 2.2) * e, q + Vector2(-1.6, 0) * e]), Color(0.6, 0.9, 1.0, brilho))
+	# braço com a picareta (levanta no aviso, como quem vai jogar a lasca)
+	var a := _angulo_golpe(anim, deg_to_rad(45), deg_to_rad(150), deg_to_rad(10))
+	var mao := Vector2.from_angle(a) * 14.0 * e
+	ci.draw_line(Vector2(0, 9) * e, mao, roupa.darkened(0.1), 3.6 * e)
+	var cabo := Vector2.from_angle(a + 0.6)
+	ci.draw_line(mao - cabo * 4 * e, mao + cabo * 12 * e, MADEIRA, 2.2 * e)
+	var ponta := mao + cabo * 12 * e
+	ci.draw_polyline(PackedVector2Array([ponta + cabo.orthogonal() * 6 * e - cabo * 2 * e, ponta, ponta - cabo.orthogonal() * 6 * e - cabo * 2 * e]), Color(0.6, 0.62, 0.66), 2.2 * e)
+	circulo(ci, mao, 2.4 * e, Color(0.78, 0.8, 0.82))
+	oval(ci, Vector2(5, -10) * e, 2.8 * e, 2.8 * e, Color(0.78, 0.8, 0.82))
+	# cabeça com capacete e lanterna acesa
+	var h := Vector2(4, 0) * e
+	circulo(ci, h, 6.2 * e, Color(0.85, 0.72, 0.2))
+	ci.draw_arc(h, 6.2 * e, deg_to_rad(-70), deg_to_rad(70), 8, Color(0.6, 0.5, 0.12), 1.4 * e)
+	var luz := 0.7 + 0.3 * pulso(t, 3.0)
+	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(5.5, -1.5) * e, h + Vector2(22, -7) * e, h + Vector2(22, 7) * e, h + Vector2(5.5, 1.5) * e]), Color(1.0, 0.95, 0.6, 0.12 * luz))
+	circulo(ci, h + Vector2(5.5, 0) * e, 1.8 * e, Color(1.0, 0.95, 0.7, luz))
+	if _olho_aceso(anim):
+		ci.draw_circle(h + Vector2(5.5, 0) * e, 3.5 * e, Color(0.6, 0.9, 1.0, 0.4))
+
+
+## Curupira visto de cima: pequeno, com o cabelo de fogo (chamas que se mexem), corpo de folhas
+## e os pés virados para trás (o rastro engana quem segue). Atira bolas de fogo.
+static func _curupira(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 17.0)) / 17.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 3.5
+	var pele := Color(0.55, 0.38, 0.26)
+	# pés virados para trás: os dedos apontam para -X
+	for s: float in [-1.0, 1.0]:
+		var pe := Vector2((p if s > 0 else -p) - 2, 6 * s) * e
+		oval(ci, pe, 4 * e, 2.4 * e, pele.darkened(0.15))
+		for k in 3:
+			ci.draw_circle(pe + Vector2(-4, (k - 1) * 1.2) * e, 0.9 * e, pele.darkened(0.25))
+	# corpo de folhas
+	oval(ci, Vector2(-1, 0) * e, 7 * e, 9.5 * e, Color(0.2, 0.42, 0.18))
+	for k in 6:
+		var q := Vector2.from_angle(k * TAU / 6.0 + 0.3) * 6.5 * e + Vector2(-1, 0) * e
+		poligono(ci, PackedVector2Array([q, q + Vector2.from_angle(k * TAU / 6.0) * 5 * e + Vector2(0, 1.5) * e, q + Vector2.from_angle(k * TAU / 6.0) * 5 * e - Vector2(0, 1.5) * e]), Color(0.28, 0.55, 0.22), false)
+	# braços: o direito levanta a mão com a brasa no aviso
+	var a := _angulo_golpe(anim, deg_to_rad(50), deg_to_rad(140), deg_to_rad(0))
+	var mao := Vector2.from_angle(a) * 12.0 * e
+	ci.draw_line(Vector2(0, 7) * e, mao, pele, 3 * e)
+	circulo(ci, mao, 2.2 * e, pele)
+	if String(anim.get("estado", "")) == "preparar":
+		ci.draw_circle(mao, 4.5 * e * (0.6 + 0.4 * float(anim.get("progresso", 0.0))), Color(1.0, 0.55, 0.15, 0.85))
+	oval(ci, Vector2(4, -8) * e, 2.2 * e, 2.2 * e, pele)
+	# cabeça e cabelo de fogo: línguas de chama saindo para trás, mexendo
+	var h := Vector2(3, 0) * e
+	for k in 9:
+		var ang := PI + (k - 4) * 0.32
+		var comp := (9.0 + 4.0 * sin(t * 9.0 + k * 1.7)) * e
+		var base := h + Vector2.from_angle(ang) * 3.5 * e
+		var lado := Vector2.from_angle(ang).orthogonal() * 2.6 * e
+		ci.draw_colored_polygon(PackedVector2Array([base + lado, base + Vector2.from_angle(ang) * comp, base - lado]), Color(1.0, 0.35 + 0.1 * (k % 3), 0.08, 0.9))
+	for k in 5:
+		var ang := PI + (k - 2) * 0.4
+		var comp := (5.5 + 2.5 * sin(t * 11.0 + k)) * e
+		var base := h + Vector2.from_angle(ang) * 3.0 * e
+		var lado := Vector2.from_angle(ang).orthogonal() * 1.6 * e
+		ci.draw_colored_polygon(PackedVector2Array([base + lado, base + Vector2.from_angle(ang) * comp, base - lado]), Color(1.0, 0.85, 0.3))
+	circulo(ci, h + Vector2(1.5, 0) * e, 4.8 * e, pele)
+	var olho := Color(1, 0.9, 0.2) if _olho_aceso(anim) else Color(0.15, 0.1, 0.05)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(4.5, 1.8 * s) * e, 1.0 * e, olho)
+
+
+## Caipora montada na queixada, vista de cima: o porco-do-mato grande (pelo escuro, faixa branca no queixo,
+## presas) e, em cima, a Caipora com cocar de penas e a lança. Atira lanças.
+static func _caipora(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 26.0)) / 26.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 4.5
+	var pelo := Color(0.2, 0.17, 0.15)
+	# patas da queixada
+	for pata: Vector2 in [Vector2(10 + p, 10), Vector2(10 - p, -10), Vector2(-10 - p, 10), Vector2(-10 + p, -10)]:
+		oval(ci, pata * e, 3.8 * e, 3 * e, pelo.darkened(0.3))
+	# corpo da queixada com crina eriçada
+	oval(ci, Vector2(-1, 0) * e, 19 * e, 12 * e, pelo)
+	for k in 8:
+		var x := -14.0 + k * 3.8
+		ci.draw_line(Vector2(x, 0) * e, Vector2(x - 2.5, -2.5 + (k % 2) * 5.0) * e, pelo.lightened(0.15), 1.6 * e)
+	# cabeça da queixada: focinho comprido, faixa branca no queixo e presas
+	var h := Vector2(18, 0) * e
+	oval(ci, h, 8 * e, 7 * e, pelo.lightened(0.05))
+	for s: float in [-1.0, 1.0]:
+		ci.draw_line(h + Vector2(-3, 5.5 * s) * e, h + Vector2(4, 4.5 * s) * e, Color(0.9, 0.88, 0.82), 2.0 * e)
+		poligono(ci, PackedVector2Array([h + Vector2(7, 2.5 * s) * e, h + Vector2(12, 4.8 * s) * e, h + Vector2(8, 4.2 * s) * e]), Color(0.95, 0.92, 0.82))
+		poligono(ci, PackedVector2Array([h + Vector2(-5, 4 * s) * e, h + Vector2(-8, 8 * s) * e, h + Vector2(-2, 6 * s) * e]), pelo.darkened(0.2))
+	oval(ci, h + Vector2(7.5, 0) * e, 3 * e, 3.4 * e, Color(0.45, 0.35, 0.32))
+	var olho_q := Color(1, 0.3, 0.15) if _olho_aceso(anim) else CONTORNO
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(2, 3.4 * s) * e, 1.2 * e, olho_q)
+	# a Caipora montada: corpo pequeno, cabelo comprido escuro, cocar de penas e a lança
+	var c := Vector2(-3, 0) * e
+	var a := _angulo_golpe(anim, deg_to_rad(30), deg_to_rad(120), deg_to_rad(-15))
+	var mao := c + Vector2.from_angle(a) * 11.0 * e
+	var lanca := Vector2.from_angle(a - 1.3)
+	ci.draw_line(mao - lanca * 10 * e, mao + lanca * 16 * e, MADEIRA.lightened(0.1), 2.2 * e)
+	poligono(ci, PackedVector2Array([mao + lanca * 16 * e + lanca.orthogonal() * 2 * e, mao + lanca * 23 * e, mao + lanca * 16 * e - lanca.orthogonal() * 2 * e]), Color(0.75, 0.72, 0.68))
+	oval(ci, c, 6 * e, 8 * e, Color(0.55, 0.35, 0.22))
+	ci.draw_line(c + Vector2(0, 7) * e, mao, Color(0.55, 0.35, 0.22), 3 * e)
+	circulo(ci, mao, 2.2 * e, Color(0.55, 0.35, 0.22))
+	var cab := c + Vector2(2, 0) * e
+	oval(ci, cab + Vector2(-4, 0) * e, 5 * e, 4 * e, Color(0.12, 0.08, 0.06), false)   # cabelo para trás
+	circulo(ci, cab, 4.6 * e, Color(0.55, 0.35, 0.22))
+	# cocar: penas em leque (vermelho, amarelo, verde)
+	var cores_pena := [Color(0.85, 0.2, 0.15), Color(0.95, 0.8, 0.2), Color(0.2, 0.6, 0.3)]
+	for k in 9:
+		var ang := PI + (k - 4) * 0.28
+		var base := cab + Vector2.from_angle(ang) * 4 * e
+		var ponta := cab + Vector2.from_angle(ang) * (11 + sin(t * 3.0 + k) * 0.8) * e
+		ci.draw_line(base, ponta, cores_pena[k % 3], 2.4 * e)
+	ci.draw_arc(cab, 4.6 * e, PI * 0.5, PI * 1.5, 10, Color(0.85, 0.2, 0.15), 1.6 * e)
+	var olho := Color(1, 0.85, 0.2) if _olho_aceso(anim) else CONTORNO
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(cab + Vector2(2.8, 1.6 * s) * e, 0.9 * e, olho)
