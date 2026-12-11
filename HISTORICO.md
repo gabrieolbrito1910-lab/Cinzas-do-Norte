@@ -6,6 +6,16 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 11/12 manhã (3) — Magias escolhidas e crítico mais discreto
+**Pedido:** escolhas da página "Magias para aprovar" e "o crítico ficou muito chamativo, só escrito crítico em vermelho já fica bom".
+
+**Feito:**
+- `Data.ESTILO_MAGIA`: mago esfera elétrica (1), cometa (2), meteoro (2); arqueiro flecha com rastro branco (2), estrela de luz (3),
+  estrela que explode (3); curandeiro caco de gelo (1), pedrada (1), terremoto (1); guerreiro impacto (2), onda de choque (2).
+  As outras opções continuam no `magia_fx.gd` (dá para trocar mudando só o número).
+- Crítico: sem estrela e sem pulo; número vermelho do tamanho quase normal com "CRÍTICO" pequeno em vermelho em cima.
+- Testes: todos passaram.
+
 ## 11/12 manhã (2) — Lurar no ritmo, hunt maior, fragmento na Bahia, sinais de crítico, magias por elemento
 **Pedido:** o guerreiro corria demais lurando e deixava os monstros para trás; 300 m de limite da hunt é pouco; mais monstros e respawn
 mais rápido; monstros da Bahia dropando fragmento do set de ouro (bem baixo); o crítico não aparecia ("deve sair um dano com uma imagem

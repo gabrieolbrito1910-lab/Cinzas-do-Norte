@@ -5,7 +5,7 @@ extends Node2D
 ## Máximo de MAX_TEXTOS na tela: quando passa, os mais velhos somem primeiro.
 ##
 ## Tipos com selo (11/12, dono: "todo benefício novo tem de ser sinalizado"):
-##  critico     número grande dentro de uma estrela laranja, com "CRÍTICO" em cima, dá um pulo ao aparecer
+##  critico     número em vermelho com "CRÍTICO" pequeno em cima (o dono achou a estrela chamativa demais)
 ##  roubo_vida  coração vermelho + "+N" verde        roubo_mana  gota azul + "+N" azul
 ##  folego      raio amarelo + "+N" amarelo          esquiva     risco de vento + "ESQUIVOU"
 ##  ouro        estrela dourada girando (fragmento dourado)
@@ -16,7 +16,7 @@ const MAX_TEXTOS := 40
 const TAMANHO := 20
 const CONTORNO_PX := 5
 const DURACAO_TIPO := {"critico": 1.1, "ouro": 1.8, "esquiva": 0.9}
-const TAMANHO_TIPO := {"critico": 30, "ouro": 22, "roubo_vida": 17, "roubo_mana": 17, "folego": 17, "esquiva": 19}
+const TAMANHO_TIPO := {"critico": 22, "ouro": 22, "roubo_vida": 17, "roubo_mana": 17, "folego": 17, "esquiva": 19}
 
 var main: Node
 var textos: Array = []   # [texto, posição inicial, cor, tempo, deslocamento x, tipo]
@@ -78,19 +78,16 @@ func _draw() -> void:
 		var cor: Color = t[2]
 		var tam: int = TAMANHO_TIPO.get(tipo, TAMANHO)
 		var pulo := 1.0
-		if tipo == "critico":
-			pulo = 1.0 + 0.6 * clampf(1.0 - t[3] / 0.14, 0.0, 1.0)   # aparece grande e encolhe
 		var largura := fonte.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 		draw_set_transform(t[1] + Vector2(t[4], -SUBIDA * u), 0.0, escala * pulo)
 		var base := Vector2(-largura * 0.5, tam * 0.35)
 		match tipo:
 			"critico":
-				_estrela(Vector2(0, -2), largura * 0.5 + 16.0, 12, Color(1.0, 0.45, 0.05, 0.85 * alfa), Color(1.0, 0.9, 0.3, alfa), t[3] * 2.0)
 				var rot := "CRÍTICO"
 				var lr := fonte.get_string_size(rot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-				var pr := Vector2(-lr * 0.5, -tam * 0.75)
+				var pr := Vector2(-lr * 0.5, -tam * 0.6)
 				draw_string_outline(fonte, pr, rot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, alfa))
-				draw_string(fonte, pr, rot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.95, 0.5, alfa))
+				draw_string(fonte, pr, rot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.25, 0.2, alfa))
 			"ouro":
 				_estrela(Vector2(-largura * 0.5 - 14.0, -2), 11.0, 5, Color(1.0, 0.84, 0.22, alfa), Color(1, 1, 0.8, alfa), t[3] * 4.0)
 			"roubo_vida":

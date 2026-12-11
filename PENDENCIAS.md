@@ -10,8 +10,8 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Magias por elemento com opções de animação (página "Magias para aprovar").
 
 ## A fazer
-- [ ] **Dono escolher as animações das magias** (página "Magias para aprovar"; hoje tudo na opção 1). Pôr as escolhidas em `Data.ESTILO_MAGIA`
-  e apagar as opções não usadas de `magia_fx.gd` se ele quiser.
+- [x] Dono escolheu as animações das magias (em `Data.ESTILO_MAGIA`); crítico mais discreto (só "CRÍTICO" em vermelho).
+- [ ] Ver no celular as magias escolhidas (meteoro e estrela que explode dão o dano quando batem no chão: ver se o atraso incomoda).
 - [ ] Ver no celular o lag com as hordas maiores da Bahia (6–8 por horda); se pesar, voltar para 5–7.
 - [ ] Ver se o fragmento na Bahia ficou baixo demais/alto demais (meta do dono: "pelo menos uma parte" depois de uns dias de caça).
 - [ ] Mais monstros também em Pernambuco e na ilha 2? (nesta rodada só a Bahia ganhou).

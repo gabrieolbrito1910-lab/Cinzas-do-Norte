@@ -74,8 +74,10 @@ const MAGIAS_VOCACAO := {
 ## Elementos (11/12, dono): mago arma ENERGIA, single/área FOGO; arqueiro flecha FÍSICA, single/área SAGRADO;
 ## curandeiro arma GELO, single/área TERRA; guerreiro FÍSICO em tudo. Opção de animação escolhida para cada um
 ## (nomes em magia_fx.gd OPCOES; o dono aprova pela vitrine tests/vitrine_magias.gd).
-var ESTILO_MAGIA := {"energia": 1, "gelo": 1, "flecha": 1, "fogo": 1, "sagrado": 1, "terra": 1,
-	"explosao": 1, "chuva": 1, "terremoto": 1, "golpe": 1, "giro": 1}
+## Escolha do dono (11/12): esfera elétrica, cometa, meteoro, flecha com rastro branco, estrela de luz, estrela que explode,
+## caco de gelo, pedrada, terremoto, golpe de impacto, onda de choque.
+var ESTILO_MAGIA := {"energia": 1, "gelo": 1, "flecha": 2, "fogo": 2, "sagrado": 3, "terra": 1,
+	"explosao": 2, "chuva": 3, "terremoto": 1, "golpe": 2, "giro": 2}
 const ELEMENTO_ARMA := {"mago": "energia", "curandeiro": "gelo", "arqueiro": "flecha"}
 ## mana, recarga (s); "area" = raio do golpe em área; "alcance" = até onde mira; "mult" sobre a fórmula base.
 const MAGIAS := {

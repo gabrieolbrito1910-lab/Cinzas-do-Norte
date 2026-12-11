@@ -373,7 +373,7 @@ func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
 	flash = 0.12
 	empurrao = (global_position - origem).normalized() * (40.0 if eh_chefe else 230.0) * forca_empurrao
 	if critico:
-		main.texto_flutuante(str(qtd) + "!", global_position + Vector2(0, -raio - 16), Color(1, 1, 0.92), "critico")
+		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 14), Color(1.0, 0.3, 0.25), "critico")
 	else:
 		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 12), Color(1, 0.95, 0.8))
 	if estado == "parado" or estado == "voltar":
