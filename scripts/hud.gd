@@ -1283,7 +1283,7 @@ func _wiki_monstro(tipo: String) -> void:
 	var d: Dictionary = Data.INIMIGOS[tipo]
 	var regioes := _regioes_do_monstro(tipo)
 	var task: Dictionary = main.tasks.get(tipo, {"etapa": 0, "feitos": 0})
-	info_npc.text = "%s\nXP %d · vida %d · dano %d · velocidade %d%s\nOnde: %s\nTask: %d/%d" % [d["nome"], d["xp"], d["vida"], d["dano"], int(d["vel"]),
+	info_npc.text = "%s\nXP %d · vida %d · dano %d · velocidade %d%s\nOnde: %s\nTask: %d/%d" % [d["nome"], d["xp"], d["vida"], d["dano"], int(preload("res://scripts/enemy.gd").vel_de(d)),
 		(" · ataca de longe" if d.get("distancia", false) else ""), ", ".join(regioes) if not regioes.is_empty() else "chefe / evento",
 		task["feitos"], Data.etapa_task(int(task["etapa"]))]
 	if main.spawn_mais_perto(tipo) != Vector2.INF:

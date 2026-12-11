@@ -6,6 +6,23 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 11/12 manhã (4) — Monstros fortes mais rápidos, hunt sem atraso, magias dos monstros mais discretas
+**Pedido:** a correção do lurar deixou a hunt "muito atrasada" (o guerreiro esperava demais); melhor os monstros mais fortes serem mais rápidos
+para acompanhar o knight. As magias dos monstros poluem a tela ("vermelhidão para todo lado"): menos magia e mais sutil.
+
+**Feito:**
+- Velocidade dos monstros corpo a corpo cresce com a força: mínimo 95 + 24 × log10(XP/100) (`enemy.vel_de`): 1 mil XP 119, 9 mil 142,
+  17 mil 149, 25 mil 153. Carranca 100 → 153, cangaceiro 116 → 151, jacaré 108 → 145. Os de longe e os chefes não mudaram (kite).
+  A wiki mostra a velocidade nova.
+- Lurar: só freia quando o mais atrasado passa de 200 px e só para além de 285 px (era 150/240).
+  Medido (20 monstros, 60 s): carranca junta em 6,6 s (era 30 s), nenhum desiste; bode 29 s (era 34 s), nenhum desiste.
+- Avisos de ataque dos monstros: sem área vermelha cheia; só um contorno fino que acende no fim (pancada = anel fino, golpe = arco,
+  investida = faixa bem leve, mira dos de longe = linha fina). Com horda na tela só a pancada mostra aviso.
+- Menos magia: monstros comuns usam a pancada em área metade das vezes; os de longe soltam um projétil a menos (mesmo dano total);
+  rastro dos projéteis de monstro mais curto.
+- Crítico: o número ficou na cor normal (o vermelho é o dano que você leva) e só o "CRÍTICO" em vermelho.
+- Kite do mago (PE, lurar 10/bater 5, 3 rodadas): 1–10 golpes levados, XP 144–207 mil em 45 s (antes 1 rodada: 3 golpes, 270 mil). Ver no celular.
+
 ## 11/12 manhã (3) — Magias escolhidas e crítico mais discreto
 **Pedido:** escolhas da página "Magias para aprovar" e "o crítico ficou muito chamativo, só escrito crítico em vermelho já fica bom".
 

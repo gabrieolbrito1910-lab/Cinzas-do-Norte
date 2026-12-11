@@ -40,6 +40,17 @@ var contorno := Vector2.ZERO   # lado para onde contorna uma árvore/pedra
 ## Travado na mesma árvore/pedra por TEMPO_QUEBRAR: o monstro quebra o obstáculo (cai madeira ou pedra).
 ## Travado = batendo em árvore/pedra e sem sair de um raio de 40 px (mesmo deslizando de um lado para o outro).
 const TEMPO_QUEBRAR := 1.2
+var vel_base := 100.0   # vel_de(def): corpo a corpo forte é mais rápido
+
+
+## Velocidade do monstro (11/12, dono): corpo a corpo mais forte anda mais rápido, para acompanhar o guerreiro lurando.
+## Mínimo = 95 + 24 × log10(XP / 100): 1 mil XP → 119, 9 mil → 142, 17 mil → 149, 25 mil → 153, 35 mil → 156.
+## Os de longe e os chefes ficam com a velocidade da tabela (o kite do arqueiro/mago depende disso).
+static func vel_de(d: Dictionary) -> float:
+	var v := float(d["vel"])
+	if bool(d.get("distancia", false)) or bool(d.get("chefe", false)):
+		return v
+	return maxf(v, 95.0 + 24.0 * log(maxf(float(d["xp"]), 100.0) / 100.0) / log(10.0))
 var t_travado := 0.0
 var t_bateu := 0.0
 var t_janela := 0.0
@@ -68,6 +79,7 @@ func configurar(tipo_: String, posicao: Vector2) -> void:
 	eh_chefe = bool(def.get("chefe", false))
 	humanoide = bool(def.get("humanoide", false))
 	a_distancia = bool(def.get("distancia", false))
+	vel_base = vel_de(def)
 
 
 func _ready() -> void:
@@ -107,7 +119,7 @@ func _physics_process(delta: float) -> void:
 	if visible != na_tela:
 		visible = na_tela
 	var jogador_vivo: bool = jogador.estado != "morto"
-	var vel: float = def["vel"] * (1.25 if furioso else 1.0)
+	var vel: float = vel_base * (1.25 if furioso else 1.0)
 	cd -= delta
 	flash -= delta
 	velocity = Vector2.ZERO
@@ -214,7 +226,7 @@ func _espalhar(desejo: Vector2) -> void:
 	# parado batendo no jogador também se ajeita, devagar (forma uma roda em volta, não uma pilha)
 	var forca := desejo.length() * 0.7
 	if forca == 0.0 and estado == "perseguir":
-		forca = float(def["vel"]) * 0.3
+		forca = vel_base * 0.3
 	if forca == 0.0 or estado == "voltar":
 		afastar = Vector2.ZERO
 		return
@@ -306,6 +318,12 @@ func _anim_humanoide() -> Dictionary:
 	return {"t": tempo, "passo": passo, "ataque": ataque, "flash": flash > 0.0}
 
 
+## Projéteis por ataque de longe: os comuns soltam um a menos que a tabela (mínimo 1); chefes soltam todos.
+func rajada() -> int:
+	var n := int(def.get("rajada", 1))
+	return n if eh_chefe else maxi(1, n - 1)
+
+
 func jogador_vivo_rapido(jogador: Node2D) -> bool:
 	return jogador.estado != "morto"
 
@@ -317,7 +335,7 @@ func _iniciar_ataque(ate_jogador: Vector2, tipo_ataque := "") -> void:
 	if tipo_ataque == "raios":
 		ataque_atual = "raios"
 		t = 0.9 if furioso else 1.1
-	elif randf() < float(def.get("pancada", 0.0)):
+	elif randf() < float(def.get("pancada", 0.0)) * (1.0 if eh_chefe else 0.5):   # 11/12: comuns usam a pancada metade das vezes
 		ataque_atual = "pancada"
 		t = 0.85 if furioso else 1.15
 	else:
@@ -340,10 +358,12 @@ func _executar_ataque(jogador: Node2D) -> void:
 			var dir_r := dir_ataque.rotated((k - (quantos_r - 1) / 2.0) * 0.22)
 			main.criar_projetil(global_position + dir_r * (raio + 8.0), dir_r, int(dano_r), String(def.get("projetil", "sagrado")), float(def["raios_longe"]) + 120.0, true)
 	elif a_distancia:
-		var quantos := int(def.get("rajada", 1))
+		var quantos := rajada()
+		# 11/12: menos projéteis na tela (um a menos nos comuns), cada um com mais dano: o total fica igual
+		var dano_p := dano * float(def.get("rajada", 1)) / float(quantos)
 		for k in quantos:
 			var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * 0.28)
-			main.criar_projetil(global_position + dir * (raio + 8.0), dir, int(dano), String(def.get("projetil", "sombra")), float(def["alcance"]) + 120.0, true)
+			main.criar_projetil(global_position + dir * (raio + 8.0), dir, int(dano_p), String(def.get("projetil", "sombra")), float(def["alcance"]) + 120.0, true)
 	elif def.has("investida"):
 		investindo = true
 		acertou_investida = false
@@ -373,7 +393,7 @@ func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
 	flash = 0.12
 	empurrao = (global_position - origem).normalized() * (40.0 if eh_chefe else 230.0) * forca_empurrao
 	if critico:
-		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 14), Color(1.0, 0.3, 0.25), "critico")
+		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 14), Color(1, 0.95, 0.8), "critico")   # número na cor normal (vermelho é dano levado); só "CRÍTICO" em vermelho
 	else:
 		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 12), Color(1, 0.95, 0.8))
 	if estado == "parado" or estado == "voltar":
@@ -387,35 +407,37 @@ func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
 
 
 func _draw() -> void:
-	# aviso de ataque (o jogador deve esquivar quando ficar vermelho forte)
+	# aviso de ataque, discreto (11/12, dono: "vermelhidão para todo lado"): só contorno fino que acende no fim,
+	# fundo bem leve; com horda na tela (modo econômico) só a pancada mostra aviso.
 	if estado == "preparar":
 		var progresso := 1.0 - t / t_total
-		var cor := Color(1.0, 0.2, 0.1, 0.15 + 0.4 * progresso)
+		var cor := Color(1.0, 0.3, 0.15, 0.05 + 0.1 * progresso)
+		var borda := Color(1.0, 0.35, 0.2, 0.15 + 0.45 * progresso * progresso)
 		if ataque_atual == "pancada":
-			draw_circle(Vector2.ZERO, raio_pancada(), Color(cor, cor.a * 0.6))
-			draw_arc(Vector2.ZERO, raio_pancada() * progresso, 0, TAU, 48, Color(1, 0.3, 0.1, 0.9), 4.0, true)
+			draw_arc(Vector2.ZERO, raio_pancada(), 0, TAU, 40, Color(borda, borda.a * 0.6), 1.5)
+			draw_arc(Vector2.ZERO, raio_pancada() * progresso, 0, TAU, 40, borda, 2.5)
+		elif Visual.economico:
+			pass
 		elif a_distancia or ataque_atual == "raios":
-			# linha de mira do feitiço (uma por projétil)
-			var quantos := int(def.get("rajada", 1)) + (2 if ataque_atual == "raios" and furioso else 0)
+			# linha de mira fina (uma por projétil)
+			var quantos := (int(def.get("rajada", 3)) + (2 if furioso else 0)) if ataque_atual == "raios" else rajada()
 			var abre := 0.22 if ataque_atual == "raios" else 0.28
 			var longe := float(def.get("raios_longe", def["alcance"]))
 			for k in quantos:
 				var dir := dir_ataque.rotated((k - (quantos - 1) / 2.0) * abre)
-				var fim := dir * (longe + 60.0)
 				var cor_mira := Color(1.0, 0.85, 0.3) if ataque_atual == "raios" else Color(0.5, 1.0, 0.6)
-				draw_line(dir * raio, fim, Color(cor_mira, 0.15 + 0.45 * progresso), 3.0 + 5.0 * progresso)
+				draw_line(dir * raio, dir * (raio + (longe + 60.0) * (0.35 + 0.65 * progresso)), Color(cor_mira, 0.1 + 0.3 * progresso), 1.5 + progresso)
 		elif def.has("investida"):
-			# faixa da investida
 			var comp := float(def["investida"]) * float(def["investida"]) / 2200.0 + raio + 20.0
 			var lado := dir_ataque.orthogonal() * (raio + 6.0)
-			draw_colored_polygon(PackedVector2Array([lado, dir_ataque * comp + lado, dir_ataque * comp - lado, -lado]), cor)
+			var faixa := PackedVector2Array([lado, dir_ataque * comp + lado, dir_ataque * comp - lado, -lado])
+			draw_colored_polygon(faixa, cor)
+			faixa.append(faixa[0])
+			draw_polyline(faixa, borda, 1.5)
 		else:
 			var alcance := float(def["alcance"]) + raio + 16.0
 			var ang := dir_ataque.angle()
-			var setor := PackedVector2Array([Vector2.ZERO])
-			for i in 13:
-				setor.append(Vector2.from_angle(ang - deg_to_rad(70) + deg_to_rad(140) * i / 12.0) * alcance)
-			draw_colored_polygon(setor, cor)
+			draw_arc(Vector2.ZERO, alcance, ang - deg_to_rad(60), ang + deg_to_rad(60), 10, borda, 2.0)
 	# sombra
 	draw_colored_polygon(Visual.elipse(Vector2(0, raio * 0.75), Vector2(raio * 1.15, 0), Vector2(0, raio * 0.5)), Color(0, 0, 0, 0.3))
 	# corpo, roupa e arma

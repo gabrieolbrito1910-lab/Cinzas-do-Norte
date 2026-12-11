@@ -95,7 +95,9 @@
   com dano > 0 o efeito dá o dano no instante do impacto. Projétil do jogador com `elemento` desenha pelo magia_fx. Curandeiro: magias "terra"/"terremoto".
   Vitrine: `xvfb-run godot --rendering-driver opengl3 -s res://tests/vitrine_magias.gd -- /tmp/magias [grupo]` (quadros → gif com ffmpeg).
 - Sinais na tela: `main.texto_flutuante(texto, pos, cor, tipo)` com tipo critico/roubo_vida/roubo_mana/folego/esquiva/ouro (float_text.gd).
-- Lurar do guerreiro no ritmo do grupo: `bot._ritmo_do_grupo` (RITMO_LIVRE 150, RITMO_ESPERA 240). Medir: `tests/lure_guerreiro.gd -- carranca 20 60`.
+- Lurar do guerreiro no ritmo do grupo: `bot._ritmo_do_grupo` (RITMO_LIVRE 200, RITMO_ESPERA 285). Velocidade dos monstros corpo a corpo
+  cresce com o XP: `enemy.vel_de(def)` (static, no enemy.gd: o teste preloada enemy.gd antes do autoload, então não chame função de Data ali
+  na configuração). Comuns de longe soltam `enemy.rajada()` (um a menos que a tabela); pancada dos comuns pela metade. Medir: `tests/lure_guerreiro.gd -- carranca 20 60`.
 - Números flutuantes: um nó só (`float_text.gd`, `main.textos_flutuantes`), máximo 40. Medir onda: `desempenho.gd -- onda jacare_papo 20 guerreiro`.
 - Caça minimizada: `scripts/caca_fora.gd` (`main.caca_fora`; ritmo por lugar em `recordes`, `_estimar()` sem medição, tempo "em câmera lenta" em `perdido`, sem poção segue a 50%, tela acesa com o bot) mede o ritmo do bot (ganchos em `inimigo_morreu`, loot_bag, `usar_item`,
   `_auto_pocao_mana`, `treinar`) e credita o tempo sem quadros (`_process` acha o buraco no relógio; `ao_carregar` no load). Painel "fora" no hud.

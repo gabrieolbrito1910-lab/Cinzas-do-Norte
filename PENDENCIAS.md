@@ -11,6 +11,8 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 
 ## A fazer
 - [x] Dono escolheu as animações das magias (em `Data.ESTILO_MAGIA`); crítico mais discreto (só "CRÍTICO" em vermelho).
+- [ ] Ver no celular a hunt do guerreiro com os monstros mais rápidos e se arqueiro/mago ainda conseguem kitar (monstros corpo a corpo fortes ~150).
+- [ ] Ver se os avisos de ataque discretos ainda dão para esquivar jogando na mão.
 - [ ] Ver no celular as magias escolhidas (meteoro e estrela que explode dão o dano quando batem no chão: ver se o atraso incomoda).
 - [ ] Ver no celular o lag com as hordas maiores da Bahia (6–8 por horda); se pesar, voltar para 5–7.
 - [ ] Ver se o fragmento na Bahia ficou baixo demais/alto demais (meta do dono: "pelo menos uma parte" depois de uns dias de caça).

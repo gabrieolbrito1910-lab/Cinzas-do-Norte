@@ -328,10 +328,11 @@ func _physics_process(delta: float) -> void:
 	_andar(p, mover, dedo_no_joystick, delta)
 
 
-## Guerreiro juntando: anda no ritmo do monstro mais atrasado. Até RITMO_LIVRE de distância vai na velocidade toda;
+## Guerreiro juntando: anda no ritmo do monstro mais atrasado. Até RITMO_LIVRE de distância vai na velocidade toda
+## (perseguindo, o monstro só desiste longe de casa E além do aggro, ~300);
 ## daí até RITMO_ESPERA vai diminuindo; mais longe que isso para e espera (passando do aggro, longe de casa, eles desistem).
-const RITMO_LIVRE := 150.0
-const RITMO_ESPERA := 240.0
+const RITMO_LIVRE := 200.0    # 11/12: era 150/240 (a hunt ficou lenta); os monstros fortes agora são mais rápidos
+const RITMO_ESPERA := 285.0
 func _ritmo_do_grupo(p: Node) -> float:
 	var mais_longe := 0.0
 	for e in _perseguidores(p, 900.0):

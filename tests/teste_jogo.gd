@@ -2028,7 +2028,7 @@ func _testes_11_12(p, Wb, D) -> void:
 	lento.estado = "perseguir"
 	lento.global_position = p.global_position + Vector2(0, -100)
 	checar(is_equal_approx(main.bot._ritmo_do_grupo(p), 1.0), "lurar: monstro perto, anda na velocidade toda")
-	lento.global_position = p.global_position + Vector2(0, -275)
+	lento.global_position = p.global_position + Vector2(0, -340)
 	checar(main.bot._ritmo_do_grupo(p) == 0.0, "lurar: o mais lento ficou para trás, o guerreiro espera")
 	lento.estado = "voltar"
 	await esperar(2)

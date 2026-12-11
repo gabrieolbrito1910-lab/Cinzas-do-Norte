@@ -33,7 +33,7 @@ func _physics_process(delta: float) -> void:
 	position += passo
 	percorrido += passo.length()
 	rastro.push_front(global_position)
-	if rastro.size() > 6:
+	if rastro.size() > (3 if hostil else 6):   # feitiço de monstro com rastro curto (menos poluição na tela)
 		rastro.pop_back()
 	if hostil:
 		var jogador: Node2D = main.player
