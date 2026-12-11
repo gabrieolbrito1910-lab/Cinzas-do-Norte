@@ -2,15 +2,20 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (10/12, noite)
-- [x] 3 sets travados no boneco (um por classe), atualizando sozinhos com o loot; só o da classe escolhida fica vestido.
-- [x] Ferreiro: desmanchar tudo de uma vez, escolhendo as cores.
-- [x] Bot de longe sem rolar (só quando cercado); lurar em linha reta (o círculo foi tirado a pedido).
-- [x] Opções do bot: limite do lurar, começa a bater com N, volta a lurar com N.
-- [x] Pernambuco maior, uma parte por monstro, sem paredes de árvore (Lagoa dos Jacarés mais verde).
-- [x] Monstro travado quebra árvore/pedra e deixa madeira/pedra no chão.
+## Feito (10/12, madrugada)
+- [x] Quantidade em todas as compras e vendas (loja, desmanche, forja, troca dourada).
+- [x] Treinador: moedas por skill, 1 ou várias (progresso dividido).
+- [x] Wiki interativa com Ir (Hunts, Lugares, monstro, quem dropa, tasks).
+- [x] Caça minimizada garantida a noite toda (ritmo salvo, estimativa, jogo lento em 2º plano, sem poção a 50%, tela acesa).
+- [x] Crítico, roubo de vida/mana/fôlego e esquiva no set dourado.
+- [x] Lobo redesenhado; menos lag em onda grande (monstros dormindo, números num nó só).
 
 ## A fazer
+- [ ] **Gráfico: o dono escolhe o nível de melhoria** (1 silhueta dos monstros, 2 luz/sombra, 3 animação, 4 visão de lado, 5 sprites em imagem).
+- [ ] Jogar no celular a onda grande em Pernambuco e ver se o lag melhorou. Próximo passo de desempenho: o HUD (~300 draw calls).
+- [ ] Testar a noite toda com o bot minimizado e ver o resumo de manhã (ritmo medido x estimado).
+- [ ] Balancear o treinador (20 moedas/tentativa) e o crítico/roubo/esquiva do dourado depois de jogar; decidir se vão para outras cores.
+- [ ] Atributos especiais crescerem com a forja? (hoje não crescem).
 - [ ] Testar no celular o lurar do arqueiro e do mago (linha reta, para a 230 px, atirar andando a 80%) e as opções bater/voltar.
   O arqueiro no teste mata devagar com grupo grande (passa perto de outros e o grupo cresce além do limite): ver no celular.
 - [ ] Ver se os monstros quebrando árvore/pedra resolveu o travamento; se quebrar demais, subir `enemy.TEMPO_QUEBRAR` (1,2 s).

@@ -6,6 +6,37 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 10/12 madrugada — Treinador, quantidade em tudo, wiki com Ir, caça minimizada garantida, crítico/roubo/esquiva, lobo novo
+**Pedido:** todas as compras e vendas com quantidade; um jeito de gastar o dinheiro acumulado comprando skill (Treinador: 1 skill com grana
+ou várias com o progresso dividido); sugestões de níveis de melhoria do gráfico (a esposa achou que o lobo parecia um peixe); garantia de que o
+boneco fica a noite toda upando (o hunting minimizado às vezes bugava); "Pernambuco deu umas lagadas com big wave hoje"; wiki interativa
+(clico em hunts, jacaré, Ir, e o boneco vai para a hunt). No meio: crítico, roubo de mana, vida e fôlego e esquiva, leve, no set dourado.
+
+**Feito** (commit 5f4c4b1):
+- Quantidade: botões 1 · 5 · 10 · 25 · 50 · 100 · Máx no alto da loja e do ferreiro. Vale para comprar, vender (antes vendia 1 por toque),
+  desmanchar, forjar várias estrelas seguidas e trocar fragmentos dourados.
+- Treinador: NPC novo nas 6 vilas/acampamentos (marca de alvo no mapa). Marca 1 skill (tudo vai para ela) ou várias (moedas divididas igual).
+  20 moedas por tentativa (magia 5, porque precisa de 4x mais): espada 30→31 custa ~17,5 mil; 62→63 ~217 mil. Pacotes 1 mil, 10 mil, 100 mil,
+  1 milhão, Tudo, e "subir 1 nível exato". Prévia de quanto cada skill anda. Atalho no painel de Skills.
+- Wiki: páginas "Hunts" (todos os monstros por lugar, com Ir) e "Lugares" (treinador, mercador, ferreiro, barqueiro mais perto e as cidades).
+  No monstro: Ir e Ir + bot. "Quem dropa" no item leva ao monstro. Tasks também têm Ir. Premium teleporta para um ponto livre a ~300 px da
+  hunt (mesma região); sem premium marca a seta. Não funciona em combate.
+- Caça minimizada à prova de falha: o ritmo de cada lugar fica salvo (religar o bot ou trocar de lugar não zera); sem medição usa estimativa
+  (2 monstros/min dos que nascem em volta, XP e moedas); se o celular deixar o jogo rodando devagar em segundo plano, o tempo que a física
+  não andou é creditado de 20 em 20 s; sem poção/comida segue caçando a 50% (antes parava e desligava o bot); tela não apaga com o bot ligado.
+- Crítico/roubo/esquiva só no set dourado: guerreiro rouba vida (armadura 2%, capa 1%, armas 1%) e fôlego (calça 1%/acerto), crítico nas armas 4%
+  e coroa 2%, esquiva botas/escudo 2%; arqueiro crítico (arco 5%, capuz 3%, asas 2%) e esquiva (gibão/botas 3%); mago rouba mana (cajado 2%,
+  auréola 1,5%, calça 1%), crítico no cajado 3%. Crítico ×1,5 (número laranja com "!"), teto 30%; esquiva teto 15% ("ESQUIVOU").
+- Lobo redesenhado (e o sombrio): rabo peludo que abana, juba, orelhas em pé, focinho comprido, patas. Print: `tests/vitrine_lobo.gd`.
+- Lag em onda: monstros longe dormem com a física desligada (1324 no mapa) e os números de dano viraram um nó só (eram Labels, 60–120 vivos).
+  Onda de 20 jacarés no guerreiro (xvfb/PC): ~98 → ~80 ms por quadro. Parado na Lagoa dos Jacarés ~51 → ~47 ms.
+  Achado: o HUD custa ~300 draw calls (~20 ms no PC) — próximo alvo.
+- HUD: com muitas moedas o texto não cobre mais o nível (vai para a linha de baixo).
+- Testes: 32 checagens novas; 344 passaram. Prints: `tests/captura_rodada.gd`.
+
+**Decisões (minhas):** 20 moedas por tentativa, pacotes, treinador em toda vila, Ir só premium (sem premium seta), ponto a ~300 px da hunt,
+estimativa 2/min, 50% sem poção, valores dos atributos do dourado, eles não crescem com a forja.
+
 ## 10/12 noite (2) — Lurar com limite, bater e voltar; sem paredes de árvore; monstro quebra árvore e pedra
 **Pedido:** o kite em círculo não ficou fluido (virava de um lado para o outro e não atacava); pode lurar em linha reta.
 Opções: limite de monstros para lurar, a partir de quantos já começa a bater (ex.: mago lura 10 e bate com 4–5) e, para o guerreiro,
