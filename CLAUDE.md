@@ -77,7 +77,16 @@
 - HUD: ícones do alto habilidades/bot/bencao/wiki → painéis "habilidades" e "bot" (`_painel_habilidades`, `_painel_bot`);
   a mochila ficou só com equipamento, itens, vender e construir. Nível/XP/moedas ficam embaixo das barras.
   Loja compra em quantidade (`hud.qtd_compra`, `main.comprar(id, qtd)`, `main.comprados`).
-- Caça minimizada: `scripts/caca_fora.gd` (`main.caca_fora`) mede o ritmo do bot (ganchos em `inimigo_morreu`, loot_bag, `usar_item`,
+- Treinador (NPC `treinador` em todas as vilas/acampamentos): `main.treinar_com_moedas(skills, moedas)` divide as moedas entre as skills marcadas,
+  `custo_nivel_skill`, `Data.PRECO_TENTATIVA` (20/tentativa; magia ÷4), painel `hud._painel_treino` (pacotes `Data.PACOTES_TREINO`).
+- Quantidade: `hud._seletor_qtd()` (1·5·10·25·50·100·Máx, `qtd_compra`, `qtd_toque()`); `main.vender/desmanchar(id, qtd)`, `trocar_fragmentos(id, qtd)`, `forjar_varias`.
+- Wiki com Ir: páginas "hunts" e "lugares"; `main.ir_para(pos, nome)` (premium teleporta, sem premium marca `destino_mapa`), `ir_para_caca(tipo, bot)`,
+  `ir_para_npc(tipo)`, `lugar_perto` (ponto livre na mesma região, `ponto_andavel`), `spawn_mais_perto`.
+- Crítico/roubo/esquiva (`Data.ATRIBUTOS_ESPECIAIS`: critico, roubo_vida, roubo_mana, roubo_folego, esquiva) só no set dourado; aplicados em
+  `enemy.receber_dano` (todo dano em monstro é do jogador) → `player.ao_acertar`, e esquiva em `player.receber_dano`. Não multiplicam na forja.
+- Monstros longe dormem com a física desligada (`enemy.dormindo`); `main._acordar_inimigos()` acorda a cada 0,1 s e no `camera_reset`.
+- Números flutuantes: um nó só (`float_text.gd`, `main.textos_flutuantes`), máximo 40. Medir onda: `desempenho.gd -- onda jacare_papo 20 guerreiro`.
+- Caça minimizada: `scripts/caca_fora.gd` (`main.caca_fora`; ritmo por lugar em `recordes`, `_estimar()` sem medição, tempo "em câmera lenta" em `perdido`, sem poção segue a 50%, tela acesa com o bot) mede o ritmo do bot (ganchos em `inimigo_morreu`, loot_bag, `usar_item`,
   `_auto_pocao_mana`, `treinar`) e credita o tempo sem quadros (`_process` acha o buraco no relógio; `ao_carregar` no load). Painel "fora" no hud.
 - Bot lurando: `bot.lurar` (salvo como `bot_lurar`), `bot.juntando`, `bot.tamanho_grupo()`; botão "Lurar" na mochila. Print: `tests/captura_lure.gd`.
 - Bot: `player.alvo_preferido` (mira) e `_mirar(dist, vel_projetil)` mira à frente. Guerreiro no bot não rola (os de longe só cercados); arma da melhor skill em `player.usar_arma_da_melhor_skill()`.

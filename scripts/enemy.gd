@@ -12,6 +12,7 @@ var tipo := "lobo"
 var def: Dictionary
 var vida := 1.0
 var vida_max := 1.0
+var dormindo := false   # física desligada até o jogador chegar perto
 var raio := 14.0
 var casa := Vector2.ZERO
 var eh_chefe := false
@@ -98,6 +99,9 @@ func _physics_process(delta: float) -> void:
 	if dist > DISTANCIA_ACORDAR and (estado == "parado" or not jogador_vivo_rapido(jogador)):
 		if visible:
 			visible = false
+		# dorme de verdade: para de rodar a física; o main acorda quando o jogador chega perto (main._acordar_inimigos)
+		dormindo = true
+		set_physics_process(false)
 		return
 	var na_tela := dist < DISTANCIA_DESENHO
 	if visible != na_tela:
@@ -357,10 +361,18 @@ func _executar_ataque(jogador: Node2D) -> void:
 func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
 	if vida <= 0.0:
 		return
+	# todo dano em monstro vem do jogador: crítico e roubo (set dourado)
+	var jog: Node = main.player
+	var critico := false
+	if jog != null and randf() < jog.chance_critico():
+		qtd = int(round(qtd * Data.DANO_CRITICO))
+		critico = true
+	if jog != null:
+		jog.ao_acertar(mini(qtd, int(ceil(vida))))
 	vida -= qtd
 	flash = 0.12
 	empurrao = (global_position - origem).normalized() * (40.0 if eh_chefe else 230.0) * forca_empurrao
-	main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 12), Color(1, 0.95, 0.8))
+	main.texto_flutuante(str(qtd) + ("!" if critico else ""), global_position + Vector2(0, -raio - 12), Color(1, 0.6, 0.15) if critico else Color(1, 0.95, 0.8))
 	if estado == "parado" or estado == "voltar":
 		estado = "perseguir"
 	if eh_chefe and not furioso and vida < vida_max * 0.5:

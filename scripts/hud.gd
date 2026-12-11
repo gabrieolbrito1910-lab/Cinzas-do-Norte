@@ -873,6 +873,7 @@ func _painel_forja() -> void:
 	var moedas_f := int(p.mochila.get("moeda_forja", 0))
 	titulo_npc.text = "Ferreiro  ·  %d minério  ·  %d moedas de forja" % [minerio, moedas_f]
 	info_npc.text = "Forjar põe uma estrela no item: +10% em tudo por estrela. Branco vai até 1 estrela, verde 2, azul 3, roxo 4, laranja 5, dourado 6. Nunca falha. Minério de ferro cai de todos os monstros; moedas de forja vêm de desmanchar equipamento aqui."
+	_seletor_qtd("QUANTIDADE POR TOQUE (estrelas, desmanche e troca)")
 	_secao("FORJAR (vestido)")
 	for slot in Data.SLOTS:
 		var id: String = p.equip.get(slot, "")
@@ -888,10 +889,12 @@ func _painel_forja() -> void:
 		_desmanchar_por_cor(ids)
 		for id in ids:
 			var item_id: String = id
-			_linha(id, "%dx %s" % [p.mochila[id], Data.nome_item(id)], "+%d moedas de forja" % Data.valor_desmanche(id), func():
-				var ganho: int = main.desmanchar(item_id)
+			var n_d := mini(qtd_toque(), int(p.mochila[id]))
+			_linha(id, "%dx %s" % [p.mochila[id], Data.nome_item(id)], "Desmanchar %d\n+%d moedas de forja" % [n_d, Data.valor_desmanche(id) * n_d], func():
+				var antes := int(main.player.mochila.get(item_id, 0))
+				var ganho: int = main.desmanchar(item_id, qtd_toque())
 				if ganho > 0:
-					mensagem("Desmanchou %s: +%d moedas de forja." % [Data.nome_item(item_id), ganho], Color(1, 0.7, 0.4)))
+					mensagem("Desmanchou %dx %s: +%d moedas de forja." % [antes - int(main.player.mochila.get(item_id, 0)), Data.nome_item(item_id), ganho], Color(1, 0.7, 0.4)))
 	_secao_troca_dourada()
 
 
@@ -946,9 +949,10 @@ func _secao_troca_dourada() -> void:
 	_secao("TROCA DOURADA  ·  %d/%d fragmentos (o Rei Dourado deixa 2 por dia)" % [frag, precisa])
 	for id in Data.pecas_ouro(p.vocacao):
 		var peca: String = id
-		_linha(peca, "%s\n%s" % [Data.nome_item(peca), Data.resumo_item(peca)], "%d fragmentos" % precisa, func():
-			var erro: String = main.trocar_fragmentos(peca)
-			mensagem(erro if erro != "" else "Trocou: %s!" % Data.nome_item(peca), Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.86, 0.2)), frag >= precisa)
+		var n_t := maxi(1, mini(qtd_toque(), frag / precisa))
+		_linha(peca, "%s\n%s" % [Data.nome_item(peca), Data.resumo_item(peca)], "%s%d fragmentos" % ["" if n_t == 1 else "%dx · " % n_t, precisa * n_t], func():
+			var erro: String = main.trocar_fragmentos(peca, qtd_toque())
+			mensagem(erro if erro != "" else "Trocou: %dx %s!" % [main.trocados, Data.nome_item(peca)], Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.86, 0.2)), frag >= precisa)
 
 
 func _linha_forja(id: String, vestido: bool, minerio: int, moedas_f: int) -> void:
@@ -959,10 +963,28 @@ func _linha_forja(id: String, vestido: bool, minerio: int, moedas_f: int) -> voi
 	var custo := Data.custo_forja(id)
 	var item_id := id
 	var pode := minerio >= int(custo[0]) and moedas_f >= int(custo[1])
-	_linha(id, "%s → %d estrela%s\n%s" % [Data.nome_item(id), Data.estrelas(novo), "" if Data.estrelas(novo) == 1 else "s", Data.resumo_item(novo)],
-		"%d minério\n%d moedas" % [custo[0], custo[1]], func():
-			var erro: String = main.forjar(item_id, vestido)
-			mensagem(erro if erro != "" else "Forjou: %s!" % Data.nome_item(novo), Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.9, 0.4)), pode)
+	# quantas estrelas o toque põe (até a quantidade escolhida, o material ou o máximo)
+	var n_e := 0
+	var min_t := 0
+	var moe_t := 0
+	var atual := id
+	while n_e < qtd_toque() and Data.proxima_forja(atual) != "":
+		var c := Data.custo_forja(atual)
+		if minerio < min_t + int(c[0]) or moedas_f < moe_t + int(c[1]):
+			break
+		min_t += int(c[0])
+		moe_t += int(c[1])
+		atual = Data.proxima_forja(atual)
+		n_e += 1
+	if n_e <= 1:
+		min_t = int(custo[0])
+		moe_t = int(custo[1])
+		atual = novo
+	_linha(id, "%s → %d estrela%s\n%s" % [Data.nome_item(id), Data.estrelas(atual), "" if Data.estrelas(atual) == 1 else "s", Data.resumo_item(atual)],
+		"%s%d minério\n%d moedas" % ["" if n_e <= 1 else "+%d ★ · " % n_e, min_t, moe_t], func():
+			var fim: String = main.forjar_varias(item_id, vestido, qtd_toque())
+			mensagem("Forjou: %s!" % Data.nome_item(fim) if fim != "" else "Precisa de %d minério de ferro e %d moedas de forja." % [custo[0], custo[1]],
+				Color(1, 0.9, 0.4) if fim != "" else Color(1, 0.7, 0.4)), pode)
 
 
 # ---------- vocação, tasks e wiki ----------
@@ -1008,7 +1030,11 @@ func _painel_tasks() -> void:
 	for tipo_t in tipos:
 		var t: Dictionary = main.tasks[tipo_t]
 		var alvo := Data.etapa_task(int(t["etapa"]))
-		_linha("", "%s  %d/%d\nPrêmio: %d XP  ·  etapa %d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], alvo, Data.premio_task(tipo_t, int(t["etapa"])), int(t["etapa"]) + 1], "", func(): pass)
+		var tipo_ir: String = tipo_t
+		_linha("", "%s  %d/%d\nPrêmio: %d XP  ·  etapa %d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], alvo, Data.premio_task(tipo_t, int(t["etapa"])), int(t["etapa"]) + 1],
+			"Ir  ›" if main.spawn_mais_perto(tipo_t) != Vector2.INF else "", func():
+				if main.spawn_mais_perto(tipo_ir) != Vector2.INF:
+					_ir_caca(tipo_ir, false))
 
 
 ## Onde cada monstro nasce (nomes de região, a partir dos spawns).
@@ -1027,8 +1053,68 @@ func _quem_dropa(id: String) -> Array:
 	for tipo in Data.INIMIGOS.keys():
 		for linha in Data.INIMIGOS[tipo]["loot"]:
 			if linha[0] == id:
-				lista.append("%s %s%%" % [Data.INIMIGOS[tipo]["nome"], _pct(float(linha[1]))])
+				lista.append([tipo, "%s %s%%" % [Data.INIMIGOS[tipo]["nome"], _pct(float(linha[1]))]])
 	return lista
+
+
+## Linha com o texto (toque abre detalhes) e um botão à direita (ação principal).
+func _linha_dupla(texto: String, acao: String, ao_acao: Callable, ao_texto: Callable) -> void:
+	var caixa := HBoxContainer.new()
+	caixa.add_theme_constant_override("separation", 6)
+	var b_txt := Button.new()
+	b_txt.text = texto
+	b_txt.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_txt.custom_minimum_size = Vector2(0, 60)
+	b_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_txt.clip_text = true
+	b_txt.add_theme_font_size_override("font_size", 17)
+	b_txt.pressed.connect(func():
+		if arrastou:
+			return
+		ao_texto.call()
+		_atualizar_painel_npc())
+	caixa.add_child(b_txt)
+	var b_ir := Button.new()
+	b_ir.text = acao
+	b_ir.custom_minimum_size = Vector2(120, 60)
+	b_ir.add_theme_font_size_override("font_size", 18)
+	b_ir.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
+	b_ir.pressed.connect(func():
+		if arrastou:
+			return
+		ao_acao.call()
+		if painel_npc.visible:
+			_atualizar_painel_npc())
+	caixa.add_child(b_ir)
+	lista_npc.add_child(caixa)
+
+
+## Nome do lugar da hunt para agrupar a lista (ilha, estado ou continente).
+func _grupo_hunt(pos: Vector2) -> String:
+	var w: Node = main.world
+	if w.estado_em(pos) != "":
+		return "Brasil · %s" % String(w.ESTADOS[w.estado_em(pos)]["nome"])
+	if w.na_ilha3(pos):
+		return "Ilha Gélida"
+	if w.na_ilha(pos) or w.no_andar_cima(pos):
+		return "Ilha Esquecida"
+	return "Continente"
+
+
+## Resultado de um "Ir": fecha o painel se deu certo, senão mostra o motivo.
+func _resultado_ir(erro: String) -> void:
+	if erro == "":
+		fechar_painel_npc()
+	else:
+		mensagem(erro, Color(1, 0.8, 0.45))
+
+
+func _ir_para_npc(tipo: String) -> void:
+	_resultado_ir(main.ir_para_npc(tipo))
+
+
+func _ir_caca(tipo: String, bot_junto: bool) -> void:
+	_resultado_ir(main.ir_para_caca(tipo, bot_junto))
 
 
 func _pct(chance: float) -> String:
@@ -1047,7 +1133,9 @@ func _painel_wiki() -> void:
 	match wiki_pagina:
 		"":
 			info_npc.text = "Tudo sobre o jogo. Toque num assunto."
-			for par in [["classes", "Classes e modos"], ["monstros", "Monstros (XP, vida, onde, loot)"], ["itens", "Itens e sets"],
+			_linha("", "Caçar agora: escolha um monstro e toque em Ir", "Hunts  ›", func():
+				wiki_pagina = "hunts")
+			for par in [["hunts", "Hunts (ir direto para a caça)"], ["lugares", "Lugares e moradores (ir direto)"], ["classes", "Classes e modos"], ["monstros", "Monstros (XP, vida, onde, loot)"], ["itens", "Itens e sets"],
 					["regioes", "Regiões e mapa"], ["sistemas", "Sistemas (tasks, skills, morte, pesca, construção)"], ["controles", "Controles"]]:
 				var pg: String = par[0]
 				_linha("", par[1], "›", func():
@@ -1063,6 +1151,44 @@ func _painel_wiki() -> void:
 					for id_m in Data.MAGIAS_VOCACAO[id][m]:
 						nomes.append("%s (%s)" % [Data.MAGIAS[id_m]["titulo"], Data.MAGIAS[id_m]["texto"]])
 					_linha("", "%s: %s" % [Data.MODOS[m]["nome"], "; ".join(nomes)], "", func(): pass)
+		"hunts":
+			if wiki_detalhe != "":
+				_wiki_monstro(wiki_detalhe)
+				return
+			info_npc.text = "Toque em Ir para ir direto à caça%s. Toque no nome para ver XP, loot e o botão Ir + bot." % ("" if main.premium else " (sem premium, marca a seta no caminho)")
+			var por_lugar := {}
+			var ordem: Array = []
+			for sp in main.spawns:
+				var tp_s: String = sp["tipo"]
+				if not Data.INIMIGOS.has(tp_s):
+					continue
+				var lugar := _grupo_hunt(sp["pos"])
+				if not por_lugar.has(lugar):
+					por_lugar[lugar] = []
+					ordem.append(lugar)
+				if not tp_s in por_lugar[lugar]:
+					por_lugar[lugar].append(tp_s)
+			for lugar in ordem:
+				_secao(String(lugar).to_upper())
+				var tipos_l: Array = por_lugar[lugar]
+				tipos_l.sort_custom(func(a, b): return int(Data.INIMIGOS[a]["xp"]) < int(Data.INIMIGOS[b]["xp"]))
+				for tp in tipos_l:
+					var tipo_h: String = tp
+					var d_h: Dictionary = Data.INIMIGOS[tp]
+					_linha_dupla("%s  ·  %s XP%s" % [d_h["nome"], _numero(int(d_h["xp"])), "  ·  de longe" if d_h.get("distancia", false) else ""],
+						"Ir  ›", func(): _ir_caca(tipo_h, false), func(): wiki_detalhe = tipo_h)
+		"lugares":
+			info_npc.text = "Toque para ir%s." % ("" if main.premium else " (sem premium, marca a seta no caminho)")
+			_secao("MORADORES (o mais perto de você)")
+			for par_n in [["treinador", "Treinador (skills por moedas)"], ["mercador", "Mercador (comprar e vender)"], ["ferreiro", "Ferreiro (forja e desmanche)"],
+					["barqueiro", "Barqueiro (barco para as ilhas)"], ["pescador", "Pescador"]]:
+				var tipo_n: String = par_n[0]
+				_linha("", par_n[1], "Ir  ›", func(): _ir_para_npc(tipo_n))
+			_secao("LUGARES")
+			for d_t in main.DESTINOS_TELEPORTE:
+				var id_t: String = d_t[0]
+				_linha("", "%s\n%s" % [d_t[1], d_t[2]], "Ir  ›", func():
+					_resultado_ir(main.ir_para(main.posicao_teleporte(id_t), String(d_t[1]).split(" (")[0])))
 		"monstros":
 			if wiki_detalhe != "":
 				_wiki_monstro(wiki_detalhe)
@@ -1109,6 +1235,10 @@ func _painel_wiki() -> void:
 			for linha in [
 					["Tasks", "Automáticas e infinitas. Cada monstro: 25, 50, 100, 250, 500, 1.000, 2.000, 5.000, 10.000... Prêmio: %d%% da XP do monstro por abate da meta." % int(Data.PERCENTUAL_TASK * 100)],
 					["Skills", "Espada, machado, clava, distância, magia, escudo e pesca sobem com o uso. Cada nível dá +3%."],
+					["Treinador", "Em todas as vilas e acampamentos. Troque moedas por skill: marque 1 skill (tudo vai para ela) ou várias (as moedas são divididas). %d moedas por tentativa; skill alta custa mais." % int(Data.PRECO_TENTATIVA)],
+					["Quantidade", "Loja, ferreiro e troca dourada têm 1 · 5 · 10 · 25 · 50 · 100 · Máx no alto do painel: vale para comprar, vender, desmanchar, forjar estrelas e trocar."],
+					["Crítico, roubo e esquiva", "Só no set dourado, por enquanto. Crítico: chance de dano ×%.1f (número laranja com !). Roubo de vida/mana: parte do dano volta. Roubo de fôlego: um pouco de fôlego por acerto. Esquiva: chance de não levar o golpe. Guerreiro rouba vida e fôlego, arqueiro tem crítico e esquiva, mago rouba mana." % Data.DANO_CRITICO],
+					["Wiki com Ir", "Na página Hunts, toque em Ir e o boneco vai direto para a caça (premium; sem premium marca a seta). No monstro tem Ir + bot. Lugares leva ao treinador, mercador, ferreiro e barqueiro mais perto."],
 					["Morte", "Perde 10% da XP, a mochila, chance de perder cada item equipado e um pouco das skills. Renasce na última fogueira."],
 					["Fogueiras", "Acenda e descanse: recupera e salva o ponto de renascer."],
 					["Fome e sede", "Coma e beba (água ou poções). A sede cresce com o nível."],
@@ -1122,6 +1252,7 @@ func _painel_wiki() -> void:
 					["Bênção", "Protege a mochila e o equipamento na próxima morte. Até o nível %d é grátis e volta sozinha." % Data.BENCAO_GRATIS_ATE],
 					["Construção", "Corte árvores com machado, junte madeira e construa casas, cercas e fogueiras."],
 					["Bot (AUTO)", "Caça sozinho por perto, se cura e bebe poção. Pega o loot de perto. O guerreiro usa a arma da skill mais alta e não rola."],
+					["Caça minimizada", "Com o bot ligado pode minimizar ou fechar: ele continua upando até 12 h com o ritmo medido do lugar (ou estimado, se acabou de ligar). Sem poção segue a 50%. A tela não apaga com o bot ligado."],
 					["Premium", "Libera vender tudo direto da mochila."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"controles":
@@ -1140,6 +1271,10 @@ func _wiki_monstro(tipo: String) -> void:
 	info_npc.text = "%s\nXP %d · vida %d · dano %d · velocidade %d%s\nOnde: %s\nTask: %d/%d" % [d["nome"], d["xp"], d["vida"], d["dano"], int(d["vel"]),
 		(" · ataca de longe" if d.get("distancia", false) else ""), ", ".join(regioes) if not regioes.is_empty() else "chefe / evento",
 		task["feitos"], Data.etapa_task(int(task["etapa"]))]
+	if main.spawn_mais_perto(tipo) != Vector2.INF:
+		var tp: String = tipo
+		_linha("", "Ir para a hunt de %s\n%s" % [d["nome"], "teleporta para perto (premium)" if main.premium else "marca a seta no caminho"], "Ir  ›", func(): _ir_caca(tp, false))
+		_linha("", "Ir e ligar o bot\n(caça sozinho com as suas opções do bot)", "Ir + bot  ›", func(): _ir_caca(tp, true))
 	_secao("LOOT")
 	for linha in d["loot"]:
 		var qtd := str(linha[2]) if int(linha[2]) == int(linha[3]) else "%d-%d" % [linha[2], linha[3]]
@@ -1150,11 +1285,22 @@ func _wiki_item(id: String) -> void:
 	var quem := _quem_dropa(id)
 	var rar := (" · " + Data.nome_raridade(id)) if Data.equipavel(id) else ""
 	info_npc.text = "%s%s\n%s\nVende por %d moedas." % [Data.nome_item(id), rar, Data.resumo_item(id), Data.preco(id)]
-	_secao("QUEM DROPA")
+	_secao("QUEM DROPA (toque para ver e ir)")
 	if quem.is_empty():
-		_secao("Ninguém: compre no mercador ou faça.")
+		var vende := ""
+		for loja in Data.LOJA.keys():
+			if id in Data.LOJA[loja]:
+				vende = loja
+		if vende != "":
+			var tipo_l: String = vende
+			_linha("", "Vende no %s" % ("mercador" if vende == "mercador" else "pescador"), "Ir  ›", func(): _ir_para_npc(tipo_l))
+		else:
+			_secao("Ninguém: faça ou troque no ferreiro.")
 	for q in quem:
-		_linha("", q, "", func(): pass)
+		var tipo_q: String = q[0]
+		_linha("", q[1], "›", func():
+			wiki_pagina = "monstros"
+			wiki_detalhe = tipo_q)
 
 
 func fechar_painel_npc() -> void:
@@ -1170,6 +1316,8 @@ func abrir_npc(npc: Node) -> void:
 		modo = "barco"
 	elif npc.tipo == "ferreiro":
 		modo = "forja"
+	elif npc.tipo == "treinador":
+		modo = "treino"
 	_abrir_painel(modo)
 
 
@@ -1178,8 +1326,46 @@ func abrir_construir() -> void:
 	_abrir_painel("construir")
 
 
-const OPCOES_QTD := [1, 5, 10, 25, 50, 100]
+## Quantidade de cada toque em compras, vendas, forja, desmanche e treino. 0 = "Máx" (tudo o que der).
+const OPCOES_QTD := [1, 5, 10, 25, 50, 100, 0]
+const QTD_MAX := 1000000
 var qtd_compra := 1
+
+
+## Quantidade de verdade de um toque (Máx vira um número grande; quem usa corta no que der).
+func qtd_toque() -> int:
+	return QTD_MAX if qtd_compra == 0 else qtd_compra
+
+
+func _texto_qtd() -> String:
+	return "Máx" if qtd_compra == 0 else str(qtd_compra)
+
+
+## Linha de botões 1 · 5 · 10 · 25 · 50 · 100 · Máx (a escolhida fica marcada). Vale para todos os painéis.
+func _seletor_qtd(titulo: String = "QUANTIDADE POR TOQUE") -> void:
+	_secao(titulo)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 5)
+	for q in OPCOES_QTD:
+		var valor: int = q
+		var b := Button.new()
+		b.text = "Máx" if valor == 0 else str(valor)
+		b.custom_minimum_size = Vector2(0, 54)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 17)
+		var marcado := valor == qtd_compra
+		var cor := Color(1, 0.85, 0.35) if marcado else Color(0.75, 0.75, 0.8)
+		b.add_theme_color_override("font_color", cor)
+		b.add_theme_color_override("font_hover_color", cor)
+		if marcado:
+			b.text = "▶" + b.text
+		b.pressed.connect(func():
+			if arrastou:
+				return
+			qtd_compra = valor
+			_atualizar_painel_npc())
+		linha.add_child(b)
+	lista_npc.add_child(linha)
 
 
 func _moedas() -> int:
@@ -1280,6 +1466,93 @@ func _texto_painel(texto: String, tamanho: int = 17, cor: Color = Color(0.9, 0.9
 	lista_npc.add_child(rotulo)
 
 
+## Treinador: troca moedas por progresso de skill. Uma skill anda inteira; com várias, as moedas são divididas.
+var treino_escolhidas: Array = []
+var treino_pacote := 10000
+
+
+func _painel_treino() -> void:
+	var p: Node = main.player
+	if treino_escolhidas.is_empty():
+		var melhor := "espada"
+		for sk in ["espada", "machado", "clava", "distancia", "magia"]:
+			if int(p.skills[sk]) > int(p.skills[melhor]):
+				melhor = sk
+		treino_escolhidas = [melhor]
+	titulo_npc.text = "Treinador  ·  %s moedas" % _numero(_moedas())
+	info_npc.text = "Toque nas skills para marcar. Com 1 skill marcada, todo o treino vai para ela; com várias, as moedas são divididas igualmente e cada uma sobe menos. Quanto mais alta a skill, mais caro o nível."
+	_secao("SKILLS (toque para marcar)")
+	for sk in Data.SKILLS:
+		var skill: String = sk
+		var marcada: bool = sk in treino_escolhidas
+		var pct := int(100.0 * float(p.tentativas[sk]) / Data.tentativas_skill(sk, int(p.skills[sk])))
+		_linha("", "%s %s  %d   (%d%%)\nPróximo nível: %s moedas" % ["☑" if marcada else "☐", Data.NOME_SKILL[sk], p.skills[sk], pct, _numero(main.custo_nivel_skill(sk))],
+			"Marcada" if marcada else "Marcar", func():
+				if skill in treino_escolhidas:
+					treino_escolhidas.erase(skill)
+				else:
+					treino_escolhidas.append(skill))
+	_secao("QUANTO INVESTIR")
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 5)
+	for q in Data.PACOTES_TREINO:
+		var valor: int = q
+		var b := Button.new()
+		b.text = ("Tudo" if valor == 0 else ("%d mil" % (valor / 1000) if valor < 1000000 else "%d mi" % (valor / 1000000)))
+		if valor == treino_pacote:
+			b.text = "▶" + b.text
+		b.custom_minimum_size = Vector2(0, 54)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 16)
+		var cor := Color(1, 0.85, 0.35) if valor == treino_pacote else Color(0.75, 0.75, 0.8)
+		b.add_theme_color_override("font_color", cor)
+		b.add_theme_color_override("font_hover_color", cor)
+		b.pressed.connect(func():
+			if arrastou:
+				return
+			treino_pacote = valor
+			_atualizar_painel_npc())
+		linha.add_child(b)
+	lista_npc.add_child(linha)
+	var gasto := _moedas() if treino_pacote == 0 else mini(treino_pacote, _moedas())
+	var n := treino_escolhidas.size()
+	var previa: Array = []
+	for sk in treino_escolhidas:
+		previa.append("%s +%s" % [Data.NOME_SKILL[sk], _previa_treino(sk, float(gasto) / maxi(n, 1))])
+	_linha("moedas", "TREINAR: %s moedas%s\n%s" % [_numero(gasto), (" (÷%d)" % n) if n > 1 else "", ", ".join(previa) if n > 0 else "marque uma skill"],
+		"Treinar", func():
+			var r: Dictionary = main.treinar_com_moedas(treino_escolhidas, QTD_MAX * 1000 if treino_pacote == 0 else treino_pacote)
+			if r.has("erro"):
+				mensagem(r["erro"], Color(1, 0.7, 0.4))
+				return
+			var partes: Array = []
+			for sk in treino_escolhidas:
+				partes.append("%s %d%s" % [Data.NOME_SKILL[sk], main.player.skills[sk], (" (+%d)" % r[sk]) if int(r.get(sk, 0)) > 0 else ""])
+			mensagem("Treinou por %s moedas: %s." % [_numero(int(r["gasto"])), ", ".join(partes)], Color(0.6, 0.9, 1.0)), gasto >= maxi(n, 1) and n > 0)
+	if n == 1:
+		var sk1: String = treino_escolhidas[0]
+		var custo1: int = main.custo_nivel_skill(sk1)
+		_linha("", "Subir %s para %d (exato)" % [Data.NOME_SKILL[sk1], int(p.skills[sk1]) + 1], "%s moedas" % _numero(custo1), func():
+			var r: Dictionary = main.treinar_com_moedas([sk1], custo1)
+			mensagem(r["erro"] if r.has("erro") else "%s subiu para %d!" % [Data.NOME_SKILL[sk1], main.player.skills[sk1]], Color(0.6, 0.9, 1.0)), _moedas() >= custo1)
+
+
+## Quanto a skill anda com `moedas`: "2 níveis e 30%" ou "45%".
+func _previa_treino(sk: String, moedas: float) -> String:
+	var p: Node = main.player
+	var nivel: int = p.skills[sk]
+	var tent: float = float(p.tentativas[sk]) + moedas / Data.preco_tentativa(sk)
+	var subiu := 0
+	while tent >= Data.tentativas_skill(sk, nivel) and subiu < 999:
+		tent -= Data.tentativas_skill(sk, nivel)
+		nivel += 1
+		subiu += 1
+	var pct := int(100.0 * tent / Data.tentativas_skill(sk, nivel))
+	if subiu == 0:
+		return "%d%%" % int(100.0 * moedas / Data.preco_tentativa(sk) / Data.tentativas_skill(sk, nivel))
+	return "%d níve%s (vai a %d, %d%%)" % [subiu, "l" if subiu == 1 else "is", nivel, pct]
+
+
 func _painel_habilidades() -> void:
 	var p: Node = main.player
 	titulo_npc.text = "Habilidades  ·  nível %d" % p.nivel
@@ -1288,6 +1561,17 @@ func _painel_habilidades() -> void:
 	_texto_painel("Vida %d    Mana %d\nAtaque %d    Defesa %d    Redução %d%%\nMagia %d    Velocidade +%d%%\nRegeneração %.1f/s    Mana %.1f/s" % [
 		p.vida_max(), p.mana_max(), p.rolar_dano_medio(), p.defesa(), int(round(p.reducao_nivel() * 100)), p.poder_magico(),
 		int(round(p.bonus_velocidade() * 100)), p._soma("regen") + float(p.voc()["regen_nivel"]) * p.nivel, p._soma("regen_mana")], 19)
+	var esp: Array = []
+	for par in Data.ATRIBUTOS_ESPECIAIS:
+		var v: float = p._soma(par[0])
+		if par[0] == "critico":
+			v = p.chance_critico()
+		elif par[0] == "esquiva":
+			v = p.chance_esquiva()
+		if v > 0.0:
+			esp.append("%s %s%%" % [String(par[1]).capitalize(), str(snappedf(v * 100.0, 0.1)).trim_suffix(".0")])
+	if not esp.is_empty():
+		_texto_painel("  ·  ".join(esp), 17, Color(1, 0.85, 0.35))
 	_secao("SKILLS")
 	var linhas: Array = []
 	for sk in Data.SKILLS:
@@ -1298,6 +1582,8 @@ func _painel_habilidades() -> void:
 	_secao("VOCAÇÃO, TASKS E AJUSTES")
 	_linha("", "Vocação: %s" % p.nome_vocacao(), "Trocar  ›", abrir_vocacao)
 	_linha("", "Tasks de caça", "Ver  ›", abrir_tasks)
+	_linha("", "Treinador: troque moedas por skill\n(fica em todas as vilas e acampamentos)", "Ir  ›", func():
+		_ir_para_npc("treinador"))
 	_linha("", "Câmera: %s" % ("inclinada" if main.camera_inclinada else "de cima"), "Trocar  ›", main.alternar_camera)
 	_linha("", "Gráficos: %s" % ("rápido" if main.graficos_rapidos else "nítido"), "Trocar  ›", main.alternar_graficos)
 
@@ -1338,11 +1624,12 @@ func _painel_bot() -> void:
 	var cf: Node = main.caca_fora
 	var txt_fora := ""
 	if not b.ativo:
-		txt_fora = "Ligue o bot, deixe caçar 1 minuto e pode minimizar ou fechar o jogo: ele continua upando (até %d h)." % int(cf.LIMITE_HORAS)
+		txt_fora = "Ligue o bot e pode minimizar ou fechar o jogo: ele continua upando (até %d h). A tela fica sempre acesa com o bot ligado." % int(cf.LIMITE_HORAS)
 	elif not cf.pronto():
-		txt_fora = "Medindo o ritmo da caça… (%d de 60 s)\nDepois disso pode minimizar." % mini(60, int(cf.t_caca))
+		txt_fora = "Sem monstros perto do bot: minimizado não rende. Ligue o bot numa hunt."
 	else:
-		txt_fora = "Pronto: pode minimizar ou fechar.\nRitmo: %s XP/h. Poções e comida saem da mochila; se acabarem, ele para." % _numero(cf.xp_por_hora())
+		var origem := "estimado (ainda medindo, %d s)" % int(cf.t_caca) if cf.estimado else "medido"
+		txt_fora = "Pronto: pode minimizar ou fechar.\nRitmo %s: %s XP/h. Poções e comida saem da mochila; se acabarem, segue caçando a %d%%." % [origem, _numero(cf.xp_por_hora()), int(cf.RITMO_SEM_POCAO * 100)]
 	_linha("", txt_fora, "", func(): pass, false)
 
 
@@ -1358,7 +1645,7 @@ func _painel_caca_fora() -> void:
 	var r: Dictionary = main.caca_fora.ultimo_resumo
 	var CF = main.caca_fora
 	titulo_npc.text = "Enquanto você estava fora"
-	var info := "O bot caçou por %s." % CF.tempo_texto(float(r.get("segundos", 0.0)))
+	var info := "O bot caçou por %s%s." % [CF.tempo_texto(float(r.get("segundos", 0.0))), " (ritmo estimado: deixe caçar uns minutos com o jogo aberto para medir)" if r.get("estimado", false) else ""]
 	var motivo := String(r.get("motivo", ""))
 	if motivo != "":
 		info += " Parou: %s (ficou fora %s)." % [motivo, CF.tempo_texto(float(r.get("fora", 0.0)))]
@@ -1423,21 +1710,20 @@ func _atualizar_painel_npc() -> void:
 			var tipo: String = npc_aberto.tipo if npc_aberto else "mercador"
 			titulo_npc.text = "%s  ·  %d moedas" % [npc_aberto.nome() if npc_aberto else "Loja", _moedas()]
 			var previa: int = main.valor_venda()
-			info_npc.text = "Toque num item seu para vender 1. \"Vender tudo\" segue suas regras por cor (abaixo); comida, poções, ferramentas e madeira ficam."
+			info_npc.text = "Escolha a quantidade e toque num item para comprar ou vender. \"Vender tudo\" segue suas regras por cor (abaixo); comida, poções, ferramentas e madeira ficam."
 			_linha("moedas", "Vender tudo", "+%d" % previa, func():
 				var ganho: int = main.vender_loot()
 				mensagem("Você vendeu o loot por %d moedas." % ganho, Color(1, 0.85, 0.4)), previa > 0)
+			_seletor_qtd()
 			_secao("COMPRAR")
-			_linha("", "Quantidade por toque: %d" % qtd_compra, "Trocar  ›", func():
-				var i_q := OPCOES_QTD.find(qtd_compra)
-				qtd_compra = OPCOES_QTD[(i_q + 1) % OPCOES_QTD.size()])
 			for id in Data.LOJA.get(tipo, []):
 				var preco := Data.preco_compra(id)
 				var item_id: String = id
-				var acao_c := "%d moedas" % preco if qtd_compra == 1 else "%dx · %d moedas" % [qtd_compra, preco * qtd_compra]
+				var n_c := mini(qtd_toque(), maxi(1, _moedas() / maxi(preco, 1))) if qtd_compra == 0 else qtd_compra
+				var acao_c := "%d moedas" % preco if n_c == 1 else "%dx · %d moedas" % [n_c, preco * n_c]
 				_linha(id, Data.nome_item(id) + ("\n" + Data.resumo_item(id) if Data.resumo_item(id) != "" else ""), acao_c, func():
-					var erro: String = main.comprar(item_id, qtd_compra)
-					if erro == "" and main.comprados < qtd_compra:
+					var erro: String = main.comprar(item_id, qtd_toque())
+					if erro == "" and qtd_compra != 0 and main.comprados < qtd_compra:
 						mensagem("Comprou %dx %s (as moedas só deram para isso)." % [main.comprados, Data.nome_item(item_id)], Color(1, 0.8, 0.4))
 					else:
 						mensagem(erro if erro != "" else "Comprou %dx %s." % [main.comprados, Data.nome_item(item_id)]), _moedas() >= preco)
@@ -1449,10 +1735,12 @@ func _atualizar_painel_npc() -> void:
 				if id == "moedas":
 					continue
 				var item_id: String = id
-				_linha(id, "%dx %s" % [p.mochila[id], Data.nome_item(id)], "%d cada" % Data.preco(id), func():
-					var ganho: int = main.vender(item_id, 1)
+				var n_v := mini(qtd_toque(), int(p.mochila[id]))
+				_linha(id, "%dx %s\n%d cada" % [p.mochila[id], Data.nome_item(id), Data.preco(id)], "Vender %d\n+%d" % [n_v, Data.preco(id) * n_v], func():
+					var antes := int(main.player.mochila.get(item_id, 0))
+					var ganho: int = main.vender(item_id, qtd_toque())
 					if ganho > 0:
-						mensagem("+%d moedas." % ganho, Color(1, 0.85, 0.4)))
+						mensagem("Vendeu %dx %s: +%d moedas." % [antes - int(main.player.mochila.get(item_id, 0)), Data.nome_item(item_id), ganho], Color(1, 0.85, 0.4)))
 		"venda":
 			titulo_npc.text = "O que vender  ·  %d moedas" % _moedas()
 			info_npc.text = "Toque numa cor para trocar: vende todos → só repetidos (fica 1, contando o que está vestido) → não vende. Materiais sempre são vendidos."
@@ -1471,6 +1759,8 @@ func _atualizar_painel_npc() -> void:
 					mensagem(erro if erro != "" else "Você foi abençoado. Sua mochila e seu equipamento estão protegidos.", Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.95, 0.6)), _moedas() >= preco_b)
 		"forja":
 			_painel_forja()
+		"treino":
+			_painel_treino()
 		"habilidades":
 			_painel_habilidades()
 		"bot":
@@ -1880,7 +2170,7 @@ func _marcas_mapa() -> Array:
 		if main.foi_explorado(v["centro"]):
 			lista.append(["vila", v["centro"], v["nome"]])
 	for n in main.npcs:
-		if main.foi_explorado(n.global_position) and n.tipo in ["mercador", "ferreiro", "barqueiro", "pescador"]:
+		if main.foi_explorado(n.global_position) and n.tipo in ["mercador", "ferreiro", "barqueiro", "pescador", "treinador"]:
 			var tipo_i: String = "barco" if n.tipo == "barqueiro" else ("mercador" if n.tipo == "pescador" else n.tipo)
 			lista.append([tipo_i, n.global_position, n.nome()])
 	for f in main.fogueiras:
@@ -1922,6 +2212,12 @@ func _icone_mapa(ci: CanvasItem, tipo: String, p: Vector2, r: float) -> void:
 			ci.draw_rect(Rect2(p + Vector2(-r, -r * 0.55), Vector2(r * 2.0, r * 1.35)), preto)
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.9, -r * 0.45), p + Vector2(r * 0.9, -r * 0.45), p + Vector2(r * 0.5, 0),
 				p + Vector2(r * 0.3, 0), p + Vector2(r * 0.5, r * 0.7), p + Vector2(-r * 0.5, r * 0.7), p + Vector2(-r * 0.3, 0), p + Vector2(-r * 0.5, 0)]), Color(0.75, 0.75, 0.8))
+		"treinador":
+			ci.draw_circle(p, r * 1.05, preto)
+			ci.draw_circle(p, r * 0.85, Color(0.35, 0.6, 0.95))
+			# alvo de treino
+			ci.draw_circle(p, r * 0.55, Color(0.95, 0.95, 1))
+			ci.draw_circle(p, r * 0.3, Color(0.85, 0.2, 0.2))
 		"barco":
 			ci.draw_circle(p, r * 1.1, preto)
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.9, r * 0.2), p + Vector2(r * 0.9, r * 0.2), p + Vector2(r * 0.55, r * 0.7), p + Vector2(-r * 0.55, r * 0.7)]), Color(0.7, 0.5, 0.3))
@@ -2249,13 +2545,17 @@ func _draw() -> void:
 	# moedas à direita, na linha do nível
 	var txt_moedas := "%s moedas" % _numero(_moedas())
 	var w_moedas := fonte.get_string_size(txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	draw_string_outline(fonte, Vector2(px + 318 - w_moedas, 184), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
-	draw_string(fonte, Vector2(px + 318 - w_moedas, 184), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 0.82, 0.35))
+	var y_moedas := 184.0
+	var fim_pct := x_pct + fonte.get_string_size(pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 10.0
+	if px + 318 - w_moedas < fim_pct:
+		y_moedas = 252.0   # muitas moedas: vai para a linha de baixo, sem cobrir o nível
+	draw_string_outline(fonte, Vector2(px + 318 - w_moedas, y_moedas), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
+	draw_string(fonte, Vector2(px + 318 - w_moedas, y_moedas), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 0.82, 0.35))
 	var linha_xp := "XP %s / %s" % [_numero(p.xp), _numero(Data.xp_para_nivel(p.nivel + 1))]
 	draw_string_outline(fonte, Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
 	draw_string(fonte, Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.95, 0.95, 0.95))
 	# tarefas ativas
-	var y_tarefa := 256.0
+	var y_tarefa := 256.0 if y_moedas < 200.0 else 282.0
 	for tipo_t in main.tasks_recentes:
 		var t: Dictionary = main.task_de(tipo_t)
 		var texto_t := "Task %s %d/%d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], Data.etapa_task(int(t["etapa"]))]

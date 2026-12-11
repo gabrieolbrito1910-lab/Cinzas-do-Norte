@@ -475,6 +475,31 @@ func _soma(chave: String) -> float:
 	return total
 
 
+# ---------- crítico, roubo e esquiva (set dourado) ----------
+
+func chance_critico() -> float:
+	return minf(_soma("critico"), Data.MAX_CRITICO)
+
+
+func chance_esquiva() -> float:
+	return minf(_soma("esquiva"), Data.MAX_ESQUIVA)
+
+
+## Chamado a cada acerto num monstro com o dano que entrou: devolve vida, mana e fôlego conforme o roubo.
+func ao_acertar(dano: int) -> void:
+	if dano <= 0 or estado == "morto":
+		return
+	var rv := _soma("roubo_vida")
+	if rv > 0.0:
+		vida = minf(vida_max(), vida + dano * rv)
+	var rm := _soma("roubo_mana")
+	if rm > 0.0:
+		mana = minf(mana_max(), mana + dano * rm)
+	var rf := _soma("roubo_folego")
+	if rf > 0.0:
+		stamina = minf(stamina_max(), stamina + stamina_max() * rf)
+
+
 func arma_id() -> String:
 	var id: String = equip.get("arma", "")
 	return id if id != "" else "punhos"
@@ -937,6 +962,9 @@ func _sem_stamina() -> void:
 
 func receber_dano(quantidade: float, origem: Vector2) -> bool:
 	if invulneravel > 0.0 or estado == "morto":
+		return false
+	if randf() < chance_esquiva():
+		main.texto_flutuante("ESQUIVOU", global_position + Vector2(0, -26), Color(0.7, 0.95, 1.0))
 		return false
 	# cada ponto de defesa reduz o dano; 50 de defesa corta metade
 	# defesa dos itens e redução que vem do nível (forte no guerreiro)

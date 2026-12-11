@@ -6,11 +6,22 @@ extends Node
 ## por tipo, loot pego, poções e comida gastas, treino de skills) nos últimos 10 minutos
 ## e, quando o jogo volta (minimizado ou fechado com o bot ligado), credita o tempo fora
 ## com esse mesmo ritmo. As poções e a comida usadas são descontadas da mochila: se
-## acabarem, a caça fora para ali. Máximo de LIMITE_HORAS por vez.
+## acabarem, ele continua caçando, mas mais devagar (RITMO_SEM_POCAO). Máximo de LIMITE_HORAS por vez.
+##
+## Garantias para a noite toda (dono, 10/12):
+## - o ritmo de cada lugar fica guardado (`recordes`, no save): religar o bot ou trocar de lugar não zera;
+## - sem medição nenhuma, usa uma estimativa pelos monstros em volta (`_estimar`), nunca "nada";
+## - se o celular deixar o jogo rodando devagar em segundo plano (em vez de congelar), o tempo que
+##   a física não andou é somado e creditado (`perdido`);
+## - com o bot ligado a tela não apaga sozinha.
 
 const INTERVALO_AMOSTRA := 15.0     # segundos de caça entre fotos dos contadores
 const MAX_AMOSTRAS := 41            # 41 fotos de 15 s = janela de 10 minutos
-const MINIMO_MEDIDO := 60.0         # o bot precisa caçar 1 minuto antes de valer
+const MINIMO_MEDIDO := 30.0         # meio minuto de caça já dá um ritmo medido
+const MINIMO_RECORDE := 120.0       # medição boa para guardar como ritmo do lugar
+const RITMO_SEM_POCAO := 0.5        # sem poção/comida ele segue caçando a 50%
+const MORTES_ESTIMADAS := 2.0 / 60.0  # estimativa sem medição: 2 monstros por minuto
+const LOTE_PERDIDO := 20.0          # credita o tempo "em câmera lenta" de 20 em 20 s
 const LIMITE_HORAS := 12.0
 const GAP_MINIMO := 5.0             # pausas menores que isso não contam (engasgos)
 
@@ -30,6 +41,11 @@ var relogio := 0.0     # relógio real do último quadro (para achar o tempo min
 # ritmo (por segundo) guardado no save para o caso do app ser fechado
 var taxas := {}
 var ultimo_resumo := {}
+var recordes := {}     # nome da região -> taxas medidas lá (guardado no save)
+var estimado := false  # as taxas atuais são estimativa (sem medir)
+var perdido := 0.0     # tempo real que a física não andou com o bot ligado (jogo lento em 2º plano)
+var fisica := 0.0      # tempo de física desde o último _process
+var tela_ligada := false
 
 
 func _ready() -> void:
@@ -37,6 +53,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+## Ligar o bot zera os contadores, mas o ritmo não some: usa o guardado do lugar ou uma estimativa.
 func zerar() -> void:
 	t_caca = 0.0
 	mortes = {}
@@ -45,7 +62,40 @@ func zerar() -> void:
 	treinos = {}
 	amostras = []
 	t_amostra = 0.0
-	taxas = {}
+	perdido = 0.0
+	var reg: String = main.bot.regiao if main and main.bot else ""
+	if recordes.has(reg):
+		taxas = recordes[reg].duplicate(true)
+		estimado = false
+	else:
+		taxas = _estimar()
+		estimado = not taxas.is_empty()
+
+
+## Ritmo estimado sem medir: os monstros que nascem em volta do bot, 2 por minuto, só XP e moedas.
+func _estimar() -> Dictionary:
+	if main == null or main.bot == null:
+		return {}
+	var centro: Vector2 = main.bot.centro
+	var raio: float = maxf(900.0, float(main.bot.raio_area))
+	var conta := {}
+	var total := 0
+	for sp in main.spawns:
+		if Data.INIMIGOS.has(sp["tipo"]) and not sp.has("chefe") and not sp.get("diario", false) \
+				and centro.distance_to(sp["pos"]) < raio:
+			conta[sp["tipo"]] = int(conta.get(sp["tipo"], 0)) + 1
+			total += 1
+	if total == 0:
+		return {}
+	var m := {}
+	var moedas := 0.0
+	for tipo in conta.keys():
+		var r := MORTES_ESTIMADAS * float(conta[tipo]) / total
+		m[tipo] = r
+		for linha in Data.INIMIGOS[tipo]["loot"]:
+			if linha[0] == "moedas":
+				moedas += r * float(linha[1]) * (float(linha[2]) + float(linha[3])) * 0.5
+	return {"segundos": 0.0, "mortes": m, "ganhos": {"moedas": moedas} if moedas > 0.0 else {}, "gastos": {}, "treinos": {}}
 
 
 func _contando() -> bool:
@@ -77,12 +127,36 @@ func _foto() -> Dictionary:
 		"gastos": gastos.duplicate(), "treinos": treinos.duplicate()}
 
 
+func _physics_process(delta: float) -> void:
+	if not get_tree().paused:
+		fisica += delta
+
+
 func _process(delta: float) -> void:
 	var agora := Time.get_unix_time_from_system()
-	var parado := agora - relogio - delta if relogio > 0.0 else 0.0
+	var real := agora - relogio if relogio > 0.0 else 0.0
 	relogio = agora
-	if parado > GAP_MINIMO and main.bot.ativo:
-		creditar(parado)
+	var fis := fisica
+	fisica = 0.0
+	if main.bot.ativo != tela_ligada:
+		tela_ligada = main.bot.ativo
+		DisplayServer.screen_set_keep_on(tela_ligada)
+	if real > 0.0 and main.bot.ativo:
+		if get_tree().paused:
+			# painel aberto: o jogo está parado de propósito; só conta um buraco grande (minimizou)
+			if real - delta > GAP_MINIMO:
+				creditar(real - delta)
+		else:
+			# quanto tempo de verdade a física não simulou (congelado ou rodando devagar em 2º plano)
+			var falta := real - fis
+			if falta > GAP_MINIMO:
+				creditar(falta)
+			elif main.player.estado != "morto":
+				perdido = maxf(0.0, perdido + falta)
+				if perdido >= LOTE_PERDIDO:
+					var lote := perdido
+					perdido = 0.0
+					creditar(lote, true)
 	if not main.bot.ativo or get_tree().paused or main.player.estado == "morto":
 		return
 	t_caca += delta
@@ -104,14 +178,23 @@ func _calcular_taxas() -> void:
 	var dt := float(b["t"]) - float(a["t"])
 	if dt < MINIMO_MEDIDO:
 		return
-	taxas = {"segundos": dt}
+	var novas := {"segundos": dt}
 	for chave in ["mortes", "ganhos", "gastos", "treinos"]:
 		var d := {}
 		for k in b[chave].keys():
 			var v := float(b[chave][k]) - float(a[chave].get(k, 0))
 			if v > 0.0:
 				d[k] = v / dt
-		taxas[chave] = d
+		novas[chave] = d
+	if novas["mortes"].is_empty() and not taxas.is_empty():
+		return   # bot parado/preso nesse trecho: fica com o ritmo que já tinha
+	taxas = novas
+	estimado = false
+	var reg: String = main.bot.regiao
+	if dt >= MINIMO_RECORDE and reg != "":
+		recordes[reg] = taxas.duplicate(true)
+		if recordes.size() > 30:
+			recordes.erase(recordes.keys()[0])
 
 
 ## Já mediu o suficiente para caçar minimizado.
@@ -135,24 +218,32 @@ func _sortear(v: float) -> int:
 
 
 ## Credita `segundos` de caça com o ritmo medido. Devolve o resumo (vazio se não creditou).
-func creditar(segundos: float) -> Dictionary:
+## `quieto`: crédito pequeno do jogo lento em 2º plano (soma no resumo sem abrir o painel).
+func creditar(segundos: float, quieto: bool = false) -> Dictionary:
 	if segundos < GAP_MINIMO:
 		return {}
 	if not pronto():
-		main.hud.mensagem("Minimizado sem contar: o bot precisa caçar 1 minuto antes para medir o ritmo.", Color(1, 0.8, 0.5))
+		taxas = _estimar()
+		estimado = not taxas.is_empty()
+	if not pronto():
+		main.hud.mensagem("Minimizado sem contar: não há monstros perto do bot.", Color(1, 0.8, 0.5))
 		return {}
 	var p: Node = main.player
-	var t := minf(segundos, LIMITE_HORAS * 3600.0)
+	var t_total := minf(segundos, LIMITE_HORAS * 3600.0)
+	var t := t_total
 	var motivo := ""
-	if segundos > t:
+	if segundos > t_total:
 		motivo = "limite de %d horas" % int(LIMITE_HORAS)
-	# o que ele gasta (poção, comida) acaba antes?
+	# o que ele gasta (poção, comida) acaba antes? depois disso segue caçando mais devagar
 	for id in taxas.get("gastos", {}).keys():
 		var r := float(taxas["gastos"][id])
 		var tem := float(p.mochila.get(id, 0))
 		if r * t > tem:
 			t = tem / r
-			motivo = "acabou %s" % Data.nome_item(id)
+			motivo = "acabou %s: depois disso caçou a %d%%" % [Data.nome_item(id), int(RITMO_SEM_POCAO * 100)]
+	# tempo equivalente de caça: o que teve poção vale inteiro, o resto vale RITMO_SEM_POCAO
+	var t_gasto := t
+	t = t + (t_total - t) * RITMO_SEM_POCAO
 	aplicando = true
 	var nivel_antes: int = p.nivel
 	var xp_antes: int = p.xp
@@ -174,7 +265,7 @@ func creditar(segundos: float) -> Dictionary:
 			itens[id] = n
 	var usados := {}
 	for id in taxas.get("gastos", {}).keys():
-		var n := mini(int(p.mochila.get(id, 0)), int(round(float(taxas["gastos"][id]) * t)))
+		var n := mini(int(p.mochila.get(id, 0)), int(round(float(taxas["gastos"][id]) * t_gasto)))
 		if n > 0:
 			p.remover_item(id, n)
 			usados[id] = n
@@ -194,11 +285,14 @@ func creditar(segundos: float) -> Dictionary:
 	for sk in p.skills.keys():
 		if int(p.skills[sk]) > int(skills_antes.get(sk, 0)):
 			subiram[sk] = int(p.skills[sk]) - int(skills_antes[sk])
-	ultimo_resumo = {"segundos": t, "fora": segundos, "motivo": motivo, "mortos": mortos,
+	var resumo := {"segundos": t_total, "fora": segundos, "motivo": motivo, "mortos": mortos,
 		"xp": p.xp - xp_antes, "nivel_antes": nivel_antes, "nivel": p.nivel,
-		"itens": itens, "usados": usados, "skills": subiram}
-	if motivo.begins_with("acabou"):
-		main.bot.desligar(motivo)
+		"itens": itens, "usados": usados, "skills": subiram, "estimado": estimado}
+	if quieto:
+		# jogo lento em 2º plano: só avisa com uma linha, sem abrir o painel
+		main.hud.mensagem("Caça em 2º plano: +%d XP, %d monstros." % [resumo["xp"], mortos], Color(0.7, 0.9, 0.7))
+		return resumo
+	ultimo_resumo = resumo
 	main.salvar()
 	main.hud.abrir_caca_fora()
 	return ultimo_resumo
@@ -217,31 +311,44 @@ static func tempo_texto(s: float) -> String:
 
 
 func para_salvar() -> Dictionary:
-	return {"ativo": main.bot.ativo, "taxas": taxas, "centro": [main.bot.centro.x, main.bot.centro.y], "regiao": main.bot.regiao}
+	return {"ativo": main.bot.ativo, "taxas": taxas, "centro": [main.bot.centro.x, main.bot.centro.y], "regiao": main.bot.regiao,
+		"recordes": recordes, "estimado": estimado}
 
 
-## No carregar: se o app foi fechado com o bot caçando, volta a caçar e credita o tempo fechado.
-func ao_carregar(dados, fechado: float) -> void:
-	if typeof(dados) != TYPE_DICTIONARY or not bool(dados.get("ativo", false)):
-		return
-	var tx = dados.get("taxas", {})
-	if typeof(tx) != TYPE_DICTIONARY:
-		return
+static func _limpar_taxas(tx) -> Dictionary:
 	var limpo := {}
+	if typeof(tx) != TYPE_DICTIONARY:
+		return limpo
 	for chave in tx.keys():
 		if tx[chave] is Dictionary:
 			var d := {}
 			for k in tx[chave].keys():
 				d[String(k)] = float(tx[chave][k])
-			limpo[chave] = d
+			limpo[String(chave)] = d
 		else:
-			limpo[chave] = float(tx[chave])
+			limpo[String(chave)] = float(tx[chave])
+	return limpo
+
+
+## No carregar: se o app foi fechado com o bot caçando, volta a caçar e credita o tempo fechado.
+func ao_carregar(dados, fechado: float) -> void:
+	if typeof(dados) != TYPE_DICTIONARY:
+		return
+	var rec = dados.get("recordes", {})
+	if typeof(rec) == TYPE_DICTIONARY:
+		recordes = {}
+		for reg in rec.keys():
+			recordes[String(reg)] = _limpar_taxas(rec[reg])
+	if not bool(dados.get("ativo", false)):
+		return
+	var limpo := _limpar_taxas(dados.get("taxas", {}))
 	main.bot.ligar()
 	var c = dados.get("centro", [])
 	if c is Array and c.size() == 2:
 		main.bot.centro = Vector2(float(c[0]), float(c[1]))
 		main.bot.regiao = String(dados.get("regiao", main.bot.regiao))
 	# o ritmo medido antes de fechar continua valendo até o bot medir de novo
-	taxas = limpo
-	if not taxas.is_empty():
-		creditar.call_deferred(fechado)
+	if not limpo.is_empty():
+		taxas = limpo
+		estimado = bool(dados.get("estimado", false))
+	creditar.call_deferred(fechado)

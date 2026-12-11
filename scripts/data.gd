@@ -105,6 +105,15 @@ const NOME_SKILL := {"espada": "Espada", "machado": "Machado", "clava": "Clava",
 const PERDA_SKILL_MORTE := 0.5
 const SKILL_DA_CLASSE := {"espada": "espada", "machado": "machado", "clava": "clava", "arco": "distancia", "cajado": "magia"}
 const SKILL_INICIAL := 10
+## Treinador: moedas por tentativa de skill (magia precisa de 4x mais tentativas, então custa 1/4 por tentativa).
+## Assim um nível custa o mesmo em todas as skills e fica mais caro quanto mais alta a skill.
+const PRECO_TENTATIVA := 20.0
+## Pacotes de moedas do treinador (0 = todas as moedas).
+const PACOTES_TREINO := [1000, 10000, 100000, 1000000, 0]
+
+
+func preco_tentativa(skill: String) -> float:
+	return PRECO_TENTATIVA / (4.0 if skill == "magia" else 1.0)
 
 # Cores base de cada set
 const C_COURO := Color(0.55, 0.38, 0.22)
@@ -289,27 +298,27 @@ const ITENS_BASE := {
 	"capa_astral": {"nome": "Capa astral", "tipo": "capa", "slot": "capa", "estilo": "mago", "magia": 11, "mana": 43, "regen_mana": 0.7, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
 	"cajado_astral": {"nome": "Cajado astral", "tipo": "arma", "slot": "arma", "classe": "cajado", "estilo": "runico", "dano": 14, "magia": 57, "regen_mana": 1.7, "brilho": true, "cor": Color(0.98, 0.5, 0.15), "cor2": Color(1.0, 0.86, 0.5)},
 	# ----- sets DOURADOS (só o boss diário Rei Dourado): atributos = laranja x 1,4 -----
-	"coroa_dourada": {"nome": "Coroa do Rei Dourado", "tipo": "elmo", "slot": "elmo", "estilo": "real", "defesa": 20, "vida_max": 120, "regen": 1.54, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"armadura_real": {"nome": "Armadura do Rei Dourado", "tipo": "armadura", "slot": "armadura", "estilo": "real", "defesa": 41, "vida_max": 252, "regen": 2.94, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"calca_real": {"nome": "Calça do Rei Dourado", "tipo": "calca", "slot": "calca", "estilo": "real", "defesa": 20, "vida_max": 120, "regen": 1.54, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22)},
-	"botas_reais": {"nome": "Botas do Rei Dourado", "tipo": "botas", "slot": "botas", "estilo": "real", "defesa": 13, "vida_max": 70, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"escudo_real": {"nome": "Escudo do Sol Real", "tipo": "escudo", "slot": "escudo", "estilo": "real", "defesa": 34, "vida_max": 161, "regen": 1.96, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"capa_real": {"nome": "Manto do Rei Dourado", "tipo": "capa", "slot": "capa", "estilo": "real", "defesa": 10, "vida_max": 80, "regen": 0.98, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
-	"espada_real": {"nome": "Espada do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "espada", "lamina": 38.0, "brilho": true, "vida_max": 60, "dano": 71, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
-	"machado_real": {"nome": "Machado do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "machado", "tam": 1.5, "brilho": true, "vida_max": 60, "dano": 76, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
-	"martelo_real": {"nome": "Martelo do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "clava", "brilho": true, "estilo": "martelo", "vida_max": 80, "dano": 74, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
-	"capuz_falcao": {"nome": "Capuz do Falcão Dourado", "tipo": "elmo", "slot": "elmo", "estilo": "falcao", "defesa": 10, "vida_max": 60, "regen": 0.84, "mana": 41, "regen_mana": 0.60, "vel": 0.06, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"gibao_falcao": {"nome": "Gibão do Falcão Dourado", "tipo": "armadura", "slot": "armadura", "estilo": "falcao", "defesa": 22, "vida_max": 111, "regen": 0.98, "mana": 70, "regen_mana": 0.90, "vel": 0.08, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
-	"calca_falcao": {"nome": "Calça do Falcão Dourado", "tipo": "calca", "slot": "calca", "estilo": "falcao", "defesa": 10, "vida_max": 50, "mana": 29, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22)},
-	"botas_falcao": {"nome": "Botas do Falcão Dourado", "tipo": "botas", "slot": "botas", "estilo": "falcao", "defesa": 6, "vida_max": 29, "vel": 0.16, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"capa_falcao": {"nome": "Asas do Falcão Dourado", "tipo": "capa", "slot": "capa", "estilo": "falcao", "defesa": 4, "vida_max": 41, "mana": 41, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"arco_falcao": {"nome": "Arco do Falcão Dourado", "tipo": "arma", "slot": "arma", "classe": "arco", "tam": 1.3, "alcance": 720.0, "brilho": true, "estilo": "falcao", "vel": 0.07, "dano": 60, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72)},
-	"aureola_sol": {"nome": "Auréola do Sol Eterno", "tipo": "elmo", "slot": "elmo", "estilo": "sol", "defesa": 0, "mana": 120, "regen_mana": 1.54, "magia": 24, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
-	"manto_sol": {"nome": "Manto do Sol Eterno", "tipo": "armadura", "slot": "armadura", "estilo": "sol", "defesa": 1, "mana": 220, "regen_mana": 2.80, "magia": 36, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
-	"calca_sol": {"nome": "Calça do Sol Eterno", "tipo": "calca", "slot": "calca", "estilo": "sol", "mana": 60, "regen_mana": 0.80, "magia": 13, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22)},
-	"botas_sol": {"nome": "Botas do Sol Eterno", "tipo": "botas", "slot": "botas", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
-	"capa_sol": {"nome": "Capa do Sol Eterno", "tipo": "capa", "slot": "capa", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "magia": 15, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22)},
-	"cajado_sol": {"nome": "Cajado do Sol Eterno", "tipo": "arma", "slot": "arma", "classe": "cajado", "brilho": true, "estilo": "sol", "regen_mana": 2.38, "dano": 20, "magia": 80, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1)},
+	"coroa_dourada": {"nome": "Coroa do Rei Dourado", "tipo": "elmo", "slot": "elmo", "estilo": "real", "defesa": 20, "vida_max": 120, "regen": 1.54, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "critico": 0.02},
+	"armadura_real": {"nome": "Armadura do Rei Dourado", "tipo": "armadura", "slot": "armadura", "estilo": "real", "defesa": 41, "vida_max": 252, "regen": 2.94, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "roubo_vida": 0.02},
+	"calca_real": {"nome": "Calça do Rei Dourado", "tipo": "calca", "slot": "calca", "estilo": "real", "defesa": 20, "vida_max": 120, "regen": 1.54, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22), "roubo_folego": 0.01},
+	"botas_reais": {"nome": "Botas do Rei Dourado", "tipo": "botas", "slot": "botas", "estilo": "real", "defesa": 13, "vida_max": 70, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "esquiva": 0.02},
+	"escudo_real": {"nome": "Escudo do Sol Real", "tipo": "escudo", "slot": "escudo", "estilo": "real", "defesa": 34, "vida_max": 161, "regen": 1.96, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "esquiva": 0.02},
+	"capa_real": {"nome": "Manto do Rei Dourado", "tipo": "capa", "slot": "capa", "estilo": "real", "defesa": 10, "vida_max": 80, "regen": 0.98, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22), "roubo_vida": 0.01},
+	"espada_real": {"nome": "Espada do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "espada", "lamina": 38.0, "brilho": true, "vida_max": 60, "dano": 71, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72), "critico": 0.04, "roubo_vida": 0.01},
+	"machado_real": {"nome": "Machado do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "machado", "tam": 1.5, "brilho": true, "vida_max": 60, "dano": 76, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72), "critico": 0.04, "roubo_vida": 0.01},
+	"martelo_real": {"nome": "Martelo do Rei Dourado", "tipo": "arma", "slot": "arma", "classe": "clava", "brilho": true, "estilo": "martelo", "vida_max": 80, "dano": 74, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72), "critico": 0.04, "roubo_vida": 0.01},
+	"capuz_falcao": {"nome": "Capuz do Falcão Dourado", "tipo": "elmo", "slot": "elmo", "estilo": "falcao", "defesa": 10, "vida_max": 60, "regen": 0.84, "mana": 41, "regen_mana": 0.60, "vel": 0.06, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "critico": 0.03},
+	"gibao_falcao": {"nome": "Gibão do Falcão Dourado", "tipo": "armadura", "slot": "armadura", "estilo": "falcao", "defesa": 22, "vida_max": 111, "regen": 0.98, "mana": 70, "regen_mana": 0.90, "vel": 0.08, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22), "esquiva": 0.03},
+	"calca_falcao": {"nome": "Calça do Falcão Dourado", "tipo": "calca", "slot": "calca", "estilo": "falcao", "defesa": 10, "vida_max": 50, "mana": 29, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22), "roubo_folego": 0.01},
+	"botas_falcao": {"nome": "Botas do Falcão Dourado", "tipo": "botas", "slot": "botas", "estilo": "falcao", "defesa": 6, "vida_max": 29, "vel": 0.16, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "esquiva": 0.03},
+	"capa_falcao": {"nome": "Asas do Falcão Dourado", "tipo": "capa", "slot": "capa", "estilo": "falcao", "defesa": 4, "vida_max": 41, "mana": 41, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "critico": 0.02},
+	"arco_falcao": {"nome": "Arco do Falcão Dourado", "tipo": "arma", "slot": "arma", "classe": "arco", "tam": 1.3, "alcance": 720.0, "brilho": true, "estilo": "falcao", "vel": 0.07, "dano": 60, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(1.0, 0.97, 0.72), "critico": 0.05, "roubo_vida": 0.01},
+	"aureola_sol": {"nome": "Auréola do Sol Eterno", "tipo": "elmo", "slot": "elmo", "estilo": "sol", "defesa": 0, "mana": 120, "regen_mana": 1.54, "magia": 24, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22), "roubo_mana": 0.015},
+	"manto_sol": {"nome": "Manto do Sol Eterno", "tipo": "armadura", "slot": "armadura", "estilo": "sol", "defesa": 1, "mana": 220, "regen_mana": 2.80, "magia": 36, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22), "roubo_vida": 0.01},
+	"calca_sol": {"nome": "Calça do Sol Eterno", "tipo": "calca", "slot": "calca", "estilo": "sol", "mana": 60, "regen_mana": 0.80, "magia": 13, "cor": Color(0.74, 0.55, 0.1), "cor2": Color(1.0, 0.84, 0.22), "roubo_mana": 0.01},
+	"botas_sol": {"nome": "Botas do Sol Eterno", "tipo": "botas", "slot": "botas", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "esquiva": 0.02},
+	"capa_sol": {"nome": "Capa do Sol Eterno", "tipo": "capa", "slot": "capa", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "magia": 15, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22), "critico": 0.02},
+	"cajado_sol": {"nome": "Cajado do Sol Eterno", "tipo": "arma", "slot": "arma", "classe": "cajado", "brilho": true, "estilo": "sol", "regen_mana": 2.38, "dano": 20, "magia": 80, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "critico": 0.03, "roubo_mana": 0.02},
 	"chapeu_aprendiz": {"nome": "Chapéu de aprendiz", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 4, "mana": 18, "regen_mana": 0.25, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"manto_aprendiz": {"nome": "Túnica de aprendiz", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 0, "magia": 5, "mana": 33, "regen_mana": 0.4, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"calca_aprendiz": {"nome": "Calça de aprendiz", "tipo": "calca", "slot": "calca", "estilo": "mago", "magia": 2, "mana": 9, "regen_mana": 0.1, "cor": Color(0.74, 0.74, 0.78), "cor2": Color(0.95, 0.95, 1.00)},
@@ -768,6 +777,14 @@ func raridade(id: String) -> int:
 const BONUS_ESTRELA := 0.10
 const MAX_ESTRELAS := [1, 2, 3, 4, 5, 6]
 const DESMANCHE := [1, 3, 8, 20, 40, 80]      # moedas de forja por cor (x (1 + estrelas))
+## Atributos especiais (por enquanto só no set dourado). Valores em fração (0,02 = 2%).
+## crítico: chance de dano ×DANO_CRITICO; roubo de vida/mana: parte do dano causado volta;
+## roubo de fôlego: % do fôlego máximo por acerto; esquiva: chance de não levar o golpe.
+const ATRIBUTOS_ESPECIAIS := [["critico", "crítico"], ["roubo_vida", "roubo de vida"], ["roubo_mana", "roubo de mana"],
+	["roubo_folego", "roubo de fôlego"], ["esquiva", "esquiva"]]
+const DANO_CRITICO := 1.5
+const MAX_CRITICO := 0.3
+const MAX_ESQUIVA := 0.15
 const ATRIBUTOS_FORJA := ["dano", "defesa", "vida_max", "regen", "magia", "mana", "regen_mana", "vel"]
 const CHANCE_MINERIO := 0.45
 
@@ -886,6 +903,9 @@ func equipavel(id: String) -> bool:
 func resumo_item(id: String) -> String:
 	var item: Dictionary = ITENS[id]
 	var partes: Array = []
+	for par in ATRIBUTOS_ESPECIAIS:
+		if float(item.get(par[0], 0.0)) > 0.0:
+			partes.append("%s %s%%" % [par[1], str(snappedf(float(item[par[0]]) * 100.0, 0.1)).trim_suffix(".0")])
 	if item.get("dano", 0) > 0:
 		partes.append("ataque %d" % item["dano"])
 	if item.get("defesa", 0) > 0:

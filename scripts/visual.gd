@@ -1091,47 +1091,94 @@ static func _olho_aceso(anim: Dictionary) -> bool:
 
 
 static func _lobo(ci: CanvasItem, anim: Dictionary, sombrio: bool = false) -> void:
+	# Visto de cima, virado para +X. Silhueta de lobo: patas para fora do corpo, peito largo e cintura fina,
+	# juba no pescoço, cabeça em cunha com focinho comprido, orelhas pequenas em pé e rabo peludo que abana.
 	var e: float = float(anim.get("raio", 13.0)) / 13.0
 	var t: float = anim.get("t", 0.0)
 	var passo: float = anim.get("passo", 0.0)
-	var cor := Color(0.52, 0.52, 0.55) if not sombrio else Color(0.2, 0.17, 0.26)
+	var estado := String(anim.get("estado", ""))
+	var cor := Color(0.55, 0.55, 0.58) if not sombrio else Color(0.22, 0.18, 0.29)
 	if gelo:
-		cor = Color(0.78, 0.86, 0.95)
+		cor = Color(0.8, 0.88, 0.96)
+	var escura := cor.darkened(0.38)
+	var clara := cor.lightened(0.28)
 	if sombrio:
 		# fumaça escura saindo do corpo
 		for k in 4:
 			var fase := fmod(t * 0.8 + k * 0.25, 1.0)
-			ci.draw_circle(Vector2(-10 - fase * 16, (k - 1.5) * 4) * e, 4.5 * e * (1.0 - fase), Color(0.35, 0.2, 0.5, 0.4 * (1.0 - fase)))
-	var escura := cor.darkened(0.3)
-	var p := sin(passo) * 4.0 * e
-	for pata: Vector2 in [Vector2(8 + p, 6.5), Vector2(8 - p, -6.5), Vector2(-7 - p, 6.5), Vector2(-7 + p, -6.5)]:
-		oval(ci, pata * e, 3.2 * e, 2.4 * e, escura)
-	var abana := sin(t * 9.0) * 4.0 * e
-	poligono(ci, PackedVector2Array([Vector2(-11, -3) * e, Vector2(-23 * e, abana), Vector2(-11, 3) * e]), escura)
-	oval(ci, Vector2.ZERO, 13 * e, 7.5 * e, cor)
-	ci.draw_colored_polygon(elipse(Vector2(-1, 0) * e, Vector2(10, 0) * e, Vector2(0, 3) * e), escura)
+			ci.draw_circle(Vector2(-12 - fase * 16, (k - 1.5) * 4) * e, 4.5 * e * (1.0 - fase), Color(0.35, 0.2, 0.5, 0.4 * (1.0 - fase)))
+	# patas: só a ponta aparece para fora do corpo (passada alternada)
+	var p := sin(passo) * 3.5
+	for pata: Vector2 in [Vector2(6 + p, 8.4), Vector2(6 - p, -8.4), Vector2(-8 - p, 7.6), Vector2(-8 + p, -7.6)]:
+		var base := Vector2(pata.x, pata.y * 0.45) * e
+		if not economico:
+			ci.draw_line(base, pata * e, CONTORNO, 4.6 * e)
+		ci.draw_line(base, pata * e, escura, 3.0 * e)
+		oval(ci, pata * e + Vector2(1.0, 0) * e, 2.5 * e, 1.9 * e, escura)
+	# rabo peludo: bolinhas ao longo de uma curva que abana (grosso no meio), ponta clara
+	var abana := sin(t * 8.0) * 5.5
+	var pontos_rabo: Array = []
+	for i in 8:
+		var u := i / 7.0
+		pontos_rabo.append([Vector2(-10.5 - u * 11.5, abana * u * u) * e, (2.0 + 2.6 * sin(PI * (0.25 + u * 0.75))) * e])
+	if not economico:
+		for pr in pontos_rabo:
+			ci.draw_circle(pr[0], pr[1] + 1.2 * e, CONTORNO)
+	for pr in pontos_rabo:
+		ci.draw_circle(pr[0], pr[1], escura)
+	ci.draw_circle(pontos_rabo[6][0], pontos_rabo[6][1] * 0.8, clara)
+	ci.draw_circle(pontos_rabo[7][0], pontos_rabo[7][1] * 0.9, clara)
+	# corpo comprido: quadril atrás, peito na frente
+	oval(ci, Vector2(-5, 0) * e, 6.8 * e, 5.4 * e, cor)
+	oval(ci, Vector2(3, 0) * e, 7.2 * e, 6.4 * e, cor)
+	if not economico:
+		ci.draw_colored_polygon(elipse(Vector2(-5, 0) * e, Vector2(6.6, 0) * e, Vector2(0, 5.2) * e), cor)
+	# sela escura no lombo e listra da espinha
+	ci.draw_colored_polygon(elipse(Vector2(-2, 0) * e, Vector2(7.5, 0) * e, Vector2(0, 3.0) * e), escura)
+	ci.draw_line(Vector2(-11, 0) * e, Vector2(5, 0) * e, escura.darkened(0.25), 1.3 * e)
+	# juba do pescoço: tufos claros mais largos que o corpo
+	var juba := PackedVector2Array()
+	for k in 15:
+		var ang := -PI * 0.5 + k * PI / 14.0
+		var r := (7.8 if k % 2 == 0 else 6.8) * e
+		juba.append(Vector2(8.0, 0) * e + Vector2(-cos(ang) * 0.6, sin(ang)) * r)
+	if not economico:
+		ci.draw_polyline(juba, CONTORNO, 2.0 * e)
+	juba.append(Vector2(10.0, 0) * e)
+	ci.draw_colored_polygon(juba, clara.darkened(0.12))
+	# cabeça em cunha
 	var bote := 0.0
-	if String(anim.get("estado", "")) == "preparar":
-		bote = -2.0 * float(anim.get("progresso", 0.0)) * e
-	var cab := Vector2(13 * e + bote, 0)
+	if estado == "preparar":
+		bote = -2.0 * float(anim.get("progresso", 0.0))
+	var cab := Vector2(12.0 + bote, 0) * e
+	var boca_aberta := estado == "recuperar" or (estado == "preparar" and float(anim.get("progresso", 0.0)) > 0.6)
+	circulo(ci, cab, 5.8 * e, cor)
+	# orelhas pontudas em pé no alto da cabeça (por cima do crânio, pontas para fora)
 	for s: float in [-1.0, 1.0]:
-		poligono(ci, PackedVector2Array([cab + Vector2(-3, 3.5 * s) * e, cab + Vector2(-6, 8.5 * s) * e, cab + Vector2(1, 5 * s) * e]), escura)
-	circulo(ci, cab, 6.5 * e, cor)
-	var boca_aberta := String(anim.get("estado", "")) == "recuperar" or (String(anim.get("estado", "")) == "preparar" and float(anim.get("progresso", 0.0)) > 0.6)
+		poligono(ci, PackedVector2Array([cab + Vector2(-2.8, 0.8 * s) * e, cab + Vector2(-2.2, 6.4 * s) * e, cab + Vector2(1.4, 2.6 * s) * e]), escura)
+		ci.draw_colored_polygon(PackedVector2Array([cab + Vector2(-1.9, 1.7 * s) * e, cab + Vector2(-1.7, 4.9 * s) * e, cab + Vector2(0.4, 2.6 * s) * e]), Color(0.78, 0.58, 0.58) if not sombrio else Color(0.5, 0.3, 0.6))
 	if boca_aberta:
-		ci.draw_line(cab + Vector2(4, -1.5) * e, cab + Vector2(11, -4.5) * e, cor.lightened(0.2), 3 * e)
-		ci.draw_line(cab + Vector2(4, 1.5) * e, cab + Vector2(11, 4.5) * e, cor.lightened(0.2), 3 * e)
-		ci.draw_circle(cab + Vector2(6, 0) * e, 2 * e, Color(0.6, 0.1, 0.1))
+		# mandíbulas abertas com dentes
+		for s: float in [-1.0, 1.0]:
+			poligono(ci, PackedVector2Array([cab + Vector2(2.5, 1.0 * s) * e, cab + Vector2(11.5, 4.2 * s) * e, cab + Vector2(11, 2.4 * s) * e, cab + Vector2(3.5, -1.5 * s) * e]), cor)
+			ci.draw_line(cab + Vector2(6, 1.6 * s) * e, cab + Vector2(10, 2.8 * s) * e, Color(0.95, 0.93, 0.85), 1.1 * e)
+		ci.draw_circle(cab + Vector2(6.5, 0) * e, 1.8 * e, Color(0.6, 0.1, 0.1))
 	else:
-		oval(ci, cab + Vector2(6, 0) * e, 4.5 * e, 3 * e, cor.lightened(0.15))
-	ci.draw_circle(cab + Vector2(10, 0) * e, 1.6 * e, CONTORNO)
-	var olho := Color(1, 0.25, 0.15) if _olho_aceso(anim) else Color(0.9, 0.8, 0.3)
+		# focinho comprido e mais claro, com o nariz na ponta
+		var focinho := PackedVector2Array([cab + Vector2(1.5, -3.6) * e, cab + Vector2(8.5, -2.0) * e, cab + Vector2(10.5, -0.9) * e,
+			cab + Vector2(10.5, 0.9) * e, cab + Vector2(8.5, 2.0) * e, cab + Vector2(1.5, 3.6) * e])
+		poligono(ci, focinho, cor)
+		ci.draw_colored_polygon(PackedVector2Array([cab + Vector2(3, -1.6) * e, cab + Vector2(9.5, -0.8) * e, cab + Vector2(9.5, 0.8) * e, cab + Vector2(3, 1.6) * e]), clara)
+		oval(ci, cab + Vector2(10.4, 0) * e, 1.5 * e, 1.7 * e, CONTORNO, false)
+	# olhos (amarelos; vermelhos quando ataca; roxos no sombrio)
+	var olho := Color(1, 0.25, 0.15) if _olho_aceso(anim) else Color(0.95, 0.8, 0.25)
 	if sombrio:
 		olho = Color(0.8, 0.45, 1.0)
-		ci.draw_circle(cab + Vector2(2.5, -2.6) * e, 3.2 * e, Color(olho, 0.3))
-		ci.draw_circle(cab + Vector2(2.5, 2.6) * e, 3.2 * e, Color(olho, 0.3))
-	ci.draw_circle(cab + Vector2(2.5, -2.6) * e, 1.3 * e, olho)
-	ci.draw_circle(cab + Vector2(2.5, 2.6) * e, 1.3 * e, olho)
+		ci.draw_circle(cab + Vector2(2.6, -2.3) * e, 2.8 * e, Color(olho, 0.3))
+		ci.draw_circle(cab + Vector2(2.6, 2.3) * e, 2.8 * e, Color(olho, 0.3))
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(cab + Vector2(2.6, 2.3 * s) * e, 1.25 * e, olho)
+		ci.draw_circle(cab + Vector2(3.0, 2.3 * s) * e, 0.55 * e, CONTORNO)
 
 
 static func _esqueleto(ci: CanvasItem, anim: Dictionary) -> void:

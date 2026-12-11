@@ -3,12 +3,13 @@ extends Node2D
 
 const Visual = preload("res://scripts/visual.gd")
 
-const NOMES := {"mercador": "Mercador", "tarefas": "Mestre de tarefas", "pescador": "Pescador", "barqueiro": "Barqueiro", "ferreiro": "Ferreiro"}
+const NOMES := {"mercador": "Mercador", "tarefas": "Mestre de tarefas", "pescador": "Pescador", "barqueiro": "Barqueiro", "ferreiro": "Ferreiro", "treinador": "Treinador"}
 const ROUPAS := {
 	"mercador": {"arma": "punhos", "elmo": "", "armadura": "armadura_couro", "calca": "calca_couro", "botas": "botas_couro", "capa": "capa_viajante"},
 	"tarefas": {"arma": "espada_ferro", "escudo": "escudo_ferro", "elmo": "elmo_ferro", "armadura": "armadura_ferro", "calca": "calca_ferro", "botas": "botas_ferro"},
 	"barqueiro": {"arma": "punhos", "elmo": "capuz_couro", "armadura": "gibao_cacador", "calca": "calca_couro", "botas": "botas_couro", "capa": "capa_escamas"},
 	"ferreiro": {"arma": "martelo_guerra", "elmo": "", "armadura": "armadura_couro", "calca": "calca_ferro", "botas": "botas_ferro", "capa": ""},
+	"treinador": {"arma": "espada_ferro", "escudo": "escudo_madeira", "elmo": "", "armadura": "gibao_cacador", "calca": "calca_ferro", "botas": "botas_couro", "capa": "capa_viajante"},
 	"pescador": {"arma": "vara_pesca", "elmo": "capuz_cacador", "armadura": "gibao_cacador", "calca": "calca_cacador", "botas": "botas_couro"},
 }
 

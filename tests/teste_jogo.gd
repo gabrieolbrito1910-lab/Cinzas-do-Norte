@@ -1194,9 +1194,14 @@ func _rodar() -> void:
 	reviver(p)
 	p.global_position = W3.inicio
 	main.bot.ligar()
-	checar(not cf.pronto(), "minimizado: antes de 1 minuto o bot ainda não conta")
+	main.bot.desligar()
+	p.global_position = main.lugar_perto(main.spawn_mais_perto("lobo"))
+	main.bot.ligar()
+	checar(cf.pronto() and cf.estimado, "minimizado: sem medir, já tem um ritmo estimado pelos monstros em volta")
+	var xp_e: int = p.xp
 	var resumo0: Dictionary = cf.creditar(600.0)
-	checar(resumo0.is_empty(), "minimizado sem medir não dá nada")
+	checar(not resumo0.is_empty() and int(resumo0.get("mortos", 0)) > 0 and p.xp > xp_e and resumo0.get("estimado", false), "minimizado sem medir ainda rende (+%d XP)" % (p.xp - xp_e))
+	main.hud.fechar_painel_npc()
 	var xp_lobo := int(D0.INIMIGOS["lobo"]["xp"])
 	var preparar_ritmo := func():
 		cf.amostras = [cf._foto()]
@@ -1209,22 +1214,42 @@ func _rodar() -> void:
 		cf.amostras.append(cf._foto())
 		cf._calcular_taxas()
 	preparar_ritmo.call()
-	checar(cf.pronto() and cf.xp_por_hora() == 300 * xp_lobo, "mede o ritmo do bot (%d XP/h)" % cf.xp_por_hora())
+	checar(cf.pronto() and not cf.estimado and cf.xp_por_hora() == 300 * xp_lobo, "mede o ritmo do bot (%d XP/h)" % cf.xp_por_hora())
+	checar(cf.recordes.has(main.bot.regiao), "guarda o ritmo do lugar")
+	main.bot.desligar()
+	main.bot.ligar()
+	checar(cf.pronto() and not cf.estimado and cf.xp_por_hora() == 300 * xp_lobo, "religar o bot no mesmo lugar não perde o ritmo")
 	p.mochila["pocao_vida"] = 10
 	var xp_f: int = p.xp
 	var couro_f := int(p.mochila.get("osso", 0))
 	var r1: Dictionary = cf.creditar(3600.0)
-	checar(absf(float(r1.get("segundos", 0)) - 600.0) < 1.0 and String(r1.get("motivo", "")).begins_with("acabou"), "poções acabam: caça fora para em 10 min (%s)" % r1.get("motivo", ""))
-	checar(int(r1.get("mortos", 0)) == 50 and p.xp - xp_f >= 50 * xp_lobo, "ganha XP do tempo fora (50 lobos, +%d com tasks)" % (p.xp - xp_f))
-	checar(int(p.mochila.get("osso", 0)) - couro_f == 20 and not p.mochila.has("pocao_vida"), "ganha o loot e gasta as poções")
-	checar(not main.bot.ativo, "sem poção o bot desliga")
+	checar(absf(float(r1.get("segundos", 0)) - 3600.0) < 1.0 and String(r1.get("motivo", "")).begins_with("acabou"), "poções acabam: segue caçando a hora toda (%s)" % r1.get("motivo", ""))
+	var esperado := 50 + int(3000.0 * 10.0 / 120.0 * 0.5)
+	checar(absi(int(r1.get("mortos", 0)) - esperado) <= 3 and p.xp - xp_f >= 150 * xp_lobo, "sem poção rende metade (%d monstros, esperado ~%d)" % [int(r1.get("mortos", 0)), esperado])
+	checar(not p.mochila.has("pocao_vida"), "gasta as poções")
+	checar(main.bot.ativo, "sem poção o bot continua ligado")
 	checar(main.hud.modo_painel == "fora" and main.hud.lista_npc.get_child_count() >= 3, "abre o resumo de quando estava fora")
 	main.hud.fechar_painel_npc()
-	main.bot.ligar()
 	preparar_ritmo.call()
 	p.mochila["pocao_vida"] = 100000
 	var r2: Dictionary = cf.creditar(20 * 3600.0)
 	checar(absf(float(r2.get("segundos", 0)) - 12 * 3600.0) < 1.0 and main.bot.ativo, "limite de 12 h e o bot continua ligado")
+	main.hud.fechar_painel_npc()
+	# jogo congelado 40 s (relógio andou, física não): credita sozinho
+	var xp_g: int = p.xp
+	cf.relogio -= 40.0
+	await process_frame
+	await process_frame
+	checar(p.xp > xp_g and absf(float(cf.ultimo_resumo.get("fora", 0)) - 40.0) < 3.0, "jogo congelado 40 s: credita o buraco (+%d XP)" % (p.xp - xp_g))
+	main.hud.fechar_painel_npc()
+	# jogo rodando devagar em 2º plano (sem buraco grande): soma o que a física não andou
+	var xp_s: int = p.xp
+	cf.perdido = 19.0
+	cf.relogio -= 2.0
+	await process_frame
+	await process_frame
+	checar(p.xp > xp_s and cf.perdido < 5.0 and not main.hud.painel_npc.visible, "jogo lento em 2º plano: credita aos poucos, sem abrir painel (+%d XP)" % (p.xp - xp_s))
+	checar(cf.tela_ligada, "bot ligado: tela não apaga")
 	main.hud.fechar_painel_npc()
 	# app fechado com o bot ligado: volta caçando e credita o tempo fechado
 	main.salvar()
@@ -1469,6 +1494,7 @@ func _rodar() -> void:
 	checar(main.foi_explorado(Vector2(40.5 * 80, 100.5 * 80)) and not main.foi_explorado(Vector2(41.5 * 80, 100.5 * 80)), "save antigo: exploração copiada para o mapa maior")
 
 	await _testes_10_12_noite(p, Wb, D)
+	await _testes_treinador_wiki(p, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -1750,3 +1776,125 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 		e.global_position = e.casa
 	checar(main.bot._saida_do_cerco(p) == Vector2.ZERO, "sem cerco: não rola")
 	p.trocar_vocacao("guerreiro", "single")
+
+
+## Rodada 10/12 madrugada: quantidade, treinador, wiki com Ir, crítico/roubo/esquiva.
+func _testes_treinador_wiki(p, D) -> void:
+	print("\n-- quantidade, treinador, wiki Ir, crítico --")
+	reviver(p)
+	main.bot.desligar()
+	p.t_combate = 0.0
+	var hud = main.hud
+	# quantidade: comprar, vender, desmanchar, trocar
+	p.mochila["moedas"] = 100000
+	checar(main.comprar("pocao_vida", 25) == "" and main.comprados == 25, "compra 25 de uma vez")
+	var tem_p := int(p.mochila["pocao_vida"])
+	hud.qtd_compra = 0
+	var ganho_v: int = main.vender("pocao_vida", hud.qtd_toque())
+	checar(ganho_v > 0 and not p.mochila.has("pocao_vida") and tem_p >= 25, "vender com Máx vende todas")
+	p.mochila["moedas"] = 1000
+	main.comprar("carne", hud.qtd_toque())
+	checar(main.comprados == 1000 / D.preco_compra("carne") and int(p.mochila["moedas"]) < D.preco_compra("carne"), "comprar com Máx gasta tudo o que dá (%d)" % main.comprados)
+	hud.qtd_compra = 1
+	p.mochila["elmo_escamas"] = 6
+	var mf0 := int(p.mochila.get("moeda_forja", 0))
+	checar(main.desmanchar("elmo_escamas", 4) == 4 * D.valor_desmanche("elmo_escamas") and int(p.mochila["elmo_escamas"]) == 2 \
+		and int(p.mochila["moeda_forja"]) - mf0 == 4 * D.valor_desmanche("elmo_escamas"), "desmancha 4 de uma vez")
+	p.mochila.erase("elmo_escamas")
+	p.mochila["fragmento_dourado"] = 35
+	checar(main.trocar_fragmentos("capa_sol", 5) == "" and main.trocados == 3 and int(p.mochila["fragmento_dourado"]) == 5, "troca 3 peças douradas de uma vez (pediu 5, dava 3)")
+	p.mochila.erase("capa_sol")
+	p.mochila["espada_ferro"] = 1
+	p.mochila["minerio_ferro"] = 9999
+	p.mochila["moeda_forja"] = 9999
+	var fim_f: String = main.forjar_varias("espada_ferro", false, 5)
+	checar(fim_f == "espada_ferro#%d" % D.max_estrelas("espada_ferro") and p.mochila.has(fim_f), "forja várias estrelas seguidas até o máximo (%s)" % fim_f)
+	p.mochila.erase(fim_f)
+	# treinador
+	checar(main.npcs.filter(func(n): return n.tipo == "treinador").size() >= 6, "treinador em todas as vilas e acampamentos")
+	p.skills["espada"] = 30
+	p.tentativas["espada"] = 0.0
+	var custo_e: int = main.custo_nivel_skill("espada")
+	checar(custo_e == int(ceil(D.tentativas_skill("espada", 30) * D.PRECO_TENTATIVA)), "preço do nível = tentativas × %d moedas (%d)" % [int(D.PRECO_TENTATIVA), custo_e])
+	p.mochila["moedas"] = custo_e
+	var r_t: Dictionary = main.treinar_com_moedas(["espada"], custo_e)
+	checar(int(p.skills["espada"]) == 31 and not p.mochila.has("moedas"), "1 skill: as moedas sobem 1 nível exato")
+	p.skills["magia"] = 30
+	p.tentativas["magia"] = 0.0
+	checar(absi(main.custo_nivel_skill("magia") - custo_e) <= 20, "magia custa o mesmo por nível")
+	p.skills["espada"] = 30
+	p.tentativas["espada"] = 0.0
+	p.skills["escudo"] = 30
+	p.tentativas["escudo"] = 0.0
+	p.mochila["moedas"] = custo_e
+	main.treinar_com_moedas(["espada", "escudo"], custo_e)
+	checar(int(p.skills["espada"]) == 30 and int(p.skills["escudo"]) == 30 and absf(float(p.tentativas["espada"]) - D.tentativas_skill("espada", 30) * 0.5) < 1.0 \
+		and absf(float(p.tentativas["escudo"]) - float(p.tentativas["espada"])) < 0.01, "2 skills: progresso dividido (50% cada)")
+	p.mochila["moedas"] = custo_e * 40
+	var r_m: Dictionary = main.treinar_com_moedas(["distancia"], custo_e * 40)
+	checar(int(r_m.get("distancia", 0)) >= 3, "pacote grande sobe vários níveis (+%d)" % int(r_m.get("distancia", 0)))
+	checar(main.treinar_com_moedas([], 100).has("erro") and main.treinar_com_moedas(["espada"], 100).has("erro"), "sem skill ou sem moedas: erro")
+	hud.abrir_npc(main.npcs.filter(func(n): return n.tipo == "treinador")[0])
+	checar(hud.modo_painel == "treino" and hud.lista_npc.get_child_count() >= 9, "painel do treinador abre")
+	hud.fechar_painel_npc()
+	# wiki: Ir
+	main.premium = true
+	p.t_combate = 0.0
+	var sp_j: Vector2 = main.spawn_mais_perto("jacare_papo")
+	checar(main.ir_para_caca("jacare_papo", true) == "" and p.global_position.distance_to(sp_j) < 600.0 and main.world.nome_regiao(p.global_position) == main.world.nome_regiao(sp_j), \
+		"wiki: Ir leva para a hunt do jacaré (%s)" % main.world.nome_regiao(p.global_position))
+	checar(main.bot.ativo and main.ponto_andavel(p.global_position), "Ir + bot: chega num lugar livre e o bot liga")
+	main.bot.desligar()
+	p.t_combate = 0.0
+	checar(main.ir_para_npc("treinador") == "" and main.npcs.any(func(n): return n.tipo == "treinador" and n.global_position.distance_to(p.global_position) < 300.0), "wiki: Ir até o treinador mais perto")
+	p.t_combate = 3.0
+	checar(main.ir_para_caca("lobo") != "", "não vai em combate")
+	p.t_combate = 0.0
+	main.premium = false
+	var antes_np: Vector2 = p.global_position
+	main.ir_para_caca("lobo")
+	checar(p.global_position == antes_np and hud.destino_mapa != Vector2.INF, "sem premium: marca a seta em vez de teleportar")
+	hud.destino_mapa = Vector2.INF
+	main.premium = true
+	hud.abrir_wiki()
+	hud.wiki_pagina = "hunts"
+	hud._atualizar_painel_npc()
+	checar(hud.lista_npc.get_child_count() > 20, "wiki: página Hunts lista as caças (%d linhas)" % hud.lista_npc.get_child_count())
+	hud.wiki_pagina = "lugares"
+	hud._atualizar_painel_npc()
+	checar(hud.lista_npc.get_child_count() >= 10, "wiki: página Lugares")
+	hud.fechar_painel_npc()
+	# crítico, roubo e esquiva (set dourado)
+	checar(D.ITENS["arco_falcao"].get("critico", 0.0) > 0.0 and D.ITENS["cajado_sol"].get("roubo_mana", 0.0) > 0.0 and D.ITENS["armadura_real"].get("roubo_vida", 0.0) > 0.0 \
+		and D.resumo_item("arco_falcao").contains("crítico"), "set dourado tem crítico, roubo e esquiva")
+	checar(D.ITENS["arco_fenix"].get("critico", 0.0) == 0.0, "laranja não tem (por enquanto só dourado)")
+	p.equip["arma"] = "espada_real"
+	p.equip["armadura"] = "armadura_real"
+	p.equip["calca"] = "calca_real"
+	p.equip["botas"] = "botas_reais"
+	checar(absf(p.chance_critico() - 0.04) < 0.001 and absf(p.chance_esquiva() - 0.02) < 0.001, "soma do crítico e da esquiva das peças vestidas")
+	p.vida = 100.0
+	p.stamina = 0.0
+	p.ao_acertar(1000)
+	checar(absf(p.vida - 130.0) < 0.01 and absf(p.stamina - p.stamina_max() * 0.01) < 0.01, "roubo de vida (3% de 1000) e de fôlego (1%)")
+	p.equip["botas"] = ""
+	p.equip["arma"] = "espada_ferro"
+	var esquivas := 0
+	var p_vida_cheia: float = p.vida_max()
+	for i in 2000:
+		p.vida = p_vida_cheia
+		p.invulneravel = 0.0
+		if not p.receber_dano(1.0, p.global_position):
+			esquivas += 1
+	checar(esquivas == 0, "sem peça de esquiva não esquiva")
+	p.equip["botas"] = "botas_falcao"
+	p.equip["armadura"] = "gibao_falcao"
+	esquivas = 0
+	for i in 4000:
+		p.vida = p_vida_cheia
+		p.invulneravel = 0.0
+		if not p.receber_dano(1.0, p.global_position):
+			esquivas += 1
+	checar(esquivas > 4000 * 0.04 and esquivas < 4000 * 0.08, "esquiva de 6%% (%d de 4000)" % esquivas)
+	p.limpar_equipamento()
+	p.vida = p.vida_max()

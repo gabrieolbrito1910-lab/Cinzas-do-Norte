@@ -635,7 +635,29 @@ func _checar_volta_dos_chefes() -> void:
 			hud.mensagem("Um Guardião das Cinzas despertou.", Color(1, 0.5, 0.3))
 
 
+## Monstros longe dormem sem rodar a física (com 1300+ monstros no mapa isso pesava ~8 ms por quadro).
+## De 0,1 em 0,1 s acorda quem ficou perto do jogador (ou quem estava perseguindo, se o jogador está vivo).
+var t_acordar := 0.0
+
+
+func _acordar_inimigos(forcar: bool = false) -> void:
+	t_acordar -= get_process_delta_time()
+	if t_acordar > 0.0 and not forcar:
+		return
+	t_acordar = 0.1
+	if player == null:
+		return
+	var pos: Vector2 = player.global_position
+	var vivo: bool = player.estado != "morto"
+	var raio2 := (Enemy.DISTANCIA_ACORDAR + 120.0) * (Enemy.DISTANCIA_ACORDAR + 120.0)
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if e.dormindo and (pos.distance_squared_to(e.global_position) < raio2 or (vivo and e.estado != "parado")):
+			e.dormindo = false
+			e.set_physics_process(true)
+
+
 func _process(delta: float) -> void:
+	_acordar_inimigos()
 	tempo_jogo += delta
 	_somar_tempo_parado(delta)
 	t_checar_chefes -= delta
@@ -687,6 +709,7 @@ func _atualizar_camera(delta: float) -> void:
 func camera_reset() -> void:
 	pos_camera = player.global_position
 	_atualizar_camera(0.0)
+	_acordar_inimigos(true)
 
 
 func aplicar_graficos() -> void:
@@ -1165,6 +1188,43 @@ func comprar_bencao() -> String:
 	return ""
 
 
+# ---------- treinador ----------
+
+## Moedas que faltam para a skill subir 1 nível no treinador.
+func custo_nivel_skill(sk: String) -> int:
+	var falta: float = Data.tentativas_skill(sk, int(player.skills[sk])) - float(player.tentativas.get(sk, 0.0))
+	return int(ceil(maxf(falta, 0.0) * Data.preco_tentativa(sk)))
+
+
+## Treina as skills escolhidas pagando `moedas` (ou menos, se não tiver). Com várias skills, as moedas são
+## divididas igualmente entre elas (cada uma anda menos). Devolve {skill: níveis ganhos} ou o erro em "erro".
+func treinar_com_moedas(skills_escolhidas: Array, moedas: int) -> Dictionary:
+	var sks: Array = skills_escolhidas.filter(func(x): return player.skills.has(x))
+	if sks.is_empty():
+		return {"erro": "Escolha pelo menos uma skill."}
+	var tem := int(player.mochila.get("moedas", 0))
+	var gasto := mini(moedas, tem)
+	if gasto < sks.size():
+		return {"erro": "Moedas insuficientes."}
+	player.remover_item("moedas", gasto)
+	var ganhos := {}
+	var parte := float(gasto) / sks.size()
+	for sk in sks:
+		var antes := int(player.skills[sk])
+		var resta := parte / Data.preco_tentativa(sk)
+		var voltas := 0
+		while resta > 0.0001 and voltas < 1000:
+			var falta: float = Data.tentativas_skill(sk, int(player.skills[sk])) - float(player.tentativas.get(sk, 0.0))
+			var pedaco := minf(resta, maxf(falta, 0.01))
+			player.treinar(sk, pedaco)
+			resta -= pedaco
+			voltas += 1
+		ganhos[sk] = int(player.skills[sk]) - antes
+	ganhos["gasto"] = gasto
+	salvar()
+	return ganhos
+
+
 # ---------- forja (ferreiro) ----------
 
 ## Põe uma estrela no item (da mochila ou vestido). Paga minério de ferro e moedas de forja. Nunca falha.
@@ -1192,26 +1252,51 @@ func forjar(id: String, vestido: bool) -> String:
 	return ""
 
 
-## Troca fragmentos dourados por uma peça dourada no ferreiro. Retorna o erro ou "".
-func trocar_fragmentos(id: String) -> String:
+## Forja até `qtd` estrelas seguidas no mesmo item (para quando faltar material ou chegar no máximo).
+## Em `forjados` fica quantas estrelas entraram; devolve o id final ("" se nenhuma).
+var forjados := 0
+
+
+func forjar_varias(id: String, vestido: bool, qtd: int) -> String:
+	forjados = 0
+	var atual := id
+	while forjados < qtd:
+		var novo := Data.proxima_forja(atual)
+		if novo == "" or forjar(atual, vestido) != "":
+			break
+		atual = novo
+		forjados += 1
+	return atual if forjados > 0 else ""
+
+
+## Troca fragmentos dourados por peças douradas no ferreiro (até `qtd`). Retorna o erro ou "".
+## Em `trocados` fica quantas peças saíram.
+var trocados := 0
+
+
+func trocar_fragmentos(id: String, qtd: int = 1) -> String:
+	trocados = 0
 	if Data.raridade(id) != 5 or Data.estrelas(id) > 0:
 		return "Essa peça não é dourada."
 	var tem := int(player.mochila.get("fragmento_dourado", 0))
 	if tem < Data.FRAGMENTOS_POR_PECA:
 		return "Precisa de %d fragmentos dourados (você tem %d)." % [Data.FRAGMENTOS_POR_PECA, tem]
-	player.remover_item("fragmento_dourado", Data.FRAGMENTOS_POR_PECA)
-	player.adicionar_item(id, 1)
+	var n := mini(maxi(qtd, 1), tem / Data.FRAGMENTOS_POR_PECA)
+	player.remover_item("fragmento_dourado", Data.FRAGMENTOS_POR_PECA * n)
+	player.adicionar_item(id, n)
+	trocados = n
 	player.checar_melhor_item(id)
 	salvar()
 	return ""
 
 
-## Desmancha 1 equipamento da mochila em moedas de forja.
-func desmanchar(id: String) -> int:
+## Desmancha `qtd` (padrão 1) de um equipamento da mochila em moedas de forja.
+func desmanchar(id: String, qtd: int = 1) -> int:
 	if not player.mochila.has(id) or not Data.equipavel(id) or Data.base_item(id) == "punhos":
 		return 0
-	var ganho := Data.valor_desmanche(id)
-	player.remover_item(id, 1)
+	var n := mini(maxi(qtd, 1), int(player.mochila[id]))
+	var ganho := Data.valor_desmanche(id) * n
+	player.remover_item(id, n)
 	player.adicionar_item("moeda_forja", ganho)
 	return ganho
 
@@ -1383,6 +1468,89 @@ func teleporte_premium(destino: String = "") -> String:
 	return ""
 
 
+# ---------- ir pela wiki ----------
+
+## Ponto sem árvore, pedra, casa ou borda (círculo do tamanho do jogador).
+func ponto_andavel(pos: Vector2) -> bool:
+	var espaco := get_world_2d().direct_space_state
+	var q := PhysicsShapeQueryParameters2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 22.0
+	q.shape = c
+	q.transform = Transform2D(0.0, pos)
+	q.collision_mask = 1
+	q.collide_with_areas = false
+	return espaco.intersect_shape(q, 1).is_empty()
+
+
+## Um lugar seguro perto de `alvo`: na mesma região, andável, a uns 250–450 px (para não cair no meio da horda).
+func lugar_perto(alvo: Vector2, longe: bool = true) -> Vector2:
+	var reg: String = world.nome_regiao(alvo)
+	for raio in ([320.0, 420.0, 240.0, 520.0, 160.0] if longe else [0.0, 90.0, 160.0, 240.0]):
+		for k in 12:
+			var pos: Vector2 = alvo + Vector2.from_angle(k * TAU / 12.0) * float(raio)
+			if world.nome_regiao(pos) == reg and ponto_andavel(pos):
+				return pos
+	return alvo
+
+
+## O spawn do monstro mais perto do jogador (Vector2.INF se não houver).
+func spawn_mais_perto(tipo: String) -> Vector2:
+	var melhor := Vector2.INF
+	var melhor_d := INF
+	for sp in spawns:
+		if sp["tipo"] == tipo:
+			var d: float = player.global_position.distance_squared_to(sp["pos"])
+			if d < melhor_d:
+				melhor_d = d
+				melhor = sp["pos"]
+	return melhor
+
+
+## Leva o jogador até `pos` (wiki "Ir"). Premium: teleporte na hora. Sem premium: marca o destino com a seta.
+func ir_para(pos: Vector2, nome: String) -> String:
+	if pos == Vector2.INF:
+		return "Lugar desconhecido."
+	if player.estado == "morto":
+		return "Você está morto."
+	if not premium:
+		hud.destino_mapa = pos
+		return "Destino marcado: siga a seta até %s (ir na hora é premium)." % nome
+	if player.t_combate > 0.0:
+		return "Saia do combate para ir (%d s)." % int(ceil(player.t_combate))
+	bot.desligar()
+	player.global_position = pos
+	player.entrada = Vector2.ZERO
+	camera_reset()
+	efeito_teleporte()
+	salvar()
+	hud.mensagem("Você foi para %s." % nome, Color(0.75, 0.6, 1.0))
+	return ""
+
+
+## Wiki: ir para a hunt do monstro (e ligar o bot lá, se pedir).
+func ir_para_caca(tipo: String, ligar_bot: bool = false) -> String:
+	var sp := spawn_mais_perto(tipo)
+	if sp == Vector2.INF:
+		return "Esse monstro não nasce no mapa."
+	var destino := lugar_perto(sp)
+	var erro := ir_para(destino, "%s (%s)" % [world.nome_regiao(sp), Data.INIMIGOS[tipo]["nome"]])
+	if erro == "" and ligar_bot:
+		bot.ligar()
+	return erro
+
+
+## Wiki: ir até o NPC mais perto daquele tipo (mercador, ferreiro, treinador, barqueiro…).
+func ir_para_npc(tipo: String) -> String:
+	var melhor: Node = null
+	for n in npcs:
+		if n.tipo == tipo and (melhor == null or player.global_position.distance_squared_to(n.global_position) < player.global_position.distance_squared_to(melhor.global_position)):
+			melhor = n
+	if melhor == null:
+		return "Não achei esse morador."
+	return ir_para(lugar_perto(melhor.global_position + Vector2(0, 70), false), "%s (%s)" % [melhor.nome(), world.nome_regiao(melhor.global_position)])
+
+
 func efeito_teleporte() -> void:
 	texto_flutuante("TELEPORTE", player.global_position + Vector2(0, -40), Color(0.75, 0.6, 1.0))
 
@@ -1440,12 +1608,16 @@ func criar_projetil(pos: Vector2, dir: Vector2, dano: int, tipo: String = "fogo"
 	entidades.add_child(p)
 
 
+var textos_flutuantes: Node2D   # um nó só desenha todos os números (float_text.gd)
+
+
 func texto_flutuante(texto: String, pos: Vector2, cor: Color) -> void:
-	var t := FloatText.new()
-	t.position = pos
-	t.scale = Vector2(1.0, 1.0 / achatamento)
-	add_child(t)
-	t.iniciar(texto, cor)
+	if textos_flutuantes == null or not is_instance_valid(textos_flutuantes):
+		textos_flutuantes = FloatText.new()
+		textos_flutuantes.main = self
+		textos_flutuantes.name = "TextosFlutuantes"
+		add_child(textos_flutuantes)
+	textos_flutuantes.adicionar(texto, pos, cor)
 
 
 ## Dano em todos os monstros dentro do raio. Retorna quantos foram atingidos.
