@@ -8,6 +8,7 @@ extends Node2D
 ##  critico     número em vermelho com "CRÍTICO" pequeno em cima (o dono achou a estrela chamativa demais)
 ##  roubo_vida  coração vermelho + "+N" verde        roubo_mana  gota azul + "+N" azul
 ##  folego      raio amarelo + "+N" amarelo          esquiva     risco de vento + "ESQUIVOU"
+##  critico_area "CRÍTICO!" grande uma vez só no centro da magia em área (o crítico sai para todos juntos)
 ##  ouro        estrela dourada girando (fragmento dourado)
 
 const DURACAO := 0.8
@@ -15,8 +16,8 @@ const SUBIDA := 40.0
 const MAX_TEXTOS := 40
 const TAMANHO := 20
 const CONTORNO_PX := 5
-const DURACAO_TIPO := {"critico": 1.1, "ouro": 1.8, "esquiva": 0.9}
-const TAMANHO_TIPO := {"critico": 22, "ouro": 22, "roubo_vida": 17, "roubo_mana": 17, "folego": 17, "esquiva": 19}
+const DURACAO_TIPO := {"critico": 1.1, "critico_area": 1.3, "ouro": 1.8, "esquiva": 0.9}
+const TAMANHO_TIPO := {"critico": 22, "critico_area": 32, "ouro": 22, "roubo_vida": 17, "roubo_mana": 17, "folego": 17, "esquiva": 19}
 
 var main: Node
 var textos: Array = []   # [texto, posição inicial, cor, tempo, deslocamento x, tipo]

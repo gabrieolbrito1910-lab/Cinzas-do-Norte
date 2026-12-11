@@ -252,34 +252,80 @@ func _rodar() -> void:
 	checar(p.vocacao == "guerreiro" and p.modo == "single" and p.equip["armadura"] == "armadura_ferro" and p.arma_valida(), "botão Guerreiro volta o set de ferro (%s)" % p.arma_id())
 	await esperar(30)
 
-	# chefe
-	var chefe: Node2D = null
-	var qtd_chefes := 0
+	# bosses (11/12): fora do mapa, cada um na sua arena; Guardião e Rei Dourado saíram
+	var guardioes := 0
 	for e in get_nodes_in_group("inimigos"):
-		if e.eh_chefe and e.tipo == "guardiao":
-			qtd_chefes += 1
-			if chefe == null:
-				chefe = e
-	checar(qtd_chefes == 3, "3 Guardiões no mapa (%d)" % qtd_chefes)
-	p.global_position = chefe.global_position + Vector2(0, 120)
+		if e.tipo in ["guardiao", "rei_dourado"]:
+			guardioes += 1
+	checar(guardioes == 0, "Guardião e Rei Dourado não estão mais no mapa")
+	var Db: Node = root.get_node("Data")
+	checar(Db.BOSSES.size() == 4 and Db.BOSSES.map(func(x): return int(Db.INIMIGOS[x]["nivel"])) == [100, 200, 300, 350], "4 bosses: níveis 100, 200, 300 e 350")
+	var fora_do_mapa := true
+	for id_b in Db.BOSSES:
+		var c_b: Vector2 = main.world.ARENAS_BOSS[id_b]
+		if c_b.y < main.world.ALTURA_ANTIGA or main.world.estado_em(c_b) != "" or main.world.is_agua(c_b) or main.world.arena_boss_em(c_b) != id_b:
+			fora_do_mapa = false
+	checar(fora_do_mapa, "arenas dos bosses fora do mapa, com chão firme")
+	var monstro_comum_na_arena := false
+	for s_b in main.spawns:
+		if not s_b.has("boss") and main.world.arena_boss_em(s_b["pos"]) != "":
+			monstro_comum_na_arena = true
+	checar(not monstro_comum_na_arena, "nenhum monstro comum dentro das arenas")
+	var nivel_antes_b: int = p.nivel
+	p.nivel = 50
+	checar(main.entrar_boss("lobisomem_branco") != "", "nível baixo não entra no boss do nível 100")
+	p.nivel = 120
+	var antes_b: Vector2 = p.global_position
+	reviver(p)
+	p.t_combate = 0.0
+	checar(main.entrar_boss("lobisomem_branco") == "" and main.world.arena_boss_em(p.global_position) == "lobisomem_branco", "entra na arena do Lobisomem Branco")
 	await esperar(20)
-	checar(main.chefe_em_combate() != null, "chefe entra em combate")
-	for i in 400:
-		p.vida = p.vida_max()
-		p.stamina = 100
-		chefe.receber_dano(50, p.global_position)
-		await esperar(1)
-		if not is_instance_valid(chefe):
-			break
+	var chefe: Node2D = null
+	for s_b in main.spawns:
+		if s_b.get("boss", "") == "lobisomem_branco":
+			chefe = s_b["no"]
+	checar(chefe != null and is_instance_valid(chefe), "Lobisomem Branco está na arena")
+	# não sai andando: paredes da arena
+	p.global_position = main.world.ARENAS_BOSS["lobisomem_branco"] + Vector2(main.world.RAIO_ARENA_BOSS - 60.0, 0)
+	p.entrada = Vector2.RIGHT
+	await esperar(60)
+	p.entrada = Vector2.ZERO
+	checar(main.world.arena_boss_em(p.global_position) == "lobisomem_branco", "parede da arena segura o jogador")
+	# magia grande do boss: aviso e dano em quem fica dentro
+	p.global_position = chefe.global_position + Vector2(0, 200)
+	reviver(p)
+	chefe.estado = "perseguir"
+	var vida_m: float = p.vida
+	chefe._magia_boss(p)
+	var magias := 0
+	for n_m in main.entidades.get_children():
+		if n_m.get_script() == load("res://scripts/boss_magia.gd"):
+			magias += 1
+			n_m.global_position = p.global_position
+	await esperar(100)
+	checar(magias >= 1 and p.vida < vida_m, "magia do boss avisa e acerta quem fica no círculo (%d magias)" % magias)
+	reviver(p)
+	p.global_position = chefe.global_position + Vector2(0, 200)   # a magia pode ter matado (renasce no templo)
+	chefe.estado = "perseguir"
+	checar(main.chefe_em_combate() != null, "boss mostra a barra de vida")
+	seed(11)
+	chefe.receber_dano(int(chefe.vida) + 10, p.global_position)
 	await esperar(5)
-	checar(main.chefe_derrotado and main.chefes_mortos.size() == 1, "chefe derrotado")
-	main.tempo_jogo += main.TEMPO_VOLTA_CHEFE + 1.0
+	checar(not main.boss_disponivel("lobisomem_branco") and absf(main.tempo_ate_boss("lobisomem_branco") - 3600.0) < 30.0, "boss morto volta em 1 h")
+	main.tempo_jogo += 3601.0
 	main._checar_volta_dos_chefes()
-	var vivos := 0
-	for e in get_nodes_in_group("inimigos"):
-		if e.eh_chefe and e.tipo == "guardiao" and not e.is_queued_for_deletion():
-			vivos += 1
-	checar(vivos == 3, "Guardião volta depois de 30 minutos")
+	var voltou := false
+	for s_b in main.spawns:
+		if s_b.get("boss", "") == "lobisomem_branco" and s_b["no"] != null and is_instance_valid(s_b["no"]):
+			voltou = true
+	checar(voltou, "boss volta depois do tempo")
+	# portal leva de volta
+	p.global_position = main.world.portal_boss("lobisomem_branco")
+	await esperar(3)
+	checar(main.world.arena_boss_em(p.global_position) == "" and p.global_position.distance_to(antes_b) < 5.0, "portal da arena leva de volta para onde estava")
+	p.nivel = nivel_antes_b
+	var peca_b: String = Db.peca_aleatoria(4, "arqueiro")
+	checar(peca_b != "" and Db.raridade(peca_b) == 4 and (Db.familia_item(peca_b) == "arqueiro" or String(Db.ITENS[peca_b].get("classe", "")) == "arco"), "prêmio do boss é da cor e da vocação (%s)" % peca_b)
 
 	# skills sobem com o uso e aumentam o dano
 	p.adicionar_item("espada_curta", 1)
@@ -979,17 +1025,17 @@ func _rodar() -> void:
 	var msgs_antes: int = main.hud.mensagens.size()
 	main.hud.loot({"carne": 2, "moedas": 15})
 	checar(main.hud.lista_loot.size() >= 1 and main.hud.mensagens.size() == msgs_antes, "loot aparece na lista pequena, não no meio")
-	# relógio real: o Guardião volta mesmo com o jogo fechado
-	main.chefes_mortos = {0: main.tempo_jogo}
+	# relógio real: o boss volta mesmo com o jogo fechado
+	main.bosses_mortos = {"lobisomem_branco": main.tempo_jogo}
 	main.salvar()
 	var txt := FileAccess.get_file_as_string("user://save.json")
 	var dados_s: Dictionary = JSON.parse_string(txt)
-	dados_s["relogio"] = float(dados_s["relogio"]) - main.TEMPO_VOLTA_CHEFE - 10.0  # "fechou" há 30 min
+	dados_s["relogio"] = float(dados_s["relogio"]) - 3600.0 - 10.0  # "fechou" há 1 h
 	var arq := FileAccess.open("user://save.json", FileAccess.WRITE)
 	arq.store_string(JSON.stringify(dados_s))
 	arq.close()
 	main._carregar()
-	checar(main.chefe_disponivel(0), "Guardião volta com o tempo passado com o jogo fechado")
+	checar(main.boss_disponivel("lobisomem_branco"), "boss volta com o tempo passado com o jogo fechado")
 	checar(main.premium, "premium continua ligado depois de carregar")
 
 	# --- notas do microfone 09/12 ---
@@ -1284,38 +1330,33 @@ func _rodar() -> void:
 			if Dd.raridade(String(linha_l[0])) == 5:
 				cai_em_monstro = true
 	checar(not cai_em_monstro, "peça dourada não cai de monstro comum")
-	var spawn_rei: Dictionary = {}
-	for s_r in main.spawns:
-		if s_r.has("diario"):
-			spawn_rei = s_r
-	checar(not spawn_rei.is_empty() and spawn_rei["no"] != null and is_instance_valid(spawn_rei["no"]) and main.world.parte_ilha3(spawn_rei["pos"]) == "trono", "Rei Dourado nasce no trono da Ilha Gélida")
-	var perto_arena := 0
-	for s_r in main.spawns:
-		if not s_r.has("diario") and s_r["pos"].distance_to(main.world.ARENA_REI) < main.world.RAIO_ARENA_REI + 100.0:
-			perto_arena += 1
-	checar(perto_arena == 0, "nenhum outro monstro dentro da arena dourada")
-	# matar o Rei
-	main.viajar_para("ilha3")
-	await esperar(5)
+	# o Dragão Dourado (boss nível 350) ficou no lugar do Rei Dourado
 	reviver(p)
 	p.vocacao = "arqueiro"
-	p.global_position = main.world.ARENA_REI + Vector2(0, 200)
+	var nivel_r: int = p.nivel
+	p.nivel = 360
+	p.t_combate = 0.0
+	checar(main.entrar_boss("dragao_dourado") == "", "entra na arena do Dragão Dourado")
+	await esperar(5)
+	var spawn_rei: Dictionary = {}
+	for s_r in main.spawns:
+		if s_r.get("boss", "") == "dragao_dourado":
+			spawn_rei = s_r
 	var rei = spawn_rei["no"]
 	seed(7)
 	rei.receber_dano(int(rei.vida) + 10, p.global_position)
 	await esperar(3)
-	checar(not main.rei_disponivel() and main.tempo_ate_rei() > 86000.0, "Rei morto: volta em 24 h (%s)" % main.texto_tempo(main.tempo_ate_rei()))
+	checar(not main.boss_disponivel("dragao_dourado") and main.tempo_ate_boss("dragao_dourado") > 86000.0, "Dragão Dourado morto: volta em 24 h (%s)" % main.texto_tempo(main.tempo_ate_boss("dragao_dourado")))
 	var achou_frag := false
 	var achou_peca := ""
 	for n_l in main.entidades.get_children():
-		if "itens" in n_l and n_l.global_position.distance_to(main.world.ARENA_REI) < 120.0:
+		if "itens" in n_l and n_l.global_position.distance_to(spawn_rei["pos"]) < 300.0:
 			if n_l.itens.has("fragmento_dourado"):
-				achou_frag = int(n_l.itens["fragmento_dourado"]) == 2
+				achou_frag = int(n_l.itens["fragmento_dourado"]) == 3
 			for id_l in n_l.itens:
 				if Dd.raridade(id_l) == 5:
 					achou_peca = id_l
-	checar(achou_frag, "Rei deixa 2 fragmentos dourados")
-	# a peça sorteada (quando cai) é da vocação de quem matou
+	checar(achou_frag, "Dragão Dourado deixa 3 fragmentos dourados")
 	var vezes_peca := 0
 	var so_arqueiro := true
 	for k_s in 400:
@@ -1326,20 +1367,70 @@ func _rodar() -> void:
 				so_arqueiro = false
 	checar(vezes_peca > 50 and vezes_peca < 115 and so_arqueiro and (achou_peca == "" or achou_peca in Dd.PECAS_OURO["arqueiro"]), "peça dourada ~20%% e da vocação (%d/400)" % vezes_peca)
 	checar(Dd.pecas_ouro("curandeiro") == Dd.PECAS_OURO["mago"], "curandeiro ganha o set do mago")
-	# não volta antes de 24 h, volta depois (também com o jogo fechado)
 	main.tempo_jogo += 23 * 3600.0
 	main._checar_volta_dos_chefes()
-	checar(spawn_rei["no"] == null or not is_instance_valid(spawn_rei["no"]), "Rei não volta em 23 h")
+	checar(spawn_rei["no"] == null or not is_instance_valid(spawn_rei["no"]), "Dragão não volta em 23 h")
 	main.salvar()
 	var dados_r = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-	checar(float(dados_r.get("rei_morto_em", -1.0)) >= 0.0, "save guarda quando o Rei morreu")
+	checar(dados_r.get("bosses_mortos", {}).has("dragao_dourado"), "save guarda quando o boss morreu")
 	dados_r["relogio"] = float(dados_r["relogio"]) - 2 * 3600.0
 	var arq_r := FileAccess.open("user://save.json", FileAccess.WRITE)
 	arq_r.store_string(JSON.stringify(dados_r))
 	arq_r.close()
 	main._carregar()
 	main._checar_volta_dos_chefes()
-	checar(main.rei_disponivel() and spawn_rei["no"] != null and is_instance_valid(spawn_rei["no"]), "Rei volta 24 h depois (contando o jogo fechado)")
+	checar(main.boss_disponivel("dragao_dourado") and spawn_rei["no"] != null and is_instance_valid(spawn_rei["no"]), "Dragão volta 24 h depois (contando o jogo fechado)")
+	main.sair_arena_boss()
+	p.nivel = nivel_r
+	# ---------- nível da hunt (Fácil / Médio / Difícil) ----------
+	print("\n-- nível da hunt --")
+	var tipo_h := "carranca"
+	main.tasks[tipo_h] = {"etapa": 0, "feitos": 10}
+	checar(main.nivel_hunt_liberado(tipo_h) == 0 and main.trocar_nivel_hunt(tipo_h) == 0, "sem 2.500 abates fica no Fácil")
+	main.tasks[tipo_h] = {"etapa": 6, "feitos": 1000}   # 25+50+100+250+500+1000 = 1925 + 1000
+	checar(main.abates_total(tipo_h) == 2925 and main.nivel_hunt_liberado(tipo_h) == 1, "2.500 abates liberam o Médio (%d)" % main.abates_total(tipo_h))
+	var antes_h: int = main.spawns.filter(func(x): return x["tipo"] == tipo_h).size()
+	checar(main.trocar_nivel_hunt(tipo_h) == 1, "botão troca para o Médio")
+	var depois_h: int = main.spawns.filter(func(x): return x["tipo"] == tipo_h).size()
+	var e_h = load("res://scripts/enemy.gd").new()
+	e_h.main = main
+	e_h.configurar(tipo_h, Vector2.ZERO)
+	checar(depois_h > antes_h and depois_h < antes_h * 1.5 and int(e_h.def["xp"]) > int(Dd.INIMIGOS[tipo_h]["xp"]) and e_h.vida_max > float(Dd.INIMIGOS[tipo_h]["vida"]),
+		"Médio: mais monstros (%d → %d), mais vida e mais XP (%d)" % [antes_h, depois_h, int(e_h.def["xp"])])
+	e_h.free()
+	checar(main.trocar_nivel_hunt(tipo_h) == 0, "sem 50 mil abates volta para o Fácil")
+	main.tasks[tipo_h] = {"etapa": 12, "feitos": 0}
+	main.definir_nivel_hunt(tipo_h, 2)
+	var dobro: int = main.spawns.filter(func(x): return x["tipo"] == tipo_h).size()
+	checar(main.abates_total(tipo_h) >= 50000 and main.nivel_hunt_de(tipo_h) == 2 and dobro == int(antes_h * 1.5), "50 mil abates: Difícil com 50%% mais monstros (%d)" % dobro)
+	main.salvar()
+	main._carregar()
+	checar(main.nivel_hunt_de(tipo_h) == 2 and main.spawns.filter(func(x): return x["tipo"] == tipo_h).size() == dobro, "nível da hunt fica salvo")
+	main.definir_nivel_hunt(tipo_h, 0)
+	checar(main.spawns.filter(func(x): return x["tipo"] == tipo_h).size() == antes_h, "voltar ao Fácil tira os monstros a mais")
+	# crítico por magia: todos os atingidos levam crítico juntos
+	var alvos_c: Array = []
+	for i_c in 6:
+		var e_c = load("res://scripts/enemy.gd").new()
+		e_c.main = main
+		e_c.configurar("bode_sertao", p.global_position + Vector2(300 + i_c * 10, 0))
+		main.entidades.add_child(e_c)
+		alvos_c.append(e_c)
+	var set_antes = p.equip.duplicate()
+	p.equip["arma"] = "arco_falcao"
+	var iguais_sempre := true
+	for rodada in 40:
+		for e_c in alvos_c:
+			e_c.vida = e_c.vida_max
+		main.dano_area(p.global_position + Vector2(325, 0), 200.0, 100, p.global_position, false)
+		var perdas: Array = alvos_c.map(func(x): return int(x.vida_max - x.vida))
+		if perdas.min() != perdas.max():
+			iguais_sempre = false
+	checar(iguais_sempre, "crítico em área sai para todos juntos ou para ninguém")
+	for e_c in alvos_c:
+		e_c.queue_free()
+	p.equip = set_antes
+
 	# troca no ferreiro
 	p.mochila["fragmento_dourado"] = 9
 	checar(main.trocar_fragmentos("arco_falcao") != "" and not p.mochila.has("arco_falcao"), "9 fragmentos não trocam")

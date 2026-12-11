@@ -30,6 +30,8 @@ var no_minimapa: Control
 var t_minimapa := 0.0
 var t_redesenho := 0.0
 var rolagem_itens: ScrollContainer
+var rolagem_equip: ScrollContainer
+var rolagem_arrastada: ScrollContainer
 var painel_npc: PanelContainer
 var titulo_npc: Label
 var info_npc: Label
@@ -101,6 +103,8 @@ func _layout() -> void:
 		{"id": "wiki", "texto": "WIKI", "centro": Vector2(t.x - 432, 66), "raio": 40.0, "cor": Color(0.7, 0.55, 0.9)},
 		# teleporte (só premium): abre a lista de destinos e o jogador escolhe direto
 		{"id": "teleporte", "texto": _texto_teleporte(), "centro": Vector2(t.x - 252, 172), "raio": 38.0, "cor": Color(0.65, 0.45, 0.95)},
+		# bosses: lista por nível e entrada nas arenas
+		{"id": "bosses", "texto": "BOSS", "centro": Vector2(t.x - 342, 172), "raio": 38.0, "cor": Color(0.85, 0.3, 0.25)},
 	]
 	# barra rápida de vocação no topo: 4 classes; depois de tocar numa, aparecem Single e Área
 	for i in Data.ORDEM_VOCACOES.size():
@@ -355,7 +359,12 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if painel_mochila.visible:
-		_input_rolagem(event, rolagem_itens)
+		var rol := rolagem_itens
+		if (event is InputEventScreenTouch or event is InputEventScreenDrag) and rolagem_equip.get_global_rect().has_point(event.position):
+			rol = rolagem_equip
+		if event is InputEventScreenDrag and arrastando_lista and rol != rolagem_arrastada:
+			rol = rolagem_arrastada
+		_input_rolagem(event, rol)
 		return
 	if painel_npc.visible:
 		_input_rolagem(event, rolagem_npc)
@@ -457,6 +466,8 @@ func _acionar(id: String) -> void:
 			abrir_wiki()
 		"teleporte":
 			abrir_teleporte()
+		"bosses":
+			abrir_bosses()
 		_:
 			if id.begins_with("v_"):
 				escolher_vocacao_rapida(id.substr(2))
@@ -511,6 +522,40 @@ func abrir_teleporte() -> void:
 		mensagem("O teleporte rápido é só para conta premium.", Color(1, 0.7, 0.4))
 		return
 	_abrir_painel("teleporte")
+
+
+func abrir_bosses() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("bosses")
+
+
+## Bosses por nível: entra na arena (fora do mapa). Cada um volta um tempo depois de morto.
+func _painel_bosses() -> void:
+	var p: Node = main.player
+	titulo_npc.text = "Bosses  ·  você está no nível %d" % p.nivel
+	info_npc.text = "Cada boss tem a sua arena, fora do mapa. Toque em Entrar; para sair, pise no portal azul embaixo da arena. Eles soltam magias grandes: saia dos círculos antes de cair."
+	var arena_atual: String = main.world.arena_boss_em(p.global_position)
+	if arena_atual != "":
+		_linha("", "Você está na arena: %s" % Data.INIMIGOS[arena_atual]["nome"], "Sair  ›", func():
+			main.sair_arena_boss()
+			fechar_painel_npc())
+	for id in Data.BOSSES:
+		var d: Dictionary = Data.INIMIGOS[id]
+		var id_b: String = id
+		var liberado: bool = p.nivel >= int(d["nivel"])
+		var falta: float = main.tempo_ate_boss(id)
+		var estado := "VIVO" if falta <= 0.0 else "volta em %s" % main.texto_tempo(falta)
+		var premio := "fragmentos e peça DOURADA" if d.get("dourado", false) else "peça %s" % String(NOMES_COR[int(d["peca"][0])]).to_lower()
+		_secao("NÍVEL %d" % d["nivel"])
+		_linha("", "%s  ·  %s\nVida %s  ·  XP %s  ·  %s" % [d["nome"], estado, _numero(int(d["vida"])), _numero(int(d["xp"])), premio],
+			("Entrar  ›" if liberado else "Nível %d" % d["nivel"]), func():
+				var erro: String = main.entrar_boss(id_b)
+				if erro != "":
+					mensagem(erro, Color(1, 0.75, 0.4))
+				else:
+					fechar_painel_npc(), liberado)
 
 
 func abrir_tasks() -> void:
@@ -569,6 +614,8 @@ func _icone_botao(b: Dictionary) -> bool:
 			_ic_auto(c, tam * 0.42)
 		"mochila":
 			_ic_mochila(c, tam * 0.42)
+		"bosses":
+			_ic_boss(c, tam * 0.42)
 		"habilidades":
 			_ic_habilidades(c, tam * 0.42)
 		"bot":
@@ -777,6 +824,21 @@ func _ic_wiki(c: Vector2, r: float) -> void:
 		for j in 3:
 			var y := -r * 0.3 + j * r * 0.3
 			draw_line(c + Vector2(k * r * 0.2, y), c + Vector2(k * r * 0.75, y - r * 0.08), Color(0.45, 0.35, 0.6), 1.5)
+
+
+## Caveira com chifres (bosses).
+func _ic_boss(c: Vector2, r: float) -> void:
+	for k in [-1.0, 1.0]:
+		var ch := PackedVector2Array([c + Vector2(k * r * 0.45, -r * 0.35), c + Vector2(k * r * 1.0, -r * 1.05), c + Vector2(k * r * 0.75, -r * 0.2)])
+		draw_colored_polygon(ch, Color(0.95, 0.9, 0.8))
+		draw_polyline(ch, SOMBRA_ICONE, 1.5, true)
+	draw_circle(c + Vector2(0, -r * 0.1), r * 0.62, SOMBRA_ICONE)
+	draw_circle(c + Vector2(0, -r * 0.1), r * 0.55, BRANCO_ICONE)
+	draw_rect(Rect2(c + Vector2(-r * 0.3, r * 0.3), Vector2(r * 0.6, r * 0.4)), BRANCO_ICONE)
+	for k in [-1.0, 1.0]:
+		draw_circle(c + Vector2(k * r * 0.22, -r * 0.12), r * 0.15, Color(0.75, 0.15, 0.1))
+	for k in 3:
+		draw_line(c + Vector2(-r * 0.2 + k * r * 0.2, r * 0.32), c + Vector2(-r * 0.2 + k * r * 0.2, r * 0.68), SOMBRA_ICONE, 1.5)
 
 
 func _ic_mochila(c: Vector2, r: float) -> void:
@@ -1036,7 +1098,7 @@ func _painel_vocacao() -> void:
 
 func _painel_tasks() -> void:
 	titulo_npc.text = "Tasks  ·  %d concluídas" % main.tasks_concluidas
-	info_npc.text = "Toda caça conta, sem pegar com ninguém. Cada monstro começa em 25; ao completar você ganha XP (%d%% da XP do monstro por abate da task) e a meta sobe: 25, 50, 100, 250, 500, 1.000, 2.000, 5.000, 10.000..." % int(Data.PERCENTUAL_TASK * 100)
+	info_npc.text = "Toda caça conta, sem pegar com ninguém. Cada monstro começa em 25; ao completar você ganha XP (%d%% da XP do monstro por abate da task) e a meta sobe: 25, 50, 100, 250, 500, 1.000, 2.000, 5.000, 10.000... Nível da hunt: com 2.500 mortos libera o Médio e com 50.000 o Difícil (monstro mais forte, mais monstros e mais XP). Toque no botão do nível para trocar." % int(Data.PERCENTUAL_TASK * 100)
 	var tipos: Array = main.tasks.keys()
 	tipos.sort_custom(func(a, b): return int(Data.INIMIGOS[a]["xp"]) < int(Data.INIMIGOS[b]["xp"]))
 	if tipos.is_empty():
@@ -1045,10 +1107,10 @@ func _painel_tasks() -> void:
 		var t: Dictionary = main.tasks[tipo_t]
 		var alvo := Data.etapa_task(int(t["etapa"]))
 		var tipo_ir: String = tipo_t
-		_linha("", "%s  %d/%d\nPrêmio: %d XP  ·  etapa %d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], alvo, Data.premio_task(tipo_t, int(t["etapa"])), int(t["etapa"]) + 1],
+		_linha_dupla("%s  %d/%d\nPrêmio: %s XP  ·  %s mortos" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], alvo, _numero(Data.premio_task(tipo_t, int(t["etapa"]))), _numero(main.abates_total(tipo_t))],
 			"Ir  ›" if main.spawn_mais_perto(tipo_t) != Vector2.INF else "", func():
 				if main.spawn_mais_perto(tipo_ir) != Vector2.INF:
-					_ir_caca(tipo_ir, false))
+					_ir_caca(tipo_ir, false), func(): pass, tipo_t)
 
 
 ## Onde cada monstro nasce (nomes de região, a partir dos spawns).
@@ -1072,7 +1134,7 @@ func _quem_dropa(id: String) -> Array:
 
 
 ## Linha com o texto (toque abre detalhes) e um botão à direita (ação principal).
-func _linha_dupla(texto: String, acao: String, ao_acao: Callable, ao_texto: Callable) -> void:
+func _linha_dupla(texto: String, acao: String, ao_acao: Callable, ao_texto: Callable, tipo_nivel := "") -> void:
 	var caixa := HBoxContainer.new()
 	caixa.add_theme_constant_override("separation", 6)
 	var b_txt := Button.new()
@@ -1099,8 +1161,41 @@ func _linha_dupla(texto: String, acao: String, ao_acao: Callable, ao_texto: Call
 		ao_acao.call()
 		if painel_npc.visible:
 			_atualizar_painel_npc())
+	if tipo_nivel != "":
+		caixa.add_child(_botao_nivel_hunt(tipo_nivel))
 	caixa.add_child(b_ir)
 	lista_npc.add_child(caixa)
+
+
+## Botão do nível da hunt (Fácil → Médio → Difícil). Bloqueado mostra quantos abates faltam.
+func _botao_nivel_hunt(tipo: String) -> Button:
+	var b := Button.new()
+	var n: int = main.nivel_hunt_de(tipo)
+	var liberado: int = main.nivel_hunt_liberado(tipo)
+	var cfg: Dictionary = Data.NIVEIS_HUNT[n]
+	var prox := ""
+	if liberado < Data.NIVEIS_HUNT.size() - 1:
+		var falta: int = int(Data.NIVEIS_HUNT[liberado + 1]["abates"]) - main.abates_total(tipo)
+		prox = "\n%s: faltam %s" % [Data.NIVEIS_HUNT[liberado + 1]["nome"], _numero(falta)]
+	else:
+		prox = "\nXP ×%s" % str(cfg["xp"]).replace(".", ",")
+	b.text = String(cfg["nome"]) + prox
+	b.custom_minimum_size = Vector2(150, 60)
+	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_color_override("font_color", cfg["cor"])
+	b.add_theme_color_override("font_hover_color", cfg["cor"])
+	b.add_theme_color_override("font_pressed_color", cfg["cor"])
+	b.pressed.connect(func():
+		if arrastou:
+			return
+		if main.nivel_hunt_liberado(tipo) == 0:
+			mensagem("%s: o Médio libera com %s abates." % [Data.INIMIGOS[tipo]["nome"], _numero(int(Data.NIVEIS_HUNT[1]["abates"]))], Color(1, 0.8, 0.45))
+			return
+		var novo: int = main.trocar_nivel_hunt(tipo)
+		var c: Dictionary = Data.NIVEIS_HUNT[novo]
+		mensagem("%s agora no %s: vida ×%s, dano ×%s, XP ×%s." % [Data.INIMIGOS[tipo]["nome"], c["nome"], str(c["vida"]).replace(".", ","), str(c["dano"]).replace(".", ","), str(c["xp"]).replace(".", ",")], c["cor"])
+		_atualizar_painel_npc())
+	return b
 
 
 ## Nome do lugar da hunt para agrupar a lista (ilha, estado ou continente).
@@ -1174,7 +1269,7 @@ func _painel_wiki() -> void:
 			var ordem: Array = []
 			for sp in main.spawns:
 				var tp_s: String = sp["tipo"]
-				if not Data.INIMIGOS.has(tp_s):
+				if not Data.INIMIGOS.has(tp_s) or sp.has("boss"):
 					continue
 				var lugar := _grupo_hunt(sp["pos"])
 				if not por_lugar.has(lugar):
@@ -1189,8 +1284,8 @@ func _painel_wiki() -> void:
 				for tp in tipos_l:
 					var tipo_h: String = tp
 					var d_h: Dictionary = Data.INIMIGOS[tp]
-					_linha_dupla("%s  ·  %s XP%s" % [d_h["nome"], _numero(int(d_h["xp"])), "  ·  de longe" if d_h.get("distancia", false) else ""],
-						"Ir  ›", func(): _ir_caca(tipo_h, false), func(): wiki_detalhe = tipo_h)
+					_linha_dupla("%s  ·  %s XP%s" % [d_h["nome"], _numero(int(round(float(d_h["xp"]) * float(main.mult_hunt(tipo_h)["xp"])))), "  ·  de longe" if d_h.get("distancia", false) else ""],
+						"Ir  ›", func(): _ir_caca(tipo_h, false), func(): wiki_detalhe = tipo_h, tipo_h)
 		"lugares":
 			info_npc.text = "Toque para ir%s." % ("" if main.premium else " (sem premium, marca a seta no caminho)")
 			_secao("MORADORES (o mais perto de você)")
@@ -1212,8 +1307,10 @@ func _painel_wiki() -> void:
 			tipos.sort_custom(func(a, b): return int(Data.INIMIGOS[a]["xp"]) < int(Data.INIMIGOS[b]["xp"]))
 			for tipo in tipos:
 				var d: Dictionary = Data.INIMIGOS[tipo]
+				if d.get("fora", false):
+					continue
 				var tp: String = tipo
-				_linha("", "%s  ·  %d XP  ·  vida %d" % [d["nome"], d["xp"], d["vida"]], "›", func():
+				_linha("", "%s  ·  %d XP  ·  vida %d%s" % [d["nome"], d["xp"], d["vida"], ("  ·  BOSS nível %d" % d["nivel"]) if d.get("boss", false) else ""], "›", func():
 					wiki_detalhe = tp)
 		"itens":
 			if wiki_detalhe != "":
@@ -1784,6 +1881,8 @@ func _atualizar_painel_npc() -> void:
 			_painel_caca_fora()
 		"tasks":
 			_painel_tasks()
+		"bosses":
+			_painel_bosses()
 		"vocacao":
 			_painel_vocacao()
 		"wiki":
@@ -1864,6 +1963,7 @@ func _input_rolagem(event: InputEvent, rolagem: ScrollContainer) -> void:
 			arrastou = false
 			arrasto_total = 0.0
 			arrastando_lista = rolagem.get_global_rect().has_point(event.position)
+			rolagem_arrastada = rolagem
 		else:
 			arrastando_lista = false
 	elif event is InputEventScreenDrag and arrastando_lista:
@@ -2085,7 +2185,7 @@ func _mapa_inteiro() -> void:
 	# legenda
 	var leg := Vector2(18, size.y - 24)
 	for item in [["fogueira", "Fogueira"], ["vila", "Vila"], ["mercador", "Mercador"], ["ferreiro", "Ferreiro"], ["barco", "Barco"],
-			["escada", "Escada"], ["guardiao", "Guardião"], ["rei", "Rei Dourado"], ["destino", "Destino"]]:
+			["escada", "Escada"], ["destino", "Destino"]]:
 		draw_rect(Rect2(leg + Vector2(-8, -18), Vector2(118, 26)), Color(0, 0, 0, 0.55))
 		_icone_mapa(self, item[0], leg + Vector2(4, -5), 7.0)
 		draw_string(fonte, leg + Vector2(16, 0), item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
@@ -2201,10 +2301,6 @@ func _marcas_mapa() -> Array:
 		for k in 2:
 			if main.foi_explorado(par[k]):
 				lista.append(["escada", par[k], "Escada para %s" % ("cima" if k == 0 else "baixo")])
-	for i in w.arenas_chefe.size():
-		lista.append(["guardiao" if main.chefe_disponivel(i) else "guardiao_morto", w.arenas_chefe[i], "Guardião das Cinzas" + ("" if main.chefe_disponivel(i) else " (volta logo)")])
-	var falta: float = main.tempo_ate_rei()
-	lista.append(["rei" if falta <= 0.0 else "rei_morto", w.ARENA_REI, "Rei Dourado (boss diário)" + ("" if falta <= 0.0 else " · volta em " + main.texto_tempo(falta))])
 	return lista
 
 
@@ -2291,14 +2387,25 @@ func _criar_mochila() -> void:
 	painel_mochila.add_theme_stylebox_override("panel", estilo)
 	add_child(painel_mochila)
 
+	# coluna geral: as duas colunas em cima e o Fechar sempre embaixo (nunca sai da tela)
+	var geral := VBoxContainer.new()
+	geral.add_theme_constant_override("separation", 8)
+	painel_mochila.add_child(geral)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 18)
-	painel_mochila.add_child(linha)
+	linha.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	geral.add_child(linha)
 
-	# coluna da esquerda: boneco e slots de equipamento
+	# coluna da esquerda: boneco e slots de equipamento (com rolagem própria: em tela baixa não empurra a janela)
+	rolagem_equip = ScrollContainer.new()
+	rolagem_equip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem_equip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem_equip.custom_minimum_size = Vector2(300, 0)
+	linha.add_child(rolagem_equip)
 	var esquerda := VBoxContainer.new()
 	esquerda.add_theme_constant_override("separation", 8)
-	linha.add_child(esquerda)
+	esquerda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem_equip.add_child(esquerda)
 	var titulo := Label.new()
 	titulo.text = "EQUIPAMENTO"
 	titulo.add_theme_font_size_override("font_size", 22)
@@ -2360,7 +2467,7 @@ func _criar_mochila() -> void:
 	fechar.custom_minimum_size = Vector2(0, 58)
 	fechar.add_theme_font_size_override("font_size", 22)
 	fechar.pressed.connect(alternar_mochila)
-	direita.add_child(fechar)
+	geral.add_child(fechar)
 
 
 func alternar_mochila() -> void:
@@ -2498,6 +2605,9 @@ func _atualizar_mochila() -> void:
 		texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texto.add_theme_font_size_override("font_size", 18)
+		# texto longo (item dourado com muitos atributos) corta com "…" em vez de passar por cima do Equipar
+		texto.clip_text = true
+		texto.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var resumo := Data.resumo_item(id)
 		texto.text = "%dx %s%s" % [p.mochila[id], item["nome"], ("\n" + resumo) if resumo != "" else ""]
 		if item.has("slot"):
@@ -2592,10 +2702,10 @@ func _draw() -> void:
 	if chefe:
 		var largura := minf(560.0, size.x - 760.0)
 		var pos := Vector2((size.x - largura) / 2.0, size.y - 40)
-		var dourado: bool = chefe.tipo == "rei_dourado"
-		_texto_centro(Vector2(size.x / 2.0, pos.y - 16), String(chefe.def["nome"]), 22, Color(1, 0.86, 0.3) if dourado else Color(1, 0.7, 0.5))
+		var cor_b: Color = chefe.def.get("cor", Color(0.8, 0.25, 0.15)) if chefe.def.get("boss", false) else Color(0.8, 0.25, 0.15)
+		_texto_centro(Vector2(size.x / 2.0, pos.y - 16), "%s  ·  %s / %s" % [chefe.def["nome"], _numero(int(chefe.vida)), _numero(int(chefe.vida_max))], 22, cor_b.lightened(0.2))
 		draw_rect(Rect2(pos - Vector2(2, 2), Vector2(largura + 4, 18)), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(pos, Vector2(largura * chefe.vida / chefe.vida_max, 14)), Color(0.95, 0.75, 0.15) if dourado else Color(0.8, 0.25, 0.15))
+		draw_rect(Rect2(pos, Vector2(largura * chefe.vida / chefe.vida_max, 14)), cor_b)
 	# aviso de item melhor (toque para equipar)
 	_desenhar_aviso()
 	# mensagens

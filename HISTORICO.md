@@ -6,6 +6,32 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 11/12 tarde — Nível da hunt, bosses em arenas, crítico por magia, mochila
+**Pedido** (áudios do dono, 11/12 11:03–12:16): botão de nível da hunt por monstro (Médio com 2.500 mortos, Difícil com 50.000),
+"em vez de muita quantidade, aumentar um pouco vida, XP e dano", 20–25 monstros por lurada, sem mapa vazio, meta 5kk/7kk/10kk XP/h;
+bug da mochila que "some para baixo" quando está cheia; crítico sorteado por magia ("todos tomam crítico ao mesmo tempo");
+bosses num mapa separado com ícone no alto e lista por nível (100, 200, 300, 350), "mais desenhados", cada um numa cor de raridade,
+magias bonitas e chamativas; tirar o Guardião e o Rei Dourado do mapa. Escolheu nos rascunhos: 1, 3, 2 e 3.
+
+**Feito:**
+- Nível da hunt (`Data.NIVEIS_HUNT`, `main.nivel_hunt`, salvo): Médio = vida e dano ×1,15, XP ×1,15, +25% de monstros, loot raro ×1,1;
+  Difícil = vida e dano ×1,3, XP ×1,35, +50% de monstros, loot raro ×1,25. Abates contam as etapas da task (`main.abates_total`).
+  Botão nas Tasks e na wiki Hunts. Medido (`tests/hunt_nivel.gd`, carranca, guerreiro 350, 300 s): 47 → 65 → 90 kk/h (+39%, +91%).
+  A maior parte do ganho vem de ter mais monstros por lurada; com XP ×1,6/×2,5 dava +100%/+200%, por isso baixei.
+- Mochila: Fechar fora das colunas (sempre visível), coluna do equipamento com rolagem própria, linha de item com texto longo corta com "…".
+- Crítico em área: `main.dano_area` sorteia uma vez; `enemy.receber_dano(..., critico_golpe)`; aviso "CRÍTICO!" grande (`critico_area`).
+- Bosses: arenas em `world.ARENAS_BOSS` (no mar embaixo do continente, círculo de 900 px com parede, piso com runas e pilares na cor
+  do boss, portal SAIR embaixo). Ícone BOSS (caveira) ao lado do Teleport; painel com nível, vida, XP, prêmio e "volta em".
+  Lobisomem Branco (100, 180 mil de vida, volta 1 h, peça roxa 60%), Colosso de Cristal (200, 520 mil, 2 h, peça laranja 50%),
+  Anjo Caído (300, 1,05 mi, 4 h, peça laranja 80% + fragmentos), Dragão Dourado (350, 1,6 mi, 24 h, 3 fragmentos + 20% peça dourada).
+  Desenhos em `scripts/visual_chefes.gd`; magias grandes em `scripts/boss_magia.gd` (aviso com runas e impacto com clarão).
+  O bot luta com o boss da arena. Medido (`tests/boss_luta.gd`): guerreiro 97–137 s, arqueiro 62–84 s, sem morrer; mago morre bastante.
+- Guardião e Rei Dourado não nascem mais (as clareiras ficaram; defs marcadas `fora`). Tasks não contam bosses.
+- Testes: os do Guardião e do Rei viraram testes dos bosses; novos do nível da hunt e do crítico em área. Todos passaram.
+
+**Decisões minhas** (o dono não definiu): nível mínimo para entrar = nível do boss; tempos de volta 1/2/4/24 h; prêmios por cor;
+o Dragão Dourado herdou o papel do Rei (fonte do set dourado).
+
 ## 11/12 manhã (4) — Monstros fortes mais rápidos, hunt sem atraso, magias dos monstros mais discretas
 **Pedido:** a correção do lurar deixou a hunt "muito atrasada" (o guerreiro esperava demais); melhor os monstros mais fortes serem mais rápidos
 para acompanhar o knight. As magias dos monstros poluem a tela ("vermelhidão para todo lado"): menos magia e mais sutil.

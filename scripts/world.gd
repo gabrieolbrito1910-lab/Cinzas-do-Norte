@@ -148,6 +148,39 @@ var arena_chefe := Vector2(3000, 3560)
 var arenas_chefe: Array = [Vector2(3000, 3560), Vector2(1100, 1650), Vector2(4900, 520)]
 ## Arena dourada do Rei Dourado (boss diário), no trono do inverno da Ilha Gélida.
 const ARENA_REI := Vector2(21300, 1700)
+## Arenas dos bosses (11/12): fora do mapa, no mar embaixo do continente. Só se entra pelo ícone BOSS.
+## Cada uma é um círculo fechado com paredes; o portal de saída fica embaixo (main.sair_arena_boss).
+const ARENAS_BOSS := {
+	"lobisomem_branco": Vector2(1500, 11600), "colosso_cristal": Vector2(3800, 11600),
+	"anjo_caido": Vector2(6100, 11600), "dragao_dourado": Vector2(8400, 11600),
+}
+const RAIO_ARENA_BOSS := 900.0
+const ZONA_BOSS := Rect2(400, 10400, 9100, 2400)
+const PISO_BOSS := {
+	"lobisomem_branco": [Color(0.3, 0.32, 0.36), Color(0.85, 0.9, 0.95)],
+	"colosso_cristal": [Color(0.16, 0.22, 0.32), Color(0.35, 0.65, 1.0)],
+	"anjo_caido": [Color(0.18, 0.12, 0.24), Color(0.7, 0.35, 0.95)],
+	"dragao_dourado": [Color(0.3, 0.22, 0.1), Color(1.0, 0.84, 0.22)],
+}
+
+
+## Arena de boss onde a posição está ("" fora de todas).
+func arena_boss_em(pos: Vector2) -> String:
+	if not ZONA_BOSS.has_point(pos):
+		return ""
+	for id in ARENAS_BOSS.keys():
+		if pos.distance_to(ARENAS_BOSS[id]) <= RAIO_ARENA_BOSS + 40.0:
+			return id
+	return ""
+
+
+## Portal de saída (embaixo da arena) e onde se chega ao entrar.
+func portal_boss(id: String) -> Vector2:
+	return ARENAS_BOSS[id] + Vector2(0, RAIO_ARENA_BOSS - 110.0)
+
+
+func entrada_boss(id: String) -> Vector2:
+	return ARENAS_BOSS[id] + Vector2(0, RAIO_ARENA_BOSS - 320.0)
 const RAIO_ARENA_REI := 420.0
 ## A ordem importa: o save guarda quais fogueiras estão acesas pela posição na lista.
 ## Novas fogueiras vão SEMPRE no fim.
@@ -492,6 +525,9 @@ func _distancia_borda(pos: Vector2, r: Rect2) -> float:
 
 
 func nome_regiao(pos: Vector2) -> String:
+	var arena := arena_boss_em(pos)
+	if arena != "":
+		return "Arena: " + String(Data.INIMIGOS[arena]["nome"])
 	if pos.x >= BR_INICIO:
 		match estado_em(pos):
 			"pe":
@@ -637,6 +673,22 @@ func gerar(semente: int) -> void:
 	cores.fill(cor_oceano)
 	_pintar_brasil(faixas_brasil, faixas_estados, ruido, ruido_agua)
 	_secar_terra_apagada(faixas_brasil)
+	# arenas dos bosses: chão firme (o desenho do piso fica no nó da arena)
+	for id_a in ARENAS_BOSS.keys():
+		var c_a: Vector2 = ARENAS_BOSS[id_a]
+		var r_c := int(RAIO_ARENA_BOSS / CELULA) + 2
+		var cx0 := int(c_a.x / CELULA)
+		var cy0 := int(c_a.y / CELULA)
+		for yy in range(cy0 - r_c, cy0 + r_c + 1):
+			for xx in range(cx0 - r_c, cx0 + r_c + 1):
+				if xx < 0 or yy < 0 or xx >= colunas or yy >= linhas:
+					continue
+				var centro_c := Vector2((xx + 0.5) * CELULA, (yy + 0.5) * CELULA)
+				if centro_c.distance_to(c_a) <= RAIO_ARENA_BOSS + CELULA:
+					var i_c := yy * colunas + xx
+					agua[i_c] = 0
+					mar[i_c] = 0
+					cores[i_c] = PISO_BOSS[id_a][0]
 	var colunas_antigas := mini(colunas, int(BR_INICIO / CELULA))
 	var linhas_antigas := mini(linhas, int(ALTURA_ANTIGA / CELULA))
 	for y in linhas_antigas:
@@ -1166,7 +1218,23 @@ func _criar_bordas() -> void:
 	# em volta da Ilha Gélida
 	_criar_retangulo(Rect2(ILHA3.end.x + 100.0, -200, BR_INICIO - ILHA3.end.x - 100.0, ALTURA_ANTIGA + 200))
 	# embaixo do mapa antigo (o mundo ficou mais alto por causa do Brasil)
-	_criar_retangulo(Rect2(-200, ALTURA_ANTIGA, BR_INICIO + 200, TAMANHO.y - ALTURA_ANTIGA + 200))
+	# (com um buraco para a zona das arenas dos bosses, que têm parede própria)
+	_criar_retangulo(Rect2(-200, ALTURA_ANTIGA, BR_INICIO + 200, ZONA_BOSS.position.y - ALTURA_ANTIGA))
+	_criar_retangulo(Rect2(-200, ZONA_BOSS.position.y, ZONA_BOSS.position.x + 200, ZONA_BOSS.size.y))
+	_criar_retangulo(Rect2(ZONA_BOSS.end.x, ZONA_BOSS.position.y, BR_INICIO + 200 - ZONA_BOSS.end.x, ZONA_BOSS.size.y))
+	_criar_retangulo(Rect2(-200, ZONA_BOSS.end.y, BR_INICIO + 200, TAMANHO.y - ZONA_BOSS.end.y + 200))
+	for id_a in ARENAS_BOSS.keys():
+		var corpo_a := StaticBody2D.new()
+		corpo_a.position = ARENAS_BOSS[id_a]
+		var n_seg := 64
+		for k in n_seg:
+			var forma_a := CollisionShape2D.new()
+			var seg_a := SegmentShape2D.new()
+			seg_a.a = Vector2.from_angle(TAU * k / n_seg) * RAIO_ARENA_BOSS
+			seg_a.b = Vector2.from_angle(TAU * (k + 1) / n_seg) * RAIO_ARENA_BOSS
+			forma_a.shape = seg_a
+			corpo_a.add_child(forma_a)
+		add_child(corpo_a)
 	# Brasil: cada estado criado é cercado pela própria borda (mar e terra ainda não criada).
 	# A divisa entre dois estados criados não tem parede (dá para ir a pé de Pernambuco para a Bahia).
 	for id in poligonos_estado.keys():
@@ -1359,21 +1427,62 @@ func _montar_desenho() -> void:
 	var arena := Node2D.new()
 	arena.z_index = -1
 	add_child(arena)
+	# (11/12: o Guardião e o Rei Dourado saíram do mapa; as clareiras deles ficaram como estavam)
 	arena.draw.connect(func():
-		for a in arenas_chefe:
-			arena.draw_circle(a, 470.0, Color(0.3, 0.12, 0.1, 0.35))
-			arena.draw_arc(a, 470.0, 0, TAU, 96, Color(0.6, 0.22, 0.15, 0.8), 6.0, true)
-		# arena dourada (desenhada em volta do zero: longe da origem os polígonos perdem precisão)
-		arena.draw_set_transform(ARENA_REI, 0.0, Vector2.ONE)
-		arena.draw_circle(Vector2.ZERO, RAIO_ARENA_REI, Color(0.55, 0.42, 0.12, 0.3))
-		arena.draw_arc(Vector2.ZERO, RAIO_ARENA_REI, 0, TAU, 96, Color(1.0, 0.84, 0.22, 0.85), 7.0, true)
-		arena.draw_arc(Vector2.ZERO, RAIO_ARENA_REI - 22.0, 0, TAU, 96, Color(1.0, 0.84, 0.22, 0.35), 3.0, true)
-		for k in 12:
-			var a_k := k * TAU / 12.0
-			arena.draw_line(Vector2.from_angle(a_k) * 70.0, Vector2.from_angle(a_k) * (RAIO_ARENA_REI - 40.0), Color(1.0, 0.84, 0.22, 0.12), 6.0)
-		arena.draw_circle(Vector2.ZERO, 60.0, Color(1.0, 0.84, 0.22, 0.18))
-		arena.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
+		for id_a in ARENAS_BOSS.keys():
+			_desenhar_arena_boss(arena, id_a))
 	arena.queue_redraw()
+
+
+## Piso da arena do boss: anéis, runas e pilares na cor do boss; portal de saída embaixo.
+func _desenhar_arena_boss(no: Node2D, id: String) -> void:
+	var c: Vector2 = ARENAS_BOSS[id]
+	var base: Color = PISO_BOSS[id][0]
+	var luz: Color = PISO_BOSS[id][1]
+	var r := RAIO_ARENA_BOSS
+	no.draw_set_transform(c, 0.0, Vector2.ONE)
+	no.draw_circle(Vector2.ZERO, r + 60.0, Color(0.03, 0.03, 0.05))
+	no.draw_circle(Vector2.ZERO, r, base)
+	for k in 6:
+		no.draw_circle(Vector2.ZERO, r * (0.95 - k * 0.15), base.lightened(0.03 * (k % 2)))
+	# lajotas em anéis
+	for anel in 5:
+		var ra := r * (0.2 + anel * 0.18)
+		no.draw_arc(Vector2.ZERO, ra, 0, TAU, 96, base.darkened(0.35), 3.0, true)
+		var n := 8 + anel * 6
+		for k in n:
+			var a := TAU * (k + 0.5 * (anel % 2)) / n
+			no.draw_line(Vector2.from_angle(a) * ra, Vector2.from_angle(a) * (ra + r * 0.18), base.darkened(0.3), 2.0)
+	# círculo de runas no meio
+	no.draw_arc(Vector2.ZERO, r * 0.42, 0, TAU, 96, Color(luz, 0.55), 5.0, true)
+	no.draw_arc(Vector2.ZERO, r * 0.36, 0, TAU, 96, Color(luz, 0.3), 2.5, true)
+	for k in 12:
+		var a := k * TAU / 12.0
+		var p := Vector2.from_angle(a) * r * 0.39
+		no.draw_line(p + Vector2.from_angle(a + 1.2) * 10.0, p - Vector2.from_angle(a + 1.2) * 10.0, Color(luz, 0.6), 3.0)
+		no.draw_circle(p, 4.0, Color(luz, 0.7))
+	var estrela := PackedVector2Array()
+	for k in 6:
+		estrela.append(Vector2.from_angle(-PI / 2 + k * TAU * 2.0 / 5.0 if k < 5 else -PI / 2) * r * 0.34)
+	no.draw_polyline(estrela, Color(luz, 0.25), 3.0, true)
+	# borda e pilares
+	no.draw_arc(Vector2.ZERO, r, 0, TAU, 128, Color(luz, 0.85), 8.0, true)
+	no.draw_arc(Vector2.ZERO, r - 24.0, 0, TAU, 128, Color(luz, 0.3), 3.0, true)
+	for k in 10:
+		var a := k * TAU / 10.0 + 0.31
+		var p := Vector2.from_angle(a) * (r - 60.0)
+		no.draw_circle(p + Vector2(4, 6), 24.0, Color(0, 0, 0, 0.35))
+		no.draw_circle(p, 24.0, base.lightened(0.25))
+		no.draw_circle(p, 17.0, base.lightened(0.12))
+		no.draw_circle(p, 7.0, Color(luz, 0.85))
+	# portal de saída
+	var pt := portal_boss(id) - c
+	no.draw_circle(pt, 62.0, Color(0.25, 0.55, 1.0, 0.18))
+	no.draw_arc(pt, 52.0, 0, TAU, 48, Color(0.5, 0.8, 1.0, 0.9), 5.0, true)
+	no.draw_arc(pt, 36.0, 0, TAU, 40, Color(0.7, 0.9, 1.0, 0.6), 3.0, true)
+	no.draw_circle(pt, 20.0, Color(0.8, 0.95, 1.0, 0.5))
+	no.draw_string(ThemeDB.fallback_font, pt + Vector2(-60, 86), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, 120, 22, Color(0.8, 0.95, 1.0))
+	no.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Lados do contorno do estado que NÃO são divisa com outro estado criado: [[a, b], ...] no mapa.

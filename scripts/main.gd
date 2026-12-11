@@ -34,6 +34,8 @@ const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
 const TEMPO_RENASCER_MONSTRO := 120.0  # monstros comuns voltam em 2 minutos (longe da sua vista; era 3 até 11/12)
 var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
 var rei_morto_em := -1.0          # tempo_jogo em que o Rei Dourado (boss diário) morreu; -1 = vivo
+var bosses_mortos := {}           # id do boss -> tempo_jogo em que morreu (volta em Data.INIMIGOS[id]["volta"])
+var volta_boss := Vector2.INF     # onde estava antes de entrar na arena (o portal leva de volta)
 var tempo_jogo := 0.0
 ## Relógio real (segundos Unix) do último quadro: o tempo dos chefes corre mesmo com o jogo fechado ou minimizado.
 var ultimo_relogio := 0.0
@@ -66,6 +68,7 @@ var construcoes: Array = []      # casas e cercas (das vilas e do jogador)
 var construidas: Array = []      # o que o jogador construiu: {tipo, x, y, ang}
 ## Tasks automáticas: tipo de monstro -> {etapa, feitos}. Todo monstro morto conta na task dele.
 var tasks := {}
+var nivel_hunt := {}         # tipo de monstro -> 0 Fácil, 1 Médio, 2 Difícil (Data.NIVEIS_HUNT)
 var tasks_concluidas := 0
 var tasks_recentes: Array = []   # últimos tipos caçados (para o HUD)
 ## Conta premium: libera "vender tudo" direto da mochila e o teleporte rápido para a Ilha Esquecida.
@@ -167,7 +170,7 @@ func _ready() -> void:
 	_explorar(true)
 	hud.mensagem("Bem-vindo ao Norte. Encontre fogueiras e sobreviva.", Color(1, 0.8, 0.5))
 	hud.mensagem("Na vila: o Mercador compra seu loot. Toda caça conta como task, sem precisar pegar.", Color(0.8, 0.9, 0.6))
-	hud.mensagem("O Guardião das Cinzas guarda a passagem para as Terras Sombrias.", Color(0.9, 0.6, 0.5))
+	hud.mensagem("Bosses: toque no ícone BOSS no alto da tela.", Color(0.9, 0.6, 0.5))
 	if not vocacao_escolhida and pedir_vocacao:
 		hud.abrir_vocacao.call_deferred()
 
@@ -236,9 +239,9 @@ func _gerar_spawns() -> void:
 			quantidade = rng.randi_range(1, 3)
 		for i in quantidade:
 			spawns.append({"tipo": tipo, "pos": p + Vector2(i * 34, (i % 2) * 30), "no": null})
-	for i in world.arenas_chefe.size():
-		spawns.append({"tipo": "guardiao", "pos": world.arenas_chefe[i], "no": null, "chefe": i})
-	spawns.append({"tipo": "rei_dourado", "pos": world.ARENA_REI, "no": null, "diario": true})
+	# 11/12: o Guardião das Cinzas e o Rei Dourado saíram do mapa; os bosses ficam nas arenas (ícone BOSS)
+	for id_b in Data.BOSSES:
+		spawns.append({"tipo": id_b, "pos": world.ARENAS_BOSS[id_b], "no": null, "boss": id_b})
 	_gerar_spawns_sombrios()
 	_gerar_spawns_leste()
 	_gerar_spawns_ilha()
@@ -617,6 +620,8 @@ func _gerar_spawns_sombrios() -> void:
 
 func _criar_inimigos() -> void:
 	for s in spawns:
+		if s.has("boss") and not boss_disponivel(String(s["boss"])):
+			continue
 		if s.has("chefe") and not chefe_disponivel(int(s["chefe"])):
 			continue
 		if s.has("diario") and not rei_disponivel():
@@ -649,6 +654,78 @@ func chefe_disponivel(indice: int) -> bool:
 	return false
 
 
+# ---------- bosses (arenas fora do mapa) ----------
+
+func boss_disponivel(id: String) -> bool:
+	if not bosses_mortos.has(id):
+		return true
+	if tempo_jogo - float(bosses_mortos[id]) >= float(Data.INIMIGOS[id]["volta"]):
+		bosses_mortos.erase(id)
+		return true
+	return false
+
+
+func tempo_ate_boss(id: String) -> float:
+	if boss_disponivel(id):
+		return 0.0
+	return maxf(0.0, float(Data.INIMIGOS[id]["volta"]) - (tempo_jogo - float(bosses_mortos[id])))
+
+
+## Entra na arena do boss (pelo painel BOSS). Retorna "" ou o motivo de não dar.
+func entrar_boss(id: String) -> String:
+	var d: Dictionary = Data.INIMIGOS[id]
+	if player.estado == "morto":
+		return "Você está morto."
+	if player.nivel < int(d["nivel"]):
+		return "%s é para nível %d (você está no %d)." % [d["nome"], d["nivel"], player.nivel]
+	if player.t_combate > 0.0 and world.arena_boss_em(player.global_position) == "":
+		return "Saia do combate para entrar (%d s)." % int(ceil(player.t_combate))
+	if world.arena_boss_em(player.global_position) == "":
+		volta_boss = player.global_position
+	player.global_position = world.entrada_boss(id)
+	player.entrada = Vector2.ZERO
+	bot.desligar()
+	for s in spawns:
+		if s.get("boss", "") == id:
+			var no = s["no"]
+			if boss_disponivel(id) and (no == null or not is_instance_valid(no)):
+				var e := Enemy.new()
+				e.main = self
+				e.configurar(id, s["pos"])
+				entidades.add_child(e)
+				s["no"] = e
+			elif no != null and is_instance_valid(no):
+				no.reiniciar()
+	camera_reset()
+	efeito_teleporte()
+	salvar()
+	if boss_disponivel(id):
+		hud.mensagem("Arena: %s. O portal embaixo leva de volta." % d["nome"], d["cor"])
+	else:
+		hud.mensagem("%s volta em %s. O portal embaixo leva de volta." % [d["nome"], texto_tempo(tempo_ate_boss(id))], Color(0.85, 0.8, 0.7))
+	return ""
+
+
+## Sai da arena: volta para onde estava (ou para o último renascer).
+func sair_arena_boss() -> void:
+	var destino: Vector2 = volta_boss if volta_boss != Vector2.INF and world.arena_boss_em(volta_boss) == "" else player.ponto_renascer
+	player.global_position = destino
+	player.entrada = Vector2.ZERO
+	volta_boss = Vector2.INF
+	camera_reset()
+	efeito_teleporte()
+	salvar()
+	hud.mensagem("Você saiu da arena.", Color(0.7, 0.85, 1.0))
+
+
+func _checar_portal_boss() -> void:
+	var id: String = world.arena_boss_em(player.global_position)
+	if id == "" or player.estado == "morto":
+		return
+	if player.global_position.distance_to(world.portal_boss(id)) < 50.0:
+		sair_arena_boss()
+
+
 ## O Rei Dourado (boss diário) está vivo ou já pode voltar?
 func rei_disponivel() -> bool:
 	if rei_morto_em < 0.0:
@@ -676,6 +753,18 @@ func texto_tempo(segundos: float) -> String:
 
 func _checar_volta_dos_chefes() -> void:
 	for s in spawns:
+		if s.has("boss"):
+			var id_b := String(s["boss"])
+			var no_b = s["no"]
+			if (no_b == null or not is_instance_valid(no_b)) and boss_disponivel(id_b):
+				var b := Enemy.new()
+				b.main = self
+				b.configurar(id_b, s["pos"])
+				entidades.add_child(b)
+				s["no"] = b
+				if world.arena_boss_em(player.global_position) == id_b:
+					hud.mensagem("%s voltou!" % Data.INIMIGOS[id_b]["nome"], Data.INIMIGOS[id_b]["cor"])
+			continue
 		if s.has("diario"):
 			var no_r = s["no"]
 			if (no_r == null or not is_instance_valid(no_r)) and rei_disponivel():
@@ -733,6 +822,7 @@ func _acordar_inimigos(forcar: bool = false) -> void:
 
 func _process(delta: float) -> void:
 	_acordar_inimigos()
+	_checar_portal_boss()
 	tempo_jogo += delta
 	_somar_tempo_parado(delta)
 	t_checar_chefes -= delta
@@ -974,7 +1064,7 @@ func inimigo_mais_proximo(pos: Vector2, distancia_max: float) -> Node2D:
 
 func chefe_em_combate() -> Node2D:
 	for s in spawns:
-		if s.has("chefe") or s.has("diario"):
+		if s.has("chefe") or s.has("diario") or s.has("boss"):
 			var no = s["no"]
 			if no != null and is_instance_valid(no) and no.estado != "parado" and no.estado != "voltar" \
 					and no.global_position.distance_to(player.global_position) < 900.0:
@@ -1660,8 +1750,106 @@ func task_de(tipo: String) -> Dictionary:
 	return tasks[tipo]
 
 
+# ---------- nível da hunt (Fácil / Médio / Difícil) ----------
+
+## Total de monstros desse tipo já mortos (todas as etapas da task + a atual).
+func abates_total(tipo: String) -> int:
+	if not tasks.has(tipo):
+		return 0
+	return Data.abates_ate_etapa(int(tasks[tipo]["etapa"])) + int(tasks[tipo]["feitos"])
+
+
+func nivel_hunt_de(tipo: String) -> int:
+	return int(nivel_hunt.get(tipo, 0))
+
+
+## Maior nível que esse monstro já liberou.
+func nivel_hunt_liberado(tipo: String) -> int:
+	var n := 0
+	var abates := abates_total(tipo)
+	for i in Data.NIVEIS_HUNT.size():
+		if abates >= int(Data.NIVEIS_HUNT[i]["abates"]):
+			n = i
+	return n
+
+
+func mult_hunt(tipo: String) -> Dictionary:
+	return Data.NIVEIS_HUNT[clampi(nivel_hunt_de(tipo), 0, Data.NIVEIS_HUNT.size() - 1)]
+
+
+## Botão do nível: Fácil → Médio → Difícil → Fácil, pulando o que ainda não liberou.
+func trocar_nivel_hunt(tipo: String) -> int:
+	var liberado := nivel_hunt_liberado(tipo)
+	var novo := nivel_hunt_de(tipo) + 1
+	if novo > liberado:
+		novo = 0
+	definir_nivel_hunt(tipo, novo)
+	return novo
+
+
+func definir_nivel_hunt(tipo: String, n: int) -> void:
+	n = clampi(n, 0, Data.NIVEIS_HUNT.size() - 1)
+	if n == 0:
+		nivel_hunt.erase(tipo)
+	else:
+		nivel_hunt[tipo] = n
+	_aplicar_extras_hunt(tipo)
+	# os que já estão no mapa (longe de você) passam a ser do nível novo; os perto ficam até morrer
+	for s in spawns:
+		if s["tipo"] != tipo:
+			continue
+		var no = s["no"]
+		if no != null and is_instance_valid(no) and no.vida > 0.0 and player.global_position.distance_to(no.global_position) > 1000.0:
+			no.configurar(tipo, s["pos"])
+	_criar_faltando(tipo)
+	salvar()
+
+
+## Spawns a mais do nível da hunt: entradas com "extra" no fim da lista (não mexe na ordem dos outros).
+func _aplicar_extras_hunt(tipo: String) -> void:
+	var i := spawns.size() - 1
+	while i >= 0:
+		var s: Dictionary = spawns[i]
+		if s["tipo"] == tipo and s.has("extra"):
+			var no = s["no"]
+			if no != null and is_instance_valid(no):
+				no.queue_free()
+			spawns.remove_at(i)
+		i -= 1
+	var qtd: float = float(mult_hunt(tipo)["qtd"])
+	if qtd <= 0.0:
+		return
+	var originais: Array = spawns.filter(func(x): return x["tipo"] == tipo and not x.has("chefe") and not x.has("diario"))
+	var conta := 0.0
+	for k in originais.size():
+		conta += qtd
+		while conta >= 1.0:
+			conta -= 1.0
+			var base: Vector2 = originais[k]["pos"]
+			var p := base
+			for tentativa in 8:
+				var q := base + Vector2.from_angle(TAU * (k * 0.37 + tentativa * 0.125)) * (55.0 + 10.0 * tentativa)
+				if not world.is_agua(q) and world.estado_em(q) == world.estado_em(base) and world.nome_regiao(q) == world.nome_regiao(base):
+					p = q
+					break
+			spawns.append({"tipo": tipo, "pos": p, "no": null, "extra": true})
+
+
+func _criar_faltando(tipo: String) -> void:
+	for s in spawns:
+		if s["tipo"] != tipo or s.has("morto_em"):
+			continue
+		var no = s["no"]
+		if no == null or not is_instance_valid(no):
+			var e := Enemy.new()
+			e.main = self
+			e.configurar(tipo, s["pos"])
+			entidades.add_child(e)
+			s["no"] = e
+
+
 func _contar_task(tipo: String) -> void:
-	if not Data.INIMIGOS.has(tipo) or tipo == "guardiao":
+	if not Data.INIMIGOS.has(tipo) or tipo == "guardiao" or Data.INIMIGOS[tipo].get("boss", false):
 		return
 	var t := task_de(tipo)
 	t["feitos"] = int(t["feitos"]) + 1
@@ -1712,6 +1900,8 @@ func texto_flutuante(texto: String, pos: Vector2, cor: Color, tipo := "") -> voi
 ## Dano em todos os monstros dentro do raio. Retorna quantos foram atingidos.
 func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar := true) -> int:
 	var acertos := 0
+	# crítico sorteado uma vez para a magia inteira: se sair, todos os atingidos levam crítico juntos
+	var crit := 1 if player != null and randf() < player.chance_critico() else 0
 	for e in get_tree().get_nodes_in_group("inimigos"):
 		if e.vida <= 0.0:
 			continue
@@ -1719,8 +1909,10 @@ func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar 
 			var d := dano
 			if variar:
 				d = int(round(dano * randf_range(0.85, 1.15)))
-			e.receber_dano(maxi(1, d), origem, 0.25)
+			e.receber_dano(maxi(1, d), origem, 0.25, crit)
 			acertos += 1
+	if crit == 1 and acertos > 0:
+		texto_flutuante("CRÍTICO!", centro + Vector2(0, -40), Color(1.0, 0.25, 0.2), "critico_area")
 	return acertos
 
 
@@ -1747,14 +1939,18 @@ func tremer_camera(forca: float) -> void:
 
 
 func inimigo_morreu(e: Node2D) -> void:
-	var def: Dictionary = e.def
+	var def: Dictionary = e.def   # já vem com vida/dano/XP do nível da hunt (enemy.configurar)
 	player.ganhar_xp(int(def["xp"]))
 	caca_fora.matou(e.tipo)
 	_contar_task(e.tipo)
 	texto_flutuante("+%d XP" % int(def["xp"]), e.global_position + Vector2(0, -40), Color(0.6, 1, 0.6))
 	var itens := {}
+	var raro := float(def.get("mult_raro", 1.0))
 	for linha in def["loot"]:
-		if randf() < float(linha[1]):
+		var chance := float(linha[1])
+		if raro > 1.0 and (Data.equipavel(linha[0]) or linha[0] == "fragmento_dourado"):
+			chance *= raro
+		if randf() < chance:
 			itens[linha[0]] = randi_range(int(linha[2]), int(linha[3]))
 	# forja: todo monstro pode deixar minério de ferro (os mais fortes deixam mais)
 	if randf() < Data.CHANCE_MINERIO:
@@ -1765,15 +1961,33 @@ func inimigo_morreu(e: Node2D) -> void:
 		saco.itens = itens
 		saco.position = e.global_position
 		entidades.add_child.call_deferred(saco)
-	if itens.has("fragmento_dourado") and e.tipo != "rei_dourado":
+	if itens.has("fragmento_dourado") and e.tipo != "rei_dourado" and not def.get("boss", false):
 		# raro fora do Rei (Bahia): avisa bem, para não passar batido
 		texto_flutuante("FRAGMENTO DOURADO!", e.global_position + Vector2(0, -62), Color(1, 0.84, 0.22), "ouro")
 		hud.mensagem("Caiu um FRAGMENTO DOURADO! (%d juntam 1 peça no ferreiro)" % Data.FRAGMENTOS_POR_PECA, Color(1, 0.86, 0.2))
 	for s in spawns:
-		if s["no"] == e and not s.has("chefe") and not s.has("diario"):
+		if s["no"] == e and not s.has("chefe") and not s.has("diario") and not s.has("boss"):
 			s["morto_em"] = tempo_jogo
 			break
-	if e.tipo == "rei_dourado":
+	if def.get("boss", false):
+		bosses_mortos[e.tipo] = tempo_jogo
+		chefe_derrotado = true
+		var premio := ""
+		if def.get("dourado", false) and randf() < Data.CHANCE_PECA_OURO:
+			var pecas_d: Array = Data.pecas_ouro(player.vocacao)
+			premio = pecas_d[randi() % pecas_d.size()]
+		elif def.has("peca") and randf() < float(def["peca"][1]):
+			premio = Data.peca_aleatoria(int(def["peca"][0]), player.vocacao)
+		if premio != "":
+			_saco_extra(e.global_position, premio)
+		hud.mensagem("Ele volta em %s." % texto_tempo(float(def["volta"])), Color(0.9, 0.8, 0.5))
+		if premio != "":
+			hud.mensagem("PRÊMIO: %s!" % Data.nome_item(premio), Data.RARIDADES[Data.raridade(premio)]["cor"])
+		hud.mensagem("%s CAIU!" % String(def["nome"]).to_upper(), def["cor"])
+		texto_flutuante("VITÓRIA!", e.global_position + Vector2(0, -90), def["cor"], "critico_area")
+		tremer_camera(18.0)
+		salvar()
+	elif e.tipo == "rei_dourado":
 		rei_morto_em = tempo_jogo
 		chefe_derrotado = true
 		var peca := ""
@@ -1901,11 +2115,14 @@ func salvar() -> void:
 		"chefe_derrotado": chefe_derrotado,
 		"chefes_mortos": chefes_mortos,
 		"rei_morto_em": rei_morto_em,
+		"bosses_mortos": bosses_mortos,
+		"volta_boss": [volta_boss.x, volta_boss.y] if volta_boss != Vector2.INF else [],
 		"tempo_jogo": tempo_jogo,
 		"relogio": Time.get_unix_time_from_system(),
 		"skills": player.skills,
 		"construidas": construidas,
 		"tasks": tasks,
+		"nivel_hunt": nivel_hunt,
 		"tasks_concluidas": tasks_concluidas,
 		"premium": premium,
 		"premium_v6": true,
@@ -2015,6 +2232,13 @@ func _carregar() -> void:
 			if Data.INIMIGOS.has(tipo) and lista_t[tipo] is Dictionary:
 				tasks[tipo] = {"etapa": int(lista_t[tipo].get("etapa", 0)), "feitos": int(lista_t[tipo].get("feitos", 0))}
 	tasks_concluidas = int(dados.get("tasks_concluidas", dados.get("tarefas_concluidas", 0)))
+	nivel_hunt = {}
+	var niveis_h = dados.get("nivel_hunt", {})
+	if niveis_h is Dictionary:
+		for tipo_h in niveis_h.keys():
+			if Data.INIMIGOS.has(tipo_h) and int(niveis_h[tipo_h]) > 0:
+				nivel_hunt[tipo_h] = mini(int(niveis_h[tipo_h]), nivel_hunt_liberado(tipo_h))
+				_aplicar_extras_hunt(tipo_h)
 	# premium infinito do dono: saves antigos (sem "premium_v6") voltam com premium ligado
 	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
 	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
@@ -2040,6 +2264,14 @@ func _carregar() -> void:
 	if kits is Array:
 		player.kits_recebidos = kits.duplicate()
 	rei_morto_em = float(dados.get("rei_morto_em", -1.0))
+	bosses_mortos = {}
+	var mortos_b = dados.get("bosses_mortos", {})
+	if mortos_b is Dictionary:
+		for k_b in mortos_b.keys():
+			if Data.INIMIGOS.has(k_b):
+				bosses_mortos[String(k_b)] = float(mortos_b[k_b])
+	var vb = dados.get("volta_boss", [])
+	volta_boss = Vector2(float(vb[0]), float(vb[1])) if vb is Array and vb.size() == 2 else Vector2.INF
 	chefes_mortos = {}
 	var mortos = dados.get("chefes_mortos", {})
 	if typeof(mortos) == TYPE_DICTIONARY:

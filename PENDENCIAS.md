@@ -2,14 +2,18 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (11/12, manhã 2)
-- [x] Guerreiro lurando no ritmo do grupo (não deixa monstro para trás).
-- [x] Círculo de caça até 800 m; respawn 2 min; mais monstros na Bahia.
-- [x] Fragmento dourado raro nos monstros da Bahia.
-- [x] Crítico, roubo e esquiva sinalizados com selo/ícone.
-- [x] Magias por elemento com opções de animação (página "Magias para aprovar").
+## Feito (11/12, tarde)
+- [x] Nível da hunt Fácil/Médio/Difícil por monstro (libera com 2.500 e 50.000 abates), botão nas Tasks e na wiki Hunts.
+- [x] Bug da mochila que descia para fora da tela com ela cheia: Fechar fixo embaixo, coluna do equipamento com rolagem, texto longo corta com "…".
+- [x] Crítico sorteado uma vez por magia em área: todos levam crítico juntos e aparece um "CRÍTICO!" grande no centro.
+- [x] 4 bosses em arenas fora do mapa (Lobisomem Branco 100, Colosso de Cristal 200, Anjo Caído 300, Dragão Dourado 350), ícone BOSS, magias grandes.
+- [x] Guardião das Cinzas e Rei Dourado saíram do mapa (o Dragão Dourado ficou no lugar do Rei para o set dourado).
 
 ## A fazer
+- [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
+- [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
+- [ ] Ver o lag nas arenas com as magias grandes dos bosses (no xvfb não dá para medir FPS de verdade).
+- [ ] Mais bosses depois (o dono disse "por enquanto" 100/200/300/350). Os outros 8 rascunhos estão em `scripts/visual_chefes.gd` (vitrine `tests/vitrine_chefes.gd`).
 - [x] Dono escolheu as animações das magias (em `Data.ESTILO_MAGIA`); crítico mais discreto (só "CRÍTICO" em vermelho).
 - [ ] Ver no celular a hunt do guerreiro com os monstros mais rápidos e se arqueiro/mago ainda conseguem kitar (monstros corpo a corpo fortes ~150).
 - [ ] Ver se os avisos de ataque discretos ainda dão para esquivar jogando na mão.

@@ -139,10 +139,10 @@ func tamanho_grupo() -> int:
 	var p: Node = main.player
 	var n := 0
 	for e in get_tree().get_nodes_in_group("inimigos"):
-		if not e.visible or e.eh_chefe or e.estado in ["parado", "voltar"]:
+		if not e.visible or (e.eh_chefe and not _boss_da_arena(e)) or e.estado in ["parado", "voltar"]:
 			continue
 		if e.global_position.distance_to(p.global_position) < RAIO_GRUPO:
-			n += 1
+			n += 99 if e.eh_chefe else 1   # boss da arena: já é o "grupo" inteiro (não fica esperando lurar)
 	return n
 
 
@@ -348,7 +348,7 @@ func _ritmo_do_grupo(p: Node) -> float:
 func _perseguidores(p: Node, raio: float) -> Array:
 	var lista: Array = []
 	for e in get_tree().get_nodes_in_group("inimigos"):
-		if not e.visible or e.eh_chefe or e.is_queued_for_deletion() or e.estado in ["parado", "voltar"]:
+		if not e.visible or (e.eh_chefe and not _boss_da_arena(e)) or e.is_queued_for_deletion() or e.estado in ["parado", "voltar"]:
 			continue
 		if e.global_position.distance_to(p.global_position) < raio:
 			lista.append(e)
@@ -548,13 +548,20 @@ func _custo_cura(p: Node) -> float:
 	return p.custo_magia(lista[1]) if lista.size() > 1 else 0.0
 
 
+## Boss na arena onde o jogador está: o bot luta com ele (os chefes do mapa ele continua evitando).
+func _boss_da_arena(e: Node) -> bool:
+	return e.def.get("boss", false) and main.world.arena_boss_em(main.player.global_position) == e.tipo
+
+
 func _escolher_alvo() -> Node2D:
 	var p: Node = main.player
 	var melhor: Node2D = null
 	var melhor_d := RAIO_BUSCA
 	for e in get_tree().get_nodes_in_group("inimigos"):
-		if e.eh_chefe or e.is_queued_for_deletion():
+		if (e.eh_chefe and not _boss_da_arena(e)) or e.is_queued_for_deletion():
 			continue
+		if _boss_da_arena(e):
+			return e
 		# monstro já atrás do jogador sempre conta (defende-se); os outros só dentro da área
 		if e.estado == "parado" and not na_area(e.global_position):
 			continue

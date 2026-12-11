@@ -30,6 +30,14 @@
   biomas por `bioma_ba` (divisas tremidas), chão em `_celula_bahia`, rio `RIO_SF`/`SOBRADINHO`. Acampamentos `SALVADOR` (barco, `CAIS_BA`),
   `JUAZEIRO`, `BARREIRAS`. Spawns `main.HORDAS_BA`/`FORTES_BA` com grade (`_perto_na_grade`). Árvores mandacaru/seca/cerrado/mata.
   Teto: lurar > 15 mil e ≤ 25 mil, um por um > 35 mil e ≤ 60 mil (estado novo nunca mais fraco que o anterior). Print: `tests/captura_bahia.gd`.
+- Bosses (11/12): fora do mapa, `world.ARENAS_BOSS`/`RAIO_ARENA_BOSS`/`ZONA_BOSS` (buraco no retângulo de colisão embaixo do mapa antigo),
+  `arena_boss_em`, `portal_boss`, `entrada_boss`. Defs com `"boss": true`, `nivel`, `volta`, `desenho` (visual_chefes.gd), `magias` (boss_magia.gd),
+  `peca`; ordem em `Data.BOSSES`. `main.entrar_boss`/`sair_arena_boss`/`boss_disponivel`/`bosses_mortos` (salvo), `volta_boss`.
+  Spawns com `"boss": id`. Painel "bosses" no hud (ícone BOSS). Bot luta com o boss da arena (`bot._boss_da_arena`). Guardião/Rei: `fora`, não nascem.
+  Medir: `godot --headless --fixed-fps 60 -s res://tests/boss_luta.gd -- boss voc nivel segundos`. Prints: `tests/captura_bosses.gd`.
+- Nível da hunt (11/12): `Data.NIVEIS_HUNT`, `main.nivel_hunt` (salvo), `abates_total`, `trocar_nivel_hunt`, `definir_nivel_hunt`; spawns a mais
+  com `"extra"` no fim da lista; `enemy.configurar` multiplica vida/dano/XP (def duplicado, `mult_raro`). Medir: `tests/hunt_nivel.gd` (use `--fixed-fps 60`).
+- Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".
 - Sets travados: `player.sets_voc` (guerreiro/arqueiro/mago; curandeiro usa o do mago), fora da mochila. O da vocação atual é o `equip`.
@@ -63,7 +71,7 @@
   (laranja: sets solar, fênix e astral). Monstros de gelo reaproveitam os desenhos com `Visual.gelo`.
   Dourado (raridade 5, acima do laranja): sets Rei Dourado/Falcão Dourado/Sol Eterno (`Data.PECAS_OURO`, `pecas_ouro(vocacao)`),
   estilos "real"/"falcao"/"sol" no visual.gd, aura com o set completo (`player.set_dourado_completo()`, `Visual.aura_dourada`).
-  Só o boss diário Rei Dourado dropa: spawn com `"diario": true` em `world.ARENA_REI`, `main.rei_morto_em`/`rei_disponivel()`/`tempo_ate_rei()`
+  Peças douradas: só o Dragão Dourado (boss 350) e a troca de fragmentos. Antes era o Rei Dourado (fora do mapa desde 11/12): spawn com `"diario": true` em `world.ARENA_REI`, `main.rei_morto_em`/`rei_disponivel()`/`tempo_ate_rei()`
   (volta em `Data.TEMPO_VOLTA_REI`), fragmentos dourados → `main.trocar_fragmentos()` no ferreiro. Ataque de longe dos chefes: `raios_longe` no def (enemy).
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium(destino)` (lista `main.DESTINOS_TELEPORTE`, painel "teleporte" no hud). `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).

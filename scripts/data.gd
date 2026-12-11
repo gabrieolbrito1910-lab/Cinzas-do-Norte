@@ -746,7 +746,7 @@ const INIMIGOS := {
 	"guardiao": {
 		"nome": "Guardião das Cinzas", "vida": 1100, "dano": 38, "vel": 85.0, "raio": 40.0,
 		"xp": 1500, "aggro": 420.0, "alcance": 52.0, "preparo": 0.9, "recarga": 1.4,
-		"cor": Color(0.22, 0.2, 0.22), "chefe": true, "pancada": 0.4, "raio_pancada": 175.0,
+		"cor": Color(0.22, 0.2, 0.22), "chefe": true, "fora": true, "pancada": 0.4, "raio_pancada": 175.0,
 		"loot": [["cinza_guardiao", 1.0, 1, 1], ["pocao_vida", 1.0, 3, 3], ["armadura_sombria", 0.5, 1, 1], ["escudo_sombrio", 0.4, 1, 1],
 			["espada_sombria", 0.3, 1, 1], ["martelo_sombrio", 0.3, 1, 1], ["armadura_escamas", 0.4, 1, 1], ["arco_elfico", 0.3, 1, 1],
 			["manto_druida", 0.4, 1, 1], ["cajado_druida", 0.3, 1, 1]],
@@ -757,17 +757,80 @@ const INIMIGOS := {
 	"rei_dourado": {
 		"nome": "Rei Dourado", "vida": 100000, "dano": 1100, "vel": 105.0, "raio": 30.0,
 		"xp": 80000, "aggro": 520.0, "alcance": 46.0, "preparo": 0.7, "recarga": 1.2,
-		"cor": Color(1.0, 0.84, 0.22), "chefe": true, "pancada": 0.3, "raio_pancada": 220.0,
+		"cor": Color(1.0, 0.84, 0.22), "chefe": true, "fora": true, "pancada": 0.3, "raio_pancada": 220.0,
 		"raios_longe": 560.0, "projetil": "sagrado", "rajada": 3, "dano_longe": 520,
 		"humanoide": true,
 		"equip": {"arma": "espada_real", "escudo": "escudo_real", "elmo": "coroa_dourada", "armadura": "armadura_real", "calca": "calca_real", "botas": "botas_reais", "capa": "capa_real"},
 		"loot": [["moedas", 1.0, 3000, 6000], ["fragmento_dourado", 1.0, 2, 2], ["pocao_vida", 1.0, 5, 8], ["pocao_mana", 1.0, 5, 8], ["cinza_guardiao", 1.0, 2, 3]],
 	},
+	# ----- bosses (11/12): ficam fora do mapa, cada um na sua arena (world.ARENAS_BOSS), entra pelo ícone BOSS.
+	# "nivel" = nível mínimo para entrar. "volta" = segundos até renascer. "desenho" = visual_chefes.gd.
+	# "magias": magias grandes e chamativas (boss_magia.gd): padrao circulo (no jogador) / chuva (várias em volta do
+	# jogador) / anel (em volta do boss) / linha (do boss até o jogador). dano = fração do dano do boss.
+	# "peca": [raridade, chance] = uma peça dessa cor da sua vocação.
+	"lobisomem_branco": {
+		"nome": "Lobisomem Branco", "nivel": 100, "volta": 3600.0, "desenho": "lobisomem",
+		"vida": 180000, "dano": 800, "vel": 125.0, "raio": 58.0, "xp": 150000, "aggro": 900.0, "alcance": 64.0,
+		"preparo": 0.6, "recarga": 1.0, "cor": Color(0.92, 0.92, 0.9), "chefe": true, "boss": true, "pancada": 0.25, "raio_pancada": 230.0,
+		"magias": [
+			{"padrao": "anel", "fx": "giro", "variante": 2, "raio": 340.0, "dano": 1.6, "cor": Color(0.85, 0.95, 1.0), "nome": "Uivo"},
+			{"padrao": "linha", "fx": "golpe", "variante": 2, "raio": 120.0, "dano": 1.3, "n": 5, "cor": Color(1.0, 0.35, 0.3), "nome": "Garras"},
+			{"padrao": "chuva", "fx": "terremoto", "variante": 2, "raio": 130.0, "dano": 1.2, "n": 5, "cor": Color(0.9, 0.9, 0.95), "nome": "Salto"},
+		],
+		"intervalo_magia": 4.5,
+		"loot": [["moedas", 1.0, 8000, 15000], ["pocao_vida", 1.0, 6, 10], ["pocao_mana", 1.0, 6, 10], ["minerio_ferro", 1.0, 20, 40], ["fragmento_dourado", 0.08, 1, 1]],
+		"peca": [3, 0.6],
+	},
+	"colosso_cristal": {
+		"nome": "Colosso de Cristal", "nivel": 200, "volta": 7200.0, "desenho": "colosso",
+		"vida": 520000, "dano": 1380, "vel": 95.0, "raio": 68.0, "xp": 450000, "aggro": 900.0, "alcance": 72.0,
+		"preparo": 0.9, "recarga": 1.3, "cor": Color(0.35, 0.65, 1.0), "chefe": true, "boss": true, "pancada": 0.35, "raio_pancada": 260.0,
+		"raios_longe": 620.0, "projetil": "gelo", "rajada": 3, "dano_longe": 750,
+		"magias": [
+			{"padrao": "chuva", "fx": "terremoto", "variante": 3, "raio": 150.0, "dano": 1.4, "n": 6, "cor": Color(0.45, 0.75, 1.0), "nome": "Chuva de cristais"},
+			{"padrao": "circulo", "fx": "terremoto", "variante": 2, "raio": 300.0, "dano": 1.8, "cor": Color(0.5, 0.8, 1.0), "nome": "Espinhos de cristal"},
+			{"padrao": "anel", "fx": "terremoto", "variante": 1, "raio": 380.0, "dano": 1.5, "cor": Color(0.6, 0.85, 1.0), "nome": "Terremoto"},
+		],
+		"intervalo_magia": 4.5,
+		"loot": [["moedas", 1.0, 20000, 35000], ["pocao_vida", 1.0, 8, 14], ["pocao_mana", 1.0, 8, 14], ["minerio_ferro", 1.0, 40, 70], ["fragmento_dourado", 0.5, 1, 1]],
+		"peca": [4, 0.5],
+	},
+	"anjo_caido": {
+		"nome": "Anjo Caído", "nivel": 300, "volta": 14400.0, "desenho": "anjo",
+		"vida": 1050000, "dano": 1880, "vel": 118.0, "raio": 62.0, "xp": 1000000, "aggro": 950.0, "alcance": 70.0,
+		"preparo": 0.65, "recarga": 1.1, "cor": Color(0.7, 0.35, 0.95), "chefe": true, "boss": true, "pancada": 0.3, "raio_pancada": 250.0,
+		"raios_longe": 650.0, "projetil": "sagrado", "rajada": 4, "dano_longe": 940,
+		"magias": [
+			{"padrao": "chuva", "fx": "chuva", "variante": 1, "raio": 140.0, "dano": 1.4, "n": 8, "cor": Color(0.8, 0.5, 1.0), "nome": "Chuva de luz"},
+			{"padrao": "linha", "fx": "chuva", "variante": 3, "raio": 130.0, "dano": 1.5, "n": 6, "cor": Color(0.95, 0.8, 1.0), "nome": "Estrelas caídas"},
+			{"padrao": "anel", "fx": "chuva", "variante": 2, "raio": 400.0, "dano": 1.6, "cor": Color(0.7, 0.35, 0.95), "nome": "Círculo profano"},
+		],
+		"intervalo_magia": 4.0,
+		"loot": [["moedas", 1.0, 40000, 70000], ["pocao_vida", 1.0, 10, 16], ["pocao_mana", 1.0, 10, 16], ["minerio_ferro", 1.0, 60, 100], ["fragmento_dourado", 1.0, 1, 2]],
+		"peca": [4, 0.8],
+	},
+	# o Dragão Dourado substituiu o Rei Dourado: uma vez por dia, sempre fragmentos e às vezes uma peça dourada
+	"dragao_dourado": {
+		"nome": "Dragão Dourado", "nivel": 350, "volta": 86400.0, "desenho": "dragao", "dourado": true,
+		"vida": 1600000, "dano": 2250, "vel": 112.0, "raio": 72.0, "xp": 1800000, "aggro": 1000.0, "alcance": 78.0,
+		"preparo": 0.7, "recarga": 1.15, "cor": Color(1.0, 0.84, 0.22), "chefe": true, "boss": true, "pancada": 0.3, "raio_pancada": 280.0,
+		"raios_longe": 680.0, "projetil": "fogo", "rajada": 4, "dano_longe": 1120,
+		"magias": [
+			{"padrao": "chuva", "fx": "explosao", "variante": 2, "raio": 160.0, "dano": 1.4, "n": 8, "cor": Color(1.0, 0.7, 0.2), "nome": "Chuva de meteoros"},
+			{"padrao": "linha", "fx": "explosao", "variante": 3, "raio": 130.0, "dano": 1.6, "n": 7, "cor": Color(1.0, 0.85, 0.3), "nome": "Sopro dourado"},
+			{"padrao": "circulo", "fx": "explosao", "variante": 1, "raio": 340.0, "dano": 2.0, "cor": Color(1.0, 0.9, 0.4), "nome": "Explosão solar"},
+		],
+		"intervalo_magia": 3.8,
+		"loot": [["moedas", 1.0, 60000, 100000], ["fragmento_dourado", 1.0, 3, 3], ["pocao_vida", 1.0, 12, 18], ["pocao_mana", 1.0, 12, 18], ["minerio_ferro", 1.0, 80, 140]],
+	},
 }
+
+## Bosses na ordem do painel (nível mínimo).
+const BOSSES := ["lobisomem_branco", "colosso_cristal", "anjo_caido", "dragao_dourado"]
 
 ## Boss diário: volta 24 h depois de morto (tempo real, conta com o jogo fechado).
 const TEMPO_VOLTA_REI := 86400.0
-## Chance de o Rei deixar uma peça dourada (da vocação de quem matou).
+## Chance do Dragão Dourado (antes o Rei) deixar uma peça dourada (da vocação de quem matou).
 const CHANCE_PECA_OURO := 0.2
 ## Fragmentos dourados para trocar por uma peça no ferreiro.
 const FRAGMENTOS_POR_PECA := 10
@@ -943,6 +1006,25 @@ func nome_item(id: String) -> String:
 ## De qual vocação é uma peça (pelos atributos): "guerreiro", "arqueiro", "mago" ou "" (arma ou sem atributos).
 ## Mago e curandeiro usam as mesmas peças ("mago").
 ## Botas: as do guerreiro têm muita vida para pouca velocidade; as do arqueiro, o contrário.
+## Peça de equipamento sorteada dessa raridade que serve para a vocação (prêmio dos bosses).
+func peca_aleatoria(rar: int, vocacao: String) -> String:
+	var fam := "mago" if vocacao == "curandeiro" else vocacao
+	var armas := {"guerreiro": ["espada", "machado", "clava"], "arqueiro": ["arco"], "mago": ["cajado"]}
+	var lista: Array = []
+	for id in ITENS_BASE.keys():
+		if int(RARIDADE_ITEM.get(id, -1)) != rar or ITENS_BASE[id].get("guardado", false) or not equipavel(id):
+			continue
+		var it: Dictionary = ITENS_BASE[id]
+		if String(it.get("slot", "")) == "arma":
+			if String(it.get("classe", "")) in armas.get(fam, []):
+				lista.append(id)
+		elif familia_item(id) == fam:
+			lista.append(id)
+	if lista.is_empty():
+		return ""
+	return lista[randi() % lista.size()]
+
+
 func familia_item(id: String) -> String:
 	if not ITENS.has(id):
 		return ""
@@ -1061,6 +1143,17 @@ func preco_compra(id: String) -> int:
 const ETAPAS_TASK := [25, 50, 100, 250, 500, 1000, 2000, 5000, 10000]
 const PERCENTUAL_TASK := 0.20
 
+## Nível da hunt por monstro (dono 11/12): libera com o total de abates daquele monstro.
+## Monstro mais forte e um pouco mais de monstros (até umas 20–25 por lurada), sem encher demais para não travar.
+## Meta do bot Fácil ~5kk/h, Médio ~7kk/h (+40%), Difícil ~10kk/h (+100%). Medido 11/12 (tests/hunt_nivel.gd):
+## a maior parte do ganho vem de ter mais monstros por lurada (menos tempo andando); o resto do XP a mais.
+## qtd = monstros a mais por spawn (0,5 = metade dos spawns ganha um irmão). raro = multiplica a chance de equipamento e fragmento.
+const NIVEIS_HUNT := [
+	{"nome": "Fácil", "abates": 0, "vida": 1.0, "dano": 1.0, "xp": 1.0, "qtd": 0.0, "raro": 1.0, "cor": Color(0.6, 0.9, 0.6)},
+	{"nome": "Médio", "abates": 2500, "vida": 1.15, "dano": 1.15, "xp": 1.15, "qtd": 0.25, "raro": 1.1, "cor": Color(1.0, 0.8, 0.35)},
+	{"nome": "Difícil", "abates": 50000, "vida": 1.3, "dano": 1.3, "xp": 1.35, "qtd": 0.5, "raro": 1.25, "cor": Color(1.0, 0.4, 0.3)},
+]
+
 
 func etapa_task(indice: int) -> int:
 	if indice < ETAPAS_TASK.size():
@@ -1074,6 +1167,14 @@ func etapa_task(indice: int) -> int:
 		1:
 			return base * 5
 	return base * 10
+
+
+## Abates somados de todas as etapas já fechadas (para liberar o nível da hunt).
+func abates_ate_etapa(etapa: int) -> int:
+	var total := 0
+	for i in etapa:
+		total += etapa_task(i)
+	return total
 
 
 func premio_task(tipo: String, indice: int) -> int:

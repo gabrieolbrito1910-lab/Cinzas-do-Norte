@@ -81,7 +81,7 @@ func _estimar() -> Dictionary:
 	var conta := {}
 	var total := 0
 	for sp in main.spawns:
-		if Data.INIMIGOS.has(sp["tipo"]) and not sp.has("chefe") and not sp.get("diario", false) \
+		if Data.INIMIGOS.has(sp["tipo"]) and not sp.has("chefe") and not sp.get("diario", false) and not sp.has("boss") \
 				and centro.distance_to(sp["pos"]) < raio:
 			conta[sp["tipo"]] = int(conta.get(sp["tipo"], 0)) + 1
 			total += 1
@@ -205,7 +205,7 @@ func pronto() -> bool:
 func xp_por_hora() -> int:
 	var total := 0.0
 	for tipo in taxas.get("mortes", {}).keys():
-		total += float(taxas["mortes"][tipo]) * float(Data.INIMIGOS[tipo]["xp"])
+		total += float(taxas["mortes"][tipo]) * float(Data.INIMIGOS[tipo]["xp"]) * float(main.mult_hunt(tipo)["xp"])
 	return int(total * 3600.0)
 
 
@@ -254,7 +254,7 @@ func creditar(segundos: float, quieto: bool = false) -> Dictionary:
 		if n <= 0 or not Data.INIMIGOS.has(tipo):
 			continue
 		mortos += n
-		p.ganhar_xp(n * int(Data.INIMIGOS[tipo]["xp"]))
+		p.ganhar_xp(int(n * float(Data.INIMIGOS[tipo]["xp"]) * float(main.mult_hunt(tipo)["xp"])))
 		for i in n:
 			main._contar_task(tipo)
 	var itens := {}

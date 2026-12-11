@@ -2,6 +2,8 @@ extends CharacterBody2D
 ## Inimigo com IA simples: vagueia, persegue, avisa o golpe (dá para esquivar) e volta para casa.
 
 const Visual = preload("res://scripts/visual.gd")
+const VisualChefes = preload("res://scripts/visual_chefes.gd")
+const BossMagia = preload("res://scripts/boss_magia.gd")
 
 const DISTANCIA_MAX_CASA := 950.0
 const DISTANCIA_ACORDAR := 900.0
@@ -28,6 +30,7 @@ var ataque_atual := "golpe"  # golpe ou pancada (só chefe)
 var flash := 0.0
 var empurrao := Vector2.ZERO
 var furioso := false
+var t_magia := 3.0       # boss: tempo até a próxima magia grande
 var passo := 0.0
 var tempo := 0.0
 var humanoide := false
@@ -70,6 +73,16 @@ static var quadro_grade := -1
 func configurar(tipo_: String, posicao: Vector2) -> void:
 	tipo = tipo_
 	def = Data.INIMIGOS[tipo]
+	# nível da hunt (Médio/Difícil): monstro mais forte e com mais XP
+	if main != null and not def.get("chefe", false) and main.has_method("nivel_hunt_de") and main.nivel_hunt_de(tipo) > 0:
+		var m: Dictionary = main.mult_hunt(tipo)
+		def = def.duplicate()
+		def["vida"] = int(round(float(def["vida"]) * float(m["vida"])))
+		def["dano"] = float(def["dano"]) * float(m["dano"])
+		if def.has("dano_longe"):
+			def["dano_longe"] = float(def["dano_longe"]) * float(m["dano"])
+		def["xp"] = int(round(float(def["xp"]) * float(m["xp"])))
+		def["mult_raro"] = float(m["raro"])
 	vida_max = float(def["vida"])
 	vida = vida_max
 	raio = float(def["raio"])
@@ -123,6 +136,11 @@ func _physics_process(delta: float) -> void:
 	cd -= delta
 	flash -= delta
 	velocity = Vector2.ZERO
+	if def.has("magias") and jogador_vivo and estado != "parado" and estado != "voltar" and dist < 1100.0:
+		t_magia -= delta
+		if t_magia <= 0.0:
+			_magia_boss(jogador)
+			t_magia = float(def.get("intervalo_magia", 4.5)) * (0.7 if furioso else 1.0) * randf_range(0.85, 1.15)
 
 	match estado:
 		"parado":
@@ -378,15 +396,54 @@ func _executar_ataque(jogador: Node2D) -> void:
 	cd = float(def["recarga"]) * (0.75 if furioso else 1.0)
 
 
-func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0) -> void:
+## critico_golpe: -1 = sorteia aqui (golpe num alvo só); 0/1 = o golpe em área já sorteou uma vez para todos
+## (main.dano_area: dono 11/12, "quando a magia sai com crítico, todos tomam crítico ao mesmo tempo").
+## Magia grande do boss (boss_magia.gd): aviso forte na cor do boss e impacto com o efeito grande.
+func _magia_boss(jogador: Node2D) -> void:
+	var lista: Array = def["magias"]
+	var m: Dictionary = lista[randi() % lista.size()]
+	var dano_m := float(def["dano"]) * float(m.get("dano", 1.0))
+	var r := float(m.get("raio", 150.0))
+	var alvo: Vector2 = jogador.global_position + jogador.velocity * 0.4
+	var pontos: Array = []   # [posição, atraso]
+	match String(m["padrao"]):
+		"circulo":
+			pontos.append([alvo, 1.2])
+		"anel":
+			pontos.append([global_position, 1.3])
+		"chuva":
+			var n := int(m.get("n", 5))
+			pontos.append([alvo, 1.1])
+			for i in n - 1:
+				pontos.append([alvo + Vector2.from_angle(randf() * TAU) * randf_range(r * 1.2, r * 3.2), 1.0 + i * 0.12])
+		"linha":
+			var n := int(m.get("n", 5))
+			var dir := (alvo - global_position).normalized()
+			for i in n:
+				pontos.append([global_position + dir * (raio + r * 0.6 + i * r * 1.5), 0.8 + i * 0.13])
+	for pt in pontos:
+		var mg := BossMagia.new()
+		mg.main = main
+		mg.position = pt[0]
+		mg.raio = r
+		mg.dano = dano_m
+		mg.cor = m.get("cor", Color(1, 0.5, 0.2))
+		mg.fx = String(m.get("fx", "explosao"))
+		mg.variante = int(m.get("variante", 1))
+		mg.atraso = float(pt[1])
+		main.entidades.add_child(mg)
+	main.texto_flutuante(String(m.get("nome", "")).to_upper() + "!", global_position + Vector2(0, -raio - 60), m.get("cor", Color(1, 0.5, 0.2)), "critico_area")
+
+
+func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0, critico_golpe := -1) -> void:
 	if vida <= 0.0:
 		return
 	# todo dano em monstro vem do jogador: crítico e roubo (set dourado)
 	var jog: Node = main.player
 	var critico := false
-	if jog != null and randf() < jog.chance_critico():
+	if critico_golpe == 1 or (critico_golpe == -1 and jog != null and randf() < jog.chance_critico()):
 		qtd = int(round(qtd * Data.DANO_CRITICO))
-		critico = true
+		critico = critico_golpe == -1   # em área o aviso "CRÍTICO" sai uma vez só, no centro
 	if jog != null:
 		jog.ao_acertar(mini(qtd, int(ceil(vida))))
 	vida -= qtd
@@ -458,7 +515,13 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_barra_vida()
 			return
-	if humanoide:
+	if def.has("desenho"):
+		# boss: desenho grande e trabalhado (visual_chefes.gd), feito para uns 50 de raio
+		draw_set_transform_matrix(main.matriz_em_pe(olhar, raio / 50.0))
+		VisualChefes.desenhar(self, String(def["desenho"]), tempo * (1.5 if furioso else 1.0))
+		if flash > 0.0:
+			draw_circle(Vector2.ZERO, 50.0, Color(1, 1, 1, 0.25))
+	elif humanoide:
 		draw_set_transform_matrix(main.matriz_em_pe(olhar, raio / 13.0))
 		Visual.personagem(self, def["equip"], _anim_humanoide())
 	else:
