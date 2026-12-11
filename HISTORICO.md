@@ -10,7 +10,7 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 **Pedido:** "Pernambuco já ficou fraco" (nível 300): criar o estado ao lado, eu escolho qual e digo os biomas. Escolhi a Bahia; o dono
 aceitou com o teto que sugeri (25 mil lurar, 60 mil um por um) e mínimo acima de Pernambuco (15 mil e 35 mil): nada mais fraco que PE.
 
-**Feito** (commit deste registro):
+**Feito** (commit 72c62c6):
 - Bahia com o contorno real (19400 x 19800 px). A divisa com Pernambuco usa os mesmos pontos e não tem parede: dá para ir a pé
   (`world.bordas_externas`, borda virou segmentos). Costa com os pontos do contorno do Brasil (2 pontos novos na costa).
 - Biomas com divisas tremidas: caatinga (mandacaru e arbusto seco), cerrado (árvore torta), Chapada Diamantina (pedra), Mata Atlântica
