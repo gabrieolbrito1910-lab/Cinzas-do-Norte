@@ -18,6 +18,24 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
     com aviso na tela ("Carranca agora no Médio!"). Saves que já liberaram sobem ao carregar. "Pela quantidade de bicho,
     o boneco já está forte o suficiente." O botão vira só informação (nível atual e quanto falta pro próximo);
     deixar um jeito de baixar manualmente só se o dono pedir.
+  - **Guerreiro solta magia enquanto lura (dono, 11/12 23:42):** "nunca parar de usar habilidade andando com monstros perto".
+    Hoje, com `bot.juntando`, o bot só anda e dá `return` (bot.gd, passo 4) — não ataca nada; e no "Sobraram N: puxando mais"
+    ele deixa para trás monstro que morria com mais 1 magia. Fazer: durante o lurar, se a magia (single ou área) estiver pronta e houver
+    monstro no alcance, soltar sem parar de andar; dar prioridade ao monstro que morre com 1 golpe; o fôlego para lurar continua
+    reservado (não gastar a ponto de ficar sem fôlego para correr). Medir antes/depois com `tests/lure_guerreiro.gd` (XP/h e quantos desistem).
+  - **Casa de caça com XP offline (dono, 11/12 23:42; "serviceiros de caça / funcionários"):** construir uma casa no meio da hunt;
+    a casa guarda o RECORDE de XP/hora daquela hunt e sobe sozinha quando o jogador bate um valor maior; depois de instalada,
+    rende essa XP o tempo todo, mesmo deslogado. Por enquanto sem teto e sem custo (balancear depois: teto, custo, funcionários).
+    Sugestões passadas ao dono (aguardando resposta):
+    1. Recorde medido na média de 10 min (a janela que o `caca_fora.gd` já usa), não num pico de 1 minuto, para não inflar.
+    2. Só conta o recorde caçando dentro do círculo da casa (mesma hunt), para a casa não "copiar" XP de outra hunt.
+    3. Não somar com a caça minimizada: fora do jogo, credita o MAIOR dos dois (casa ou bot ligado), nunca os dois juntos.
+    4. Uma casa ativa por vez (ou várias, mas só a melhor rende), senão vira casa em toda hunt.
+    5. Ao entrar: aviso "Sua casa no [lugar] rendeu X de XP em Yh". Painel da casa com o recorde, o total rendido e a hunt.
+    6. Usar o relógio real (unix) salvo; se o relógio do celular voltar para trás, não credita negativo.
+    7. Só XP por enquanto (sem loot e sem skill). Futuro: funcionário caçador com nível, salário e teto (o "serviceiro").
+    Perguntas abertas: só XP ou também loot/moedas? Pode haver mais de uma casa? A casa de caça é a mesma "Casa de madeira"
+    de hoje (40 madeiras) ou um prédio novo?
 - [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
 - [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
 - [ ] Ver o lag nas arenas com as magias grandes dos bosses (no xvfb não dá para medir FPS de verdade).
