@@ -254,6 +254,7 @@ func _gerar_spawns() -> void:
 	_gerar_spawns_ilha3()
 	_gerar_spawns_pe()
 	_gerar_spawns_ba()
+	_gerar_spawns_mg()
 
 
 ## Brasil · Pernambuco (mangue). Tudo corpo a corpo. Cada parte tem um monstro só, separada das outras por mata
@@ -354,6 +355,53 @@ func _gerar_spawns_ba() -> void:
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			marcar.call(p)
+			criados += 1
+
+
+## Brasil · Minas Gerais (12/12, nível 500+). Lurar de 30 a 42 mil XP, um por um (de longe) de 80 a 110 mil.
+## Hordas: Triângulo Mineiro (tatu-de-ferro 30 mil), Zona da Mata (onça-pintada 34 mil), Quadrilátero Ferrífero
+## (minerador assombrado 38 mil), Sul de Minas (mula sem cabeça 42 mil). De longe: Serra do Espinhaço (Saci 80 mil),
+## Grande Sertão: Veredas (alma penada 95 mil), Vale do Jequitinhonha (Pisadeira 110 mil).
+const HORDAS_MG := [["triangulo", "tatu_ferro", 16], ["mata_mg", "onca_pintada", 16], ["quadrilatero", "minerador", 16], ["sul_mg", "mula_sem_cabeca", 16]]
+const FORTES_MG := [["espinhaco", "saci", 26], ["veredas", "alma_penada", 26], ["jequitinhonha", "pisadeira", 24]]
+
+
+func _gerar_spawns_mg() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_MUNDO + 9393
+	var grade := {}
+	for zona in HORDAS_MG:
+		var caixa: Rect2 = world.caixa_parte_mg(zona[0])
+		var tentativas := 0
+		var hordas := 0
+		while hordas < int(zona[2]) and tentativas < 12000:
+			tentativas += 1
+			var c := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
+			if world.estado_em(c) != "mg" or world.parte_mg(c) != zona[0] or world.folga_parte_mg(c) < FOLGA_PERTO + 150.0:
+				continue
+			if _perto_na_grade(grade, c, 480.0) or world.distancia_borda_estado(c, "mg") < 260.0 or not _lugar_livre_ilha(c):
+				continue
+			var quantidade := rng.randi_range(6, 8)
+			for i in quantidade:
+				var p := c + Vector2.from_angle(i * TAU / quantidade) * rng.randf_range(40, 120)
+				if world.is_agua(p) or world.estado_em(p) != "mg":
+					continue
+				spawns.append({"tipo": zona[1], "pos": p, "no": null})
+				_marcar_na_grade(grade, p)
+			hordas += 1
+	for zona in FORTES_MG:
+		var caixa: Rect2 = world.caixa_parte_mg(zona[0])
+		var tentativas := 0
+		var criados := 0
+		while criados < int(zona[2]) and tentativas < 12000:
+			tentativas += 1
+			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
+			if world.estado_em(p) != "mg" or world.parte_mg(p) != zona[0] or world.folga_parte_mg(p) < FOLGA_DISTANCIA:
+				continue
+			if _perto_na_grade(grade, p, 330.0) or world.distancia_borda_estado(p, "mg") < 200.0 or not _lugar_livre_ilha(p):
+				continue
+			spawns.append({"tipo": zona[1], "pos": p, "no": null})
+			_marcar_na_grade(grade, p)
 			criados += 1
 
 
@@ -1532,13 +1580,16 @@ var trocados := 0
 
 func trocar_fragmentos(id: String, qtd: int = 1) -> String:
 	trocados = 0
-	if Data.raridade(id) != 5 or Data.estrelas(id) > 0:
-		return "Essa peça não é dourada."
-	var tem := int(player.mochila.get("fragmento_dourado", 0))
-	if tem < Data.FRAGMENTOS_POR_PECA:
-		return "Precisa de %d fragmentos dourados (você tem %d)." % [Data.FRAGMENTOS_POR_PECA, tem]
-	var n := mini(maxi(qtd, 1), tem / Data.FRAGMENTOS_POR_PECA)
-	player.remover_item("fragmento_dourado", Data.FRAGMENTOS_POR_PECA * n)
+	var rar := Data.raridade(id)
+	if not Data.TROCA_FRAGMENTOS.has(rar) or Data.estrelas(id) > 0:
+		return "Essa peça não se troca por fragmentos."
+	var frag: String = Data.TROCA_FRAGMENTOS[rar][0]
+	var custo: int = Data.TROCA_FRAGMENTOS[rar][1]
+	var tem := int(player.mochila.get(frag, 0))
+	if tem < custo:
+		return "Precisa de %d %ss (você tem %d)." % [custo, Data.nome_item(frag).to_lower(), tem]
+	var n := mini(maxi(qtd, 1), tem / custo)
+	player.remover_item(frag, custo * n)
 	player.adicionar_item(id, n)
 	trocados = n
 	player.checar_melhor_item(id)
@@ -1617,6 +1668,8 @@ func preco_barco(destino: String) -> int:
 			return Data.PRECO_BARCO_PE
 		"ba":
 			return Data.PRECO_BARCO_BA
+		"mg":
+			return Data.PRECO_BARCO_MG
 		"ilha3":
 			return Data.PRECO_BARCO_ILHA3
 		"ilha":
@@ -1634,6 +1687,8 @@ func cais_de(destino: String) -> Vector2:
 			return world.CAIS_PE
 		"ba":
 			return world.CAIS_BA
+		"mg":
+			return world.CAIS_MG
 	return world.CAIS_PORTO
 
 
@@ -1641,7 +1696,8 @@ func cais_de(destino: String) -> Vector2:
 func lugar_barco() -> String:
 	var pos: Vector2 = player.global_position
 	if pos.x >= world.BR_INICIO:
-		return "ba" if world.estado_em(pos) == "ba" else "pe"
+		var est: String = world.estado_em(pos)
+		return est if est in ["ba", "mg"] else "pe"
 	if world.na_ilha3(pos):
 		return "ilha3"
 	if world.na_ilha(pos) or world.no_andar_cima(pos):
@@ -1659,7 +1715,7 @@ func viajar_para(destino: String) -> String:
 	bot.desligar()
 	camera_reset()
 	salvar()
-	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida", "pe": "a Pernambuco", "ba": "a Salvador, na Bahia"}[destino], Color(0.6, 0.85, 1.0))
+	hud.mensagem("Você chegou %s." % {"porto": "ao Porto", "ilha": "à Ilha Esquecida", "ilha3": "à Ilha Gélida", "pe": "a Pernambuco", "ba": "a Salvador, na Bahia", "mg": "a Belo Horizonte, em Minas Gerais"}[destino], Color(0.6, 0.85, 1.0))
 	return ""
 
 
@@ -1675,6 +1731,9 @@ const DESTINOS_TELEPORTE := [
 	["ba", "Salvador, Bahia (Brasil)", "Sertão, cerrado e mata · 17 a 60 mil XP"],
 	["juazeiro", "Juazeiro, Bahia", "Divisa com Pernambuco · Raso e Cangaço"],
 	["barreiras", "Barreiras, Bahia", "Oeste · cerrado e São Francisco"],
+	["mg", "Belo Horizonte, Minas (Brasil)", "Nível 500 · 30 a 110 mil XP"],
+	["montes_claros", "Montes Claros, Minas", "Norte · Espinhaço, Veredas, Jequitinhonha"],
+	["uberlandia", "Uberlândia, Minas", "Triângulo Mineiro"],
 ]
 
 
@@ -1688,6 +1747,10 @@ func posicao_teleporte(destino: String) -> Vector2:
 			return world.JUAZEIRO + Vector2(0, 120)
 		"barreiras":
 			return world.BARREIRAS + Vector2(0, 120)
+		"montes_claros":
+			return world.MONTES_CLAROS + Vector2(0, 120)
+		"uberlandia":
+			return world.UBERLANDIA + Vector2(0, 120)
 	return cais_de(destino)
 
 
@@ -2054,7 +2117,7 @@ func inimigo_morreu(e: Node2D) -> void:
 	var raro := float(def.get("mult_raro", 1.0))
 	for linha in def["loot"]:
 		var chance := float(linha[1])
-		if raro > 1.0 and (Data.equipavel(linha[0]) or linha[0] == "fragmento_dourado"):
+		if raro > 1.0 and (Data.equipavel(linha[0]) or linha[0] in Data.NAO_VENDE):
 			chance *= raro
 		if randf() < chance:
 			itens[linha[0]] = randi_range(int(linha[2]), int(linha[3]))
@@ -2087,6 +2150,8 @@ func inimigo_morreu(e: Node2D) -> void:
 		if premio != "":
 			_saco_extra(e.global_position, premio)
 		hud.mensagem("Ele volta em %s." % texto_tempo(float(def["volta"])), Color(0.9, 0.8, 0.5))
+		if itens.has("fragmento_carmesim"):
+			hud.mensagem("%d FRAGMENTOS CARMESIM! (%d trocam 1 peça mítica no ferreiro)" % [int(itens["fragmento_carmesim"]), Data.FRAGMENTOS_POR_PECA_MITICO], Data.RARIDADES[6]["cor"])
 		if premio != "":
 			hud.mensagem("PRÊMIO: %s!" % Data.nome_item(premio), Data.RARIDADES[Data.raridade(premio)]["cor"])
 		hud.mensagem("%s CAIU!" % String(def["nome"]).to_upper(), def["cor"])

@@ -933,6 +933,15 @@ static func icone(ci: CanvasItem, id: String, c: Vector2, tam: float, t: float =
 				poligono(ci, elipse(p, Vector2(10, 0) * s, Vector2(0, 4) * s), cor)
 				ci.draw_arc(p, 6 * s, 0, TAU, 12, cor.darkened(0.25), 1 * s)
 		"forja":
+			if id == "fragmento_carmesim":
+				# lasca carmesim com brasa por dentro
+				var brasa := Color(1.0, 0.5, 0.35)
+				ci.draw_circle(c, 15 * s * (0.8 + 0.2 * pulso(t)), Color(0.95, 0.15, 0.25, 0.25))
+				poligono(ci, PackedVector2Array([c + Vector2(-3, -15) * s, c + Vector2(9, -4) * s, c + Vector2(4, 14) * s, c + Vector2(-8, 6) * s, c + Vector2(-10, -6) * s]), cor)
+				poligono(ci, PackedVector2Array([c + Vector2(-3, -15) * s, c + Vector2(9, -4) * s, c + Vector2(0, -2) * s]), brasa, false)
+				ci.draw_line(c + Vector2(0, -2) * s, c + Vector2(4, 14) * s, Color(0.3, 0.03, 0.06), 1.2 * s)
+				_cintilar(ci, c + Vector2(8, -10) * s, 4 * s, t, 0.0)
+				return
 			if id == "fragmento_dourado":
 				# lasca de ouro brilhando
 				ci.draw_circle(c, 15 * s * (0.8 + 0.2 * pulso(t)), Color(LUZ_OURO, 0.22))
@@ -1040,6 +1049,20 @@ static func monstro(ci: CanvasItem, tipo: String, anim: Dictionary) -> void:
 			_lobo(ci, a2, false, true)
 		"carranca":
 			_carranca(ci, anim)
+		"tatu_ferro":
+			_tatu_ferro(ci, anim)
+		"onca_pintada":
+			_onca(ci, anim)
+		"minerador":
+			_minerador(ci, anim)
+		"mula_sem_cabeca":
+			_mula(ci, anim)
+		"saci":
+			_saci(ci, anim)
+		"alma_penada":
+			_alma_penada(ci, anim)
+		"pisadeira":
+			_pisadeira(ci, anim)
 		"garimpeiro":
 			_garimpeiro(ci, anim)
 		"curupira":
@@ -2379,3 +2402,266 @@ static func _caipora(ci: CanvasItem, anim: Dictionary) -> void:
 	var olho := Color(1, 0.85, 0.2) if _olho_aceso(anim) else CONTORNO
 	for s: float in [-1.0, 1.0]:
 		ci.draw_circle(cab + Vector2(2.8, 1.6 * s) * e, 0.9 * e, olho)
+
+
+# ---------------------------------------------------------------- Minas Gerais (12/12)
+
+## Tatu-de-ferro (Triângulo Mineiro): carapaça em faixas de ferro enferrujado, focinho comprido e garras.
+## Na investida ele se enrola um pouco (as faixas se fecham).
+static func _tatu_ferro(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 20.0)) / 20.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 3.0
+	var ferro := Color(0.5, 0.36, 0.26)
+	var faixa := Color(0.36, 0.26, 0.2)
+	var enrola := 0.0
+	if String(anim.get("estado", "")) == "preparar":
+		enrola = float(anim.get("progresso", 0.0))
+	for pata: Vector2 in [Vector2(8 + p, 10), Vector2(8 - p, -10), Vector2(-8 - p, 10), Vector2(-8 + p, -10)]:
+		oval(ci, pata * e, 3.2 * e, 2.4 * e, Color(0.3, 0.24, 0.2))
+		for k in 3:
+			ci.draw_line(pata * e, (pata + Vector2(3.5, (k - 1) * 1.6)) * e, Color(0.85, 0.8, 0.7), 0.9 * e)
+	# rabo em cone com anéis
+	poligono(ci, PackedVector2Array([Vector2(-15, -3) * e, Vector2(-27, 0) * e, Vector2(-15, 3) * e]), faixa)
+	oval(ci, Vector2(-1, 0) * e, (17 - 3 * enrola) * e, 12.5 * e, ferro)
+	for k in 6:
+		var x := (-11.0 + k * 4.2) * (1.0 - 0.15 * enrola)
+		ci.draw_line(Vector2(x, -11.5) * e, Vector2(x, 11.5) * e, faixa, 1.8 * e)
+		for s: float in [-1.0, 1.0]:
+			ci.draw_circle(Vector2(x + 1.8, 6 * s) * e, 0.9 * e, Color(0.75, 0.55, 0.35))   # rebites
+	oval(ci, Vector2(-4, -4) * e, 6 * e, 3 * e, ferro.lightened(0.22), false)
+	# cabeça
+	var h := Vector2(16 - 3 * enrola, 0) * e
+	poligono(ci, PackedVector2Array([h + Vector2(-2, -5) * e, h + Vector2(10, -1.5) * e, h + Vector2(10, 1.5) * e, h + Vector2(-2, 5) * e]), Color(0.45, 0.34, 0.28))
+	for s: float in [-1.0, 1.0]:
+		oval(ci, h + Vector2(-2, 5.5 * s) * e, 2.2 * e, 3.2 * e, Color(0.42, 0.3, 0.24))   # orelhas
+		ci.draw_circle(h + Vector2(2.5, 2.8 * s) * e, 1.1 * e, Color(1, 0.35, 0.15) if _olho_aceso(anim) else CONTORNO)
+	ci.draw_circle(h + Vector2(10, 0) * e, 1.4 * e, Color(0.2, 0.15, 0.13))
+	if _olho_aceso(anim):
+		ci.draw_arc(Vector2.ZERO, 22 * e, 0, TAU, 20, Color(1, 0.55, 0.3, 0.25 * pulso(t, 6.0)), 2.0 * e)
+
+
+## Onça-pintada (Zona da Mata): corpo comprido amarelo com rosetas, cauda balançando e bote rápido.
+static func _onca(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 21.0)) / 21.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 4.5
+	var pelo := Color(0.86, 0.62, 0.26)
+	var mancha := Color(0.18, 0.12, 0.08)
+	var bote := 0.0
+	if String(anim.get("estado", "")) == "preparar":
+		bote = -3.0 * float(anim.get("progresso", 0.0))   # se agacha para trás antes do bote
+	for pata: Vector2 in [Vector2(11 + p, 8), Vector2(11 - p, -8), Vector2(-11 - p, 8), Vector2(-11 + p, -8)]:
+		oval(ci, (pata + Vector2(bote, 0)) * e, 3.6 * e, 2.8 * e, pelo.darkened(0.15))
+	var cauda := PackedVector2Array()
+	for k in 9:
+		cauda.append(Vector2(-17 - k * 2.6 + bote, sin(t * 3.0 + k * 0.5) * k * 0.9) * e)
+	if not economico:
+		ci.draw_polyline(cauda, CONTORNO, 5.0 * e)
+	ci.draw_polyline(cauda, pelo, 3.2 * e)
+	ci.draw_circle(cauda[8], 1.8 * e, mancha)
+	oval(ci, Vector2(-1 + bote, 0) * e, 18 * e, 9.5 * e, pelo)
+	oval(ci, Vector2(-1 + bote, 0) * e, 14 * e, 4.5 * e, Color(0.95, 0.85, 0.65), false)   # barriga clara (lado de cima)
+	for k in 9:
+		var q := Vector2(-13 + (k % 5) * 6.0 + bote, -4.5 + (k / 5) * 9.0 + sin(k * 2.3) * 1.2) * e
+		ci.draw_arc(q, 2.0 * e, 0, TAU, 8, mancha, 1.2 * e)
+		ci.draw_circle(q, 0.6 * e, mancha)
+	var h := Vector2(18 + bote, 0) * e
+	for s: float in [-1.0, 1.0]:
+		circulo(ci, h + Vector2(-3, 5.5 * s) * e, 2.4 * e, pelo.darkened(0.1))
+	circulo(ci, h, 7.5 * e, pelo)
+	oval(ci, h + Vector2(4.5, 0) * e, 3.5 * e, 3.6 * e, Color(0.95, 0.85, 0.65), false)
+	ci.draw_circle(h + Vector2(7, 0) * e, 1.2 * e, Color(0.3, 0.15, 0.12))
+	for k in 4:
+		ci.draw_circle(h + Vector2(-3 + (k % 2) * 3, (-2 + (k / 2) * 4)) * e, 0.8 * e, mancha)
+	var olho := Color(1, 0.35, 0.1) if _olho_aceso(anim) else Color(0.95, 0.85, 0.2)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(2.5, 3 * s) * e, 1.3 * e, olho)
+		ci.draw_line(h + Vector2(2.5, 3 * s - 0.9) * e, h + Vector2(2.5, 3 * s + 0.9) * e, CONTORNO, 0.6 * e)
+
+
+## Minerador assombrado (Quadrilátero Ferrífero): roupa suja de minério vermelho, capacete com lanterna verde
+## de assombração, correntes nos pulsos e a marreta.
+static func _minerador(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 22.0)) / 22.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 4.0
+	var roupa := Color(0.4, 0.28, 0.24)
+	var verde := Color(0.4, 1.0, 0.6)
+	for k in 4:
+		var fase := fmod(t * 0.6 + k * 0.25, 1.0)
+		ci.draw_circle(Vector2(-12 - fase * 14, (k - 1.5) * 5) * e, 5 * e * (1.0 - fase), Color(0.4, 0.9, 0.55, 0.25 * (1.0 - fase)))
+	oval(ci, Vector2(p + 1, 7) * e, 5 * e, 3.2 * e, Color(0.22, 0.16, 0.13))
+	oval(ci, Vector2(-p + 1, -7) * e, 5 * e, 3.2 * e, Color(0.22, 0.16, 0.13))
+	oval(ci, Vector2.ZERO, 10 * e, 13 * e, roupa)
+	for k in 5:
+		ci.draw_circle(Vector2(-5 + k * 2.5, -8 + k * 4) * e, 1.4 * e, Color(0.62, 0.22, 0.15, 0.8))   # pó de minério
+	# braço esquerdo com corrente
+	ci.draw_line(Vector2(0, -11) * e, Vector2(10, -14) * e, roupa.darkened(0.1), 4 * e)
+	for k in 4:
+		ci.draw_arc(Vector2(10 - k * 3.5, -15 - k * 1.5) * e, 1.5 * e, 0, TAU, 8, Color(0.55, 0.55, 0.58), 0.9 * e)
+	# marreta
+	var a := _angulo_golpe(anim, deg_to_rad(40), deg_to_rad(150), deg_to_rad(5))
+	var mao := Vector2.from_angle(a) * 15.0 * e
+	ci.draw_line(Vector2(0, 11) * e, mao, roupa.darkened(0.1), 4 * e)
+	var cabo := Vector2.from_angle(a + 0.4)
+	ci.draw_line(mao - cabo * 4 * e, mao + cabo * 14 * e, MADEIRA, 2.6 * e)
+	var cab := mao + cabo * 14 * e
+	poligono(ci, PackedVector2Array([cab + cabo.orthogonal() * 6 * e - cabo * 3 * e, cab + cabo.orthogonal() * 6 * e + cabo * 3 * e,
+		cab - cabo.orthogonal() * 6 * e + cabo * 3 * e, cab - cabo.orthogonal() * 6 * e - cabo * 3 * e]), Color(0.38, 0.38, 0.42))
+	circulo(ci, mao, 2.6 * e, Color(0.62, 0.5, 0.42))
+	# cabeça: capacete amassado e lanterna verde
+	var h := Vector2(4, 0) * e
+	circulo(ci, h, 6.8 * e, Color(0.55, 0.5, 0.36))
+	ci.draw_arc(h, 6.8 * e, deg_to_rad(-80), deg_to_rad(80), 8, Color(0.35, 0.3, 0.2), 1.4 * e)
+	var luz := 0.6 + 0.4 * pulso(t, 2.5)
+	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(6, -1.5) * e, h + Vector2(24, -8) * e, h + Vector2(24, 8) * e, h + Vector2(6, 1.5) * e]), Color(verde, 0.12 * luz))
+	circulo(ci, h + Vector2(6, 0) * e, 2.0 * e, Color(verde, luz))
+	if _olho_aceso(anim):
+		ci.draw_circle(h + Vector2(6, 0) * e, 4 * e, Color(verde, 0.4))
+
+
+## Mula sem cabeça (Sul de Minas): mula escura com ferraduras de prata e, no lugar da cabeça, uma labareda.
+static func _mula(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 24.0)) / 24.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 5.0
+	var pelo := Color(0.26, 0.18, 0.13)
+	for pata: Vector2 in [Vector2(11 + p, 9), Vector2(11 - p, -9), Vector2(-11 - p, 9), Vector2(-11 + p, -9)]:
+		ci.draw_line(Vector2(pata.x, pata.y * 0.4) * e, pata * e, pelo.darkened(0.2), 4.0 * e)
+		ci.draw_arc(pata * e, 2.6 * e, 0, TAU, 10, Color(0.82, 0.84, 0.9), 1.4 * e)   # ferradura
+		if not economico and sin(t * 9.0 + pata.x) > 0.6:
+			ci.draw_circle((pata + Vector2(-3, 0)) * e, 1.2 * e, Color(1, 0.7, 0.3, 0.7))       # faísca no casco
+	# rabo
+	var rabo := PackedVector2Array()
+	for k in 6:
+		rabo.append(Vector2(-18 - k * 2.5, sin(t * 4.0 + k * 0.7) * k * 0.8) * e)
+	ci.draw_polyline(rabo, pelo.darkened(0.4), 3.0 * e)
+	oval(ci, Vector2(-2, 0) * e, 18 * e, 10 * e, pelo)
+	oval(ci, Vector2(-6, -2) * e, 8 * e, 4 * e, pelo.lightened(0.12), false)
+	# arreio
+	ci.draw_line(Vector2(3, -9.5) * e, Vector2(3, 9.5) * e, Color(0.45, 0.28, 0.15), 2.4 * e)
+	ci.draw_circle(Vector2(3, 0) * e, 1.8 * e, Color(0.8, 0.7, 0.3))
+	# pescoço cortado com fogo saindo
+	var pesc := Vector2(15, 0) * e
+	oval(ci, pesc, 6 * e, 6.5 * e, pelo.darkened(0.05))
+	var forte := 1.0 + (0.5 if _olho_aceso(anim) else 0.0)
+	ci.draw_circle(pesc + Vector2(8, 0) * e, 12 * e * forte, Color(1, 0.45, 0.1, 0.15))
+	for k in 6:
+		var ang := (k - 2.5) * 0.32 + sin(t * 7.0 + k) * 0.12
+		var comp := (11.0 + 5.0 * sin(t * 9.0 + k * 1.7)) * forte
+		var base := pesc + Vector2(3, 0) * e
+		var dir := Vector2.from_angle(ang)
+		ci.draw_colored_polygon(PackedVector2Array([base + dir.orthogonal() * 3 * e, base + dir * comp * e, base - dir.orthogonal() * 3 * e]),
+			Color(1, 0.4 + 0.08 * k, 0.1, 0.85))
+	ci.draw_circle(pesc + Vector2(4, 0) * e, 3.2 * e, Color(1, 0.92, 0.55))
+
+
+## Saci (Serra do Espinhaço): menino de uma perna só, gorro vermelho, cachimbo e um redemoinho em volta.
+static func _saci(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 17.0)) / 17.0
+	var t: float = anim.get("t", 0.0)
+	var pele := Color(0.35, 0.22, 0.15)
+	# redemoinho de poeira girando
+	for k in 3:
+		ci.draw_arc(Vector2.ZERO, (18 + k * 5) * e, t * (3.0 + k) + k, t * (3.0 + k) + k + 4.0, 16, Color(0.75, 0.65, 0.5, 0.28 - k * 0.07), 2.0 * e)
+	# perna única pulando
+	var pulo := absf(sin(t * 6.0)) * 2.0
+	oval(ci, Vector2(-1 - pulo, 0) * e, 4 * e, 3 * e, pele.darkened(0.2))
+	# corpo e bermuda
+	oval(ci, Vector2(0, 0) * e, 7 * e, 9 * e, Color(0.85, 0.82, 0.75))
+	oval(ci, Vector2(-3, 0) * e, 4 * e, 7.5 * e, Color(0.35, 0.3, 0.55), false)
+	# braços: um com o cachimbo, outro jogando o redemoinho
+	var a := _angulo_golpe(anim, deg_to_rad(60), deg_to_rad(140), deg_to_rad(20))
+	var mao := Vector2.from_angle(a) * 11.0 * e
+	ci.draw_line(Vector2(0, 6) * e, mao, pele, 2.6 * e)
+	circulo(ci, mao, 2.0 * e, pele)
+	if _olho_aceso(anim):
+		ci.draw_circle(mao, 5 * e, Color(0.6, 0.8, 1.0, 0.35))
+	ci.draw_line(Vector2(0, -6) * e, Vector2(8, -9) * e, pele, 2.6 * e)
+	ci.draw_line(Vector2(8, -9) * e, Vector2(13, -8) * e, MADEIRA, 1.6 * e)
+	circulo(ci, Vector2(13.5, -8) * e, 1.6 * e, MADEIRA.darkened(0.2))
+	for k in 3:
+		var f := fmod(t * 0.8 + k / 3.0, 1.0)
+		ci.draw_circle(Vector2(14 + f * 6, -9 - f * 6) * e, (1.0 + f * 2.0) * e, Color(0.9, 0.9, 0.9, 0.4 * (1.0 - f)))
+	# cabeça com gorro vermelho caído para trás
+	var h := Vector2(3, 0) * e
+	circulo(ci, h, 5.5 * e, pele)
+	poligono(ci, PackedVector2Array([h + Vector2(-1, -5.5) * e, h + Vector2(-13, sin(t * 5.0) * 2.0) * e, h + Vector2(-1, 5.5) * e, h + Vector2(2, 0) * e]), Color(0.85, 0.12, 0.12))
+	ci.draw_circle(h + Vector2(-13, sin(t * 5.0) * 2.0) * e, 1.6 * e, Color(0.95, 0.9, 0.85))
+	var olho := Color(1, 0.4, 0.2) if _olho_aceso(anim) else Color(0.95, 0.95, 0.9)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(3.5, 2.2 * s) * e, 1.0 * e, olho)
+
+
+## Alma penada (Grande Sertão: Veredas): fantasma de lençol claro, sem pernas, com a vela acesa e correntes.
+static func _alma_penada(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 22.0)) / 22.0
+	var t: float = anim.get("t", 0.0)
+	var claro := Color(0.82, 0.88, 0.96, 0.85)
+	ci.draw_circle(Vector2.ZERO, 26 * e, Color(0.6, 0.75, 1.0, 0.08 + 0.05 * pulso(t, 1.5)))
+	# barra do lençol esfiapando para trás (ondas)
+	for k in 5:
+		var y := (k - 2) * 5.0
+		var comp := 10.0 + 4.0 * sin(t * 4.0 + k * 1.3)
+		oval(ci, Vector2(-6 - comp * 0.5, y) * e, comp * 0.7 * e, 3.4 * e, claro.darkened(0.1 + 0.04 * (k % 2)), false)
+	oval(ci, Vector2(2, 0) * e, 12 * e, 13 * e, claro, not economico)
+	# braços com corrente
+	for s: float in [-1.0, 1.0]:
+		ci.draw_line(Vector2(4, 9 * s) * e, Vector2(13, 12 * s) * e, claro, 3.2 * e)
+		for k in 3:
+			ci.draw_arc(Vector2(13 - k * 3.2, (13 + k * 1.2) * s) * e, 1.4 * e, 0, TAU, 8, Color(0.5, 0.5, 0.55), 0.9 * e)
+	# vela na mão direita
+	var mao := Vector2(14, 11) * e
+	ci.draw_line(mao, mao + Vector2(4, 0) * e, Color(0.95, 0.92, 0.8), 2.6 * e)
+	var chama := 1.0 + 0.2 * sin(t * 12.0)
+	ci.draw_circle(mao + Vector2(6, 0) * e, 5 * e * chama, Color(1, 0.85, 0.4, 0.25))
+	ci.draw_circle(mao + Vector2(6, 0) * e, 1.8 * e * chama, Color(1, 0.9, 0.5))
+	# rosto: olhos fundos
+	var olho := Color(0.6, 0.85, 1.0) if _olho_aceso(anim) else Color(0.1, 0.1, 0.15)
+	for s: float in [-1.0, 1.0]:
+		oval(ci, Vector2(8, 4 * s) * e, 1.8 * e, 2.4 * e, olho, false)
+	oval(ci, Vector2(10.5, 0) * e, 1.2 * e, 2.6 * e, Color(0.1, 0.1, 0.15, 0.7), false)
+
+
+## Pisadeira (Vale do Jequitinhonha): velha alta e magra de camisola escura, cabelo branco desgrenhado,
+## unhas compridas e olhos vermelhos. Joga sombras.
+static func _pisadeira(ci: CanvasItem, anim: Dictionary) -> void:
+	var e: float = float(anim.get("raio", 24.0)) / 24.0
+	var t: float = anim.get("t", 0.0)
+	var p := sin(float(anim.get("passo", 0.0))) * 3.0
+	var roupa := Color(0.25, 0.18, 0.24)
+	var pele := Color(0.7, 0.66, 0.58)
+	# sombra rastejando atrás
+	for k in 4:
+		var fase := fmod(t * 0.5 + k * 0.25, 1.0)
+		ci.draw_circle(Vector2(-14 - fase * 16, sin(k * 2.0) * 6) * e, 7 * e * (1.0 - fase), Color(0.15, 0.05, 0.15, 0.35 * (1.0 - fase)))
+	# pés de unhas compridas
+	for s: float in [-1.0, 1.0]:
+		var pe_ := Vector2(2 + p * s, 7 * s) * e
+		oval(ci, pe_, 4 * e, 2.2 * e, pele.darkened(0.2))
+		for k in 3:
+			ci.draw_line(pe_ + Vector2(3, (k - 1) * 1.2) * e, pe_ + Vector2(7, (k - 1) * 1.8) * e, Color(0.85, 0.8, 0.6), 0.8 * e)
+	# camisola comprida
+	poligono(ci, PackedVector2Array([Vector2(-14, -11) * e, Vector2(6, -9) * e, Vector2(8, 0) * e, Vector2(6, 9) * e, Vector2(-14, 11) * e, Vector2(-17, 0) * e]), roupa)
+	ci.draw_line(Vector2(-12, 0) * e, Vector2(5, 0) * e, roupa.lightened(0.12), 1.2 * e)
+	# braços magros com garras (abrem no aviso)
+	var abre := 0.6 if String(anim.get("estado", "")) == "preparar" else 0.0
+	for s: float in [-1.0, 1.0]:
+		var mao := Vector2(17, (12 + abre * 8) * s) * e
+		ci.draw_line(Vector2(2, 8 * s) * e, mao, pele, 2.2 * e)
+		for k in 3:
+			var d := Vector2.from_angle((k - 1) * 0.35 + 0.2 * s)
+			ci.draw_line(mao, mao + d * 6 * e, Color(0.9, 0.85, 0.65), 0.9 * e)
+	# cabeça: cabelo branco espetado e nariz comprido
+	var h := Vector2(6, 0) * e
+	for k in 9:
+		var ang := PI * 0.5 + k * PI / 8.0 + sin(t * 2.0 + k) * 0.08
+		ci.draw_line(h, h + Vector2.from_angle(ang) * (9 + (k % 3) * 2) * e, Color(0.88, 0.88, 0.85), 1.6 * e)
+	circulo(ci, h, 5.6 * e, pele)
+	poligono(ci, PackedVector2Array([h + Vector2(4, -1.2) * e, h + Vector2(10, 0.5) * e, h + Vector2(4, 1.5) * e]), pele.darkened(0.1))
+	var olho := Color(1, 0.15, 0.1)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_circle(h + Vector2(2.5, 2.4 * s) * e, 1.2 * e, olho)
+		if _olho_aceso(anim):
+			ci.draw_circle(h + Vector2(2.5, 2.4 * s) * e, 2.8 * e, Color(1, 0.15, 0.1, 0.35))

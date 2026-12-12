@@ -6,6 +6,37 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 12/12 manhã — Minas Gerais (nível 500), Demônio das Cinzas e set mítico, mago x guerreiro, bosses com menos vida
+**Pedido:** novo estado para o nível 500 (qual estado e qual faixa de XP); "tentei matar um boss de mago e tomei IK, o guerreiro nem
+abaixa a vida, estou inarranhável"; boss novo de nível 500, o único que dropa fragmentos do set novo, "bem mais difícil";
+vida dos bosses 45% menor.
+
+**Feito:**
+- Vocações (medido no nível 500 com o set dourado contra o Dragão Dourado): o guerreiro cortava 97,6% do dano (escudo × skill de escudo)
+  e o mago tomava 131% da vida numa magia. Agora: corte máximo por vocação (`corte_max`: guerreiro 95%, arqueiro 85%, curandeiro 80%,
+  mago 75%); mago com "escudo arcano" pelo nível (0,12%/nível até 45%) e 8 de vida por nível (era 6); curandeiro 0,13%/nível até 50%
+  e 10 de vida (era 8); nenhum golpe/magia de boss tira mais de 40% da vida de uma vez (`Data.TETO_GOLPE_BOSS`). Mago no 500: magia
+  do dragão 131% → 40% (teto), golpe 66% → 30%. Mago mata o dragão sem morrer (22 s). Guerreiro na carranca: 97,5 kk/h, sem morrer.
+- Bosses com 45% menos vida: Lobisomem 99 mil, Colosso 286 mil, Anjo 577,5 mil, Dragão 880 mil.
+- Demônio das Cinzas (boss 500, arena nova à direita do dragão, carmesim): 2 mi de vida, golpe 5200 que **fura a defesa** (`perfura` 0,18:
+  pelo menos 18% entra, então o guerreiro sente), 4 magias (chuva de brasas, chicote, anel de cinzas, inferno), volta em 24 h,
+  3,5 mi de XP. Deixa 2–3 fragmentos carmesim (só ele) + às vezes dourados. Medido com o bot (set dourado, 500): guerreiro 68 s,
+  vida caiu até 53% e levou ~68 mil de dano; arqueiro 69 s; mago 64 s com 1 morte.
+- Set mítico (raridade 6, carmesim, acima do dourado): Infernal (guerreiro, 9 peças), Corvo Carmesim (arqueiro, 6), Abismo (mago, 6);
+  atributos = dourado × 1,4 e especiais × 1,5. Só sai no ferreiro: 15 fragmentos carmesim por peça (dourado = 10). Fragmento carmesim não vende.
+- Minas Gerais (contorno real, divisa com a Bahia sem parede, entra a pé pelo sul da Bahia ou barco+carroça até BH por 20 mil):
+  acampamentos Belo Horizonte, Montes Claros e Uberlândia; 7 fogueiras. Hordas para lurar: Triângulo Mineiro (tatu-de-ferro 30 mil XP),
+  Zona da Mata (onça-pintada 34 mil), Quadrilátero Ferrífero (minerador assombrado 38 mil), Sul de Minas (mula sem cabeça 42 mil).
+  De longe, um por um: Serra do Espinhaço (Saci 80 mil), Grande Sertão: Veredas (alma penada 95 mil), Vale do Jequitinhonha (Pisadeira 110 mil).
+  7 desenhos novos. Medido: guerreiro 500 no minerador 132 kk/h e na mula 116 kk/h (Bahia carranca 97,5); arqueiro no Saci 72 kk/h; sem mortes.
+  Desempenho na horda (xvfb): Minas 40 ms/quadro, Bahia 39 ms. Mapa: 2238 monstros (eram 1858).
+- Testes novos (Minas, demônio, set mítico, troca, mago sem IK, guerreiro furado): todos passaram. Prints: `tests/captura_minas.gd`;
+  comparar vocações: `tests/status_voc.gd -- nivel boss set`.
+
+**Decisões minhas:** estado = Minas Gerais (vizinho da Bahia, serras e minas combinam com nível alto); faixa lurar 30–42 mil e um por um
+80–110 mil (teto do teste: > 25 mil e ≤ 45 mil / > 60 mil e ≤ 110 mil); o set novo é "mítico" carmesim e o boss é o Demônio das Cinzas
+(rascunho que já existia); 15 fragmentos por peça e 2–3 por dia ≈ 6 dias por peça, ~6 semanas um set.
+
 ## 12/12 madrugada — Tela travada para o bolso
 **Pedido:** a caça minimizada conta para os 10 min da CC (casa de caça)? Não: só conta o tempo com o jogo rodando e o bot matando de verdade
 (senão a CC mediria o próprio crédito). Botão de travar a tela "só com tela preta mesmo", para deixar os 10 minutos com o celular no bolso.

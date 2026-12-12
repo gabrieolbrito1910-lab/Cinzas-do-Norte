@@ -185,7 +185,7 @@ func _physics_process(delta: float) -> void:
 			# investida do minotauro: acerta quem estiver no caminho
 			if investindo and not acertou_investida and jogador_vivo and dist <= raio + 24.0:
 				acertou_investida = true
-				jogador.receber_dano(float(def["dano"]) * randf_range(0.9, 1.1), global_position)
+				jogador.receber_dano(float(def["dano"]) * randf_range(0.9, 1.1), global_position, def.get("boss", false), float(def.get("perfura", 0.0)))
 				main.tremer_camera(6.0)
 			if t <= 0.0:
 				estado = "perseguir"
@@ -367,7 +367,7 @@ func _executar_ataque(jogador: Node2D) -> void:
 	var dano := float(def["dano"]) * randf_range(0.85, 1.15)
 	if ataque_atual == "pancada":
 		if ate.length() <= raio_pancada():
-			jogador.receber_dano(dano * 1.4, global_position)
+			jogador.receber_dano(dano * 1.4, global_position, def.get("boss", false), float(def.get("perfura", 0.0)))
 		main.tremer_camera(10.0)
 	elif ataque_atual == "raios":
 		var quantos_r := int(def.get("rajada", 3)) + (2 if furioso else 0)
@@ -389,7 +389,7 @@ func _executar_ataque(jogador: Node2D) -> void:
 	else:
 		var alcance := float(def["alcance"]) + raio + 16.0
 		if ate.length() <= alcance and absf(dir_ataque.angle_to(ate)) < deg_to_rad(70):
-			jogador.receber_dano(dano, global_position)
+			jogador.receber_dano(dano, global_position, def.get("boss", false), float(def.get("perfura", 0.0)))
 		empurrao = dir_ataque * 260.0  # investida curta
 	estado = "recuperar"
 	t = 0.5
@@ -427,6 +427,7 @@ func _magia_boss(jogador: Node2D) -> void:
 		mg.position = pt[0]
 		mg.raio = r
 		mg.dano = dano_m
+		mg.perfura = float(def.get("perfura", 0.0))
 		mg.cor = m.get("cor", Color(1, 0.5, 0.2))
 		mg.fx = String(m.get("fx", "explosao"))
 		mg.variante = int(m.get("variante", 1))

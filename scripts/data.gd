@@ -17,19 +17,25 @@ const DUAS_MAOS := ["arco", "cajado"]
 ## 4 vocações, cada uma com 2 modos: "single" (muito dano em um alvo) e "area" (dano menor em todos em volta,
 ## para upar lurando). A vocação define vida/mana por nível, redução de dano, regeneração, dano e cura.
 const VOCACOES := {
-	"guerreiro": {"nome": "Guerreiro", "vida_nivel": 18.0, "mana_nivel": 4.0, "reducao_nivel": 0.006, "reducao_max": 0.5,
+	"guerreiro": {"nome": "Guerreiro", "vida_nivel": 18.0, "mana_nivel": 4.0, "reducao_nivel": 0.006, "reducao_max": 0.5, "corte_max": 0.95,
 		"regen_nivel": 0.06, "dano": 0.85, "cura": 1.0, "armas": ["espada", "machado", "clava", "punho"],
 		"resumo": "Tanque corpo a corpo. Aguenta muitos monstros, upa em lugares mais fortes com menos nível, mas causa menos dano."},
-	"arqueiro": {"nome": "Arqueiro", "vida_nivel": 12.0, "mana_nivel": 12.0, "reducao_nivel": 0.003, "reducao_max": 0.25,
+	"arqueiro": {"nome": "Arqueiro", "vida_nivel": 12.0, "mana_nivel": 12.0, "reducao_nivel": 0.003, "reducao_max": 0.3, "corte_max": 0.85,
 		"regen_nivel": 0.03, "dano": 1.15, "cura": 0.75, "armas": ["arco"],
 		"resumo": "Equilibrado: dano médio, cura média, ataca de longe."},
-	"curandeiro": {"nome": "Curandeiro", "vida_nivel": 8.0, "mana_nivel": 24.0, "reducao_nivel": 0.002, "reducao_max": 0.15,
+	"curandeiro": {"nome": "Curandeiro", "vida_nivel": 10.0, "mana_nivel": 24.0, "reducao_nivel": 0.0013, "reducao_max": 0.5, "corte_max": 0.8,
 		"regen_nivel": 0.02, "dano": 0.85, "cura": 1.7, "armas": ["cajado"],
 		"resumo": "Corpo de papel, dano igual ao do guerreiro, a melhor cura do jogo (no futuro cura os colegas)."},
-	"mago": {"nome": "Mago", "vida_nivel": 6.0, "mana_nivel": 28.0, "reducao_nivel": 0.001, "reducao_max": 0.08,
+	"mago": {"nome": "Mago", "vida_nivel": 8.0, "mana_nivel": 28.0, "reducao_nivel": 0.0012, "reducao_max": 0.45, "corte_max": 0.75,
 		"regen_nivel": 0.015, "dano": 1.45, "cura": 0.4, "armas": ["cajado"],
 		"resumo": "O maior dano do jogo. Ainda mais frágil que o curandeiro e com pouca cura."},
 }
+## 12/12 (dono: "o mago toma IK do boss e o guerreiro nem abaixa a vida"):
+## corte_max = quanto do dano dá para cortar no máximo (defesa + nível). O guerreiro chegava a cortar 97,6%.
+## O mago e o curandeiro ganharam proteção que cresce com o nível ("escudo arcano") e um pouco mais de vida.
+## Nenhum golpe ou magia de boss tira mais que esta fração da vida máxima de uma vez (sem IK com a vida cheia).
+const TETO_GOLPE_BOSS := 0.4
+## Boss com "perfura" no def: pelo menos essa fração do dano entra, mesmo com muita defesa (o guerreiro também sente).
 const ORDEM_VOCACOES := ["guerreiro", "arqueiro", "mago", "curandeiro"]
 const MODOS := {
 	"single": {"nome": "Single", "resumo": "Muito dano em um alvo só."},
@@ -331,6 +337,28 @@ const ITENS_BASE := {
 	"botas_sol": {"nome": "Botas do Sol Eterno", "tipo": "botas", "slot": "botas", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "vel": 0.08, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "esquiva": 0.02},
 	"capa_sol": {"nome": "Capa do Sol Eterno", "tipo": "capa", "slot": "capa", "estilo": "sol", "mana": 60, "regen_mana": 0.98, "magia": 15, "cor": Color(0.95, 0.93, 0.86), "cor2": Color(1.0, 0.84, 0.22), "critico": 0.02},
 	"cajado_sol": {"nome": "Cajado do Sol Eterno", "tipo": "arma", "slot": "arma", "classe": "cajado", "brilho": true, "estilo": "sol", "regen_mana": 2.38, "dano": 20, "magia": 80, "cor": Color(1.0, 0.84, 0.22), "cor2": Color(0.74, 0.55, 0.1), "critico": 0.03, "roubo_mana": 0.02},
+	# ----- sets MÍTICOS carmesim (12/12; só fragmentos do Demônio das Cinzas, boss 500): dourado x 1,4, especiais x 1,5 -----
+	"elmo_infernal": {"nome": "Elmo Infernal", "tipo": "elmo", "slot": "elmo", "estilo": "real", "defesa": 28, "vida_max": 168, "regen": 2.16, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "critico": 0.030},
+	"armadura_infernal": {"nome": "Armadura Infernal", "tipo": "armadura", "slot": "armadura", "estilo": "real", "defesa": 57, "vida_max": 353, "regen": 4.12, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_vida": 0.030},
+	"calca_infernal": {"nome": "Calça Infernal", "tipo": "calca", "slot": "calca", "estilo": "real", "defesa": 28, "vida_max": 168, "regen": 2.16, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_folego": 0.015},
+	"botas_infernais": {"nome": "Botas Infernais", "tipo": "botas", "slot": "botas", "estilo": "real", "defesa": 18, "vida_max": 98, "vel": 0.10, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "esquiva": 0.030},
+	"escudo_infernal": {"nome": "Escudo Infernal", "tipo": "escudo", "slot": "escudo", "estilo": "real", "defesa": 48, "vida_max": 225, "regen": 2.74, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "esquiva": 0.030},
+	"capa_infernal": {"nome": "Manto Infernal", "tipo": "capa", "slot": "capa", "estilo": "real", "defesa": 14, "vida_max": 112, "regen": 1.37, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_vida": 0.015},
+	"espada_infernal": {"nome": "Espada Infernal", "tipo": "arma", "slot": "arma", "classe": "espada", "lamina": 38.0, "brilho": true, "vida_max": 84, "dano": 99, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(1.0, 0.55, 0.45), "critico": 0.060, "roubo_vida": 0.015},
+	"machado_infernal": {"nome": "Machado Infernal", "tipo": "arma", "slot": "arma", "classe": "machado", "tam": 1.5, "brilho": true, "vida_max": 84, "dano": 106, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(1.0, 0.55, 0.45), "critico": 0.060, "roubo_vida": 0.015},
+	"martelo_infernal": {"nome": "Martelo Infernal", "tipo": "arma", "slot": "arma", "classe": "clava", "brilho": true, "estilo": "martelo", "vida_max": 112, "dano": 104, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(1.0, 0.55, 0.45), "critico": 0.060, "roubo_vida": 0.015},
+	"capuz_corvo": {"nome": "Capuz do Corvo Carmesim", "tipo": "elmo", "slot": "elmo", "estilo": "falcao", "defesa": 14, "vida_max": 84, "regen": 1.18, "mana": 57, "regen_mana": 0.84, "vel": 0.07, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "critico": 0.045},
+	"gibao_corvo": {"nome": "Gibão do Corvo Carmesim", "tipo": "armadura", "slot": "armadura", "estilo": "falcao", "defesa": 31, "vida_max": 155, "regen": 1.37, "mana": 98, "regen_mana": 1.26, "vel": 0.10, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "esquiva": 0.045},
+	"calca_corvo": {"nome": "Calça do Corvo Carmesim", "tipo": "calca", "slot": "calca", "estilo": "falcao", "defesa": 14, "vida_max": 70, "mana": 41, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_folego": 0.015},
+	"botas_corvo": {"nome": "Botas do Corvo Carmesim", "tipo": "botas", "slot": "botas", "estilo": "falcao", "defesa": 8, "vida_max": 41, "vel": 0.20, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "esquiva": 0.045},
+	"capa_corvo": {"nome": "Asas do Corvo Carmesim", "tipo": "capa", "slot": "capa", "estilo": "falcao", "defesa": 6, "vida_max": 57, "mana": 57, "vel": 0.10, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "critico": 0.030},
+	"arco_corvo": {"nome": "Arco do Corvo Carmesim", "tipo": "arma", "slot": "arma", "classe": "arco", "tam": 1.3, "alcance": 720.0, "brilho": true, "estilo": "falcao", "vel": 0.09, "dano": 84, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(1.0, 0.55, 0.45), "critico": 0.075, "roubo_vida": 0.015},
+	"coroa_abismo": {"nome": "Coroa do Abismo", "tipo": "elmo", "slot": "elmo", "estilo": "sol", "defesa": 0, "mana": 168, "regen_mana": 2.16, "magia": 34, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_mana": 0.022},
+	"manto_abismo": {"nome": "Manto do Abismo", "tipo": "armadura", "slot": "armadura", "estilo": "sol", "defesa": 1, "mana": 308, "regen_mana": 3.92, "magia": 50, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_vida": 0.015},
+	"calca_abismo": {"nome": "Calça do Abismo", "tipo": "calca", "slot": "calca", "estilo": "sol", "mana": 84, "regen_mana": 1.12, "magia": 18, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "roubo_mana": 0.015},
+	"botas_abismo": {"nome": "Botas do Abismo", "tipo": "botas", "slot": "botas", "estilo": "sol", "mana": 84, "regen_mana": 1.37, "vel": 0.10, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "esquiva": 0.030},
+	"capa_abismo": {"nome": "Capa do Abismo", "tipo": "capa", "slot": "capa", "estilo": "sol", "mana": 84, "regen_mana": 1.37, "magia": 21, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(0.22, 0.04, 0.07), "critico": 0.030},
+	"cajado_abismo": {"nome": "Cajado do Abismo", "tipo": "arma", "slot": "arma", "classe": "cajado", "brilho": true, "estilo": "sol", "regen_mana": 3.33, "dano": 28, "magia": 112, "cor": Color(0.86, 0.12, 0.2), "cor2": Color(1.0, 0.55, 0.45), "critico": 0.045, "roubo_mana": 0.030},
 	"chapeu_aprendiz": {"nome": "Chapéu de aprendiz", "tipo": "elmo", "slot": "elmo", "estilo": "mago", "defesa": 0, "magia": 4, "mana": 18, "regen_mana": 0.25, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"manto_aprendiz": {"nome": "Túnica de aprendiz", "tipo": "armadura", "slot": "armadura", "estilo": "mago", "defesa": 0, "magia": 5, "mana": 33, "regen_mana": 0.4, "cor": Color(0.95, 0.95, 1.00), "cor2": Color(0.68, 0.70, 0.82)},
 	"calca_aprendiz": {"nome": "Calça de aprendiz", "tipo": "calca", "slot": "calca", "estilo": "mago", "magia": 2, "mana": 9, "regen_mana": 0.1, "cor": Color(0.74, 0.74, 0.78), "cor2": Color(0.95, 0.95, 1.00)},
@@ -352,6 +380,7 @@ const ITENS_BASE := {
 	# ----- forja (não entram no "vender tudo") -----
 	"minerio_ferro": {"nome": "Minério de ferro", "tipo": "forja", "preco": 2, "cor": Color(0.55, 0.5, 0.48)},
 	"fragmento_dourado": {"nome": "Fragmento dourado", "tipo": "forja", "preco": 500, "cor": Color(1.0, 0.84, 0.22)},
+	"fragmento_carmesim": {"nome": "Fragmento carmesim", "tipo": "forja", "preco": 2000, "cor": Color(0.9, 0.12, 0.22)},
 	"moeda_forja": {"nome": "Moeda de forja", "tipo": "forja", "preco": 5, "cor": Color(0.85, 0.5, 0.25)},
 	# ----- pesca -----
 	"vara_pesca": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 30, "cor": Color(0.6, 0.45, 0.25)},
@@ -679,6 +708,58 @@ const INIMIGOS := {
 			["elmo_fenix", 0.012, 1, 1], ["chapeu_astral", 0.012, 1, 1], ["escudo_solar", 0.012, 1, 1], ["martelo_solar", 0.012, 1, 1],
 			["capa_solar", 0.012, 1, 1], ["capa_fenix", 0.012, 1, 1], ["capa_astral", 0.012, 1, 1]],
 	},
+	# ----- Brasil · Minas Gerais (12/12, nível 500+). Mais forte que a Bahia: lurar de 30 a 42 mil XP (acima dos 25 mil da BA),
+	# um por um de 80 a 110 mil (acima dos 60 mil). Hordas corpo a corpo; os um por um atacam DE LONGE, cada tipo na sua
+	# parte (world.ZONAS_MG). Laranja cai um pouco mais que na Bahia e o fragmento dourado também. -----
+	"tatu_ferro": {
+		"nome": "Tatu-de-ferro", "vida": 26000, "dano": 1750, "vel": 100.0, "raio": 20.0,
+		"xp": 30000, "aggro": 320.0, "alcance": 40.0, "preparo": 0.5, "recarga": 1.15, "investida": 380.0,
+		"cor": Color(0.55, 0.42, 0.32),
+		"loot": [["fragmento_dourado", 0.003, 1, 1], ["moedas", 1.0, 900, 1900], ["pocao_vida", 0.6, 2, 5], ["minerio_ferro", 0.7, 2, 5],
+			["elmo_solar", 0.0045, 1, 1], ["armadura_solar", 0.0045, 1, 1], ["calca_solar", 0.0045, 1, 1], ["botas_solares", 0.0045, 1, 1], ["escudo_solar", 0.0045, 1, 1], ["capa_solar", 0.0045, 1, 1], ["espada_solar", 0.0045, 1, 1], ["machado_solar", 0.0045, 1, 1], ["martelo_solar", 0.0045, 1, 1], ["elmo_fenix", 0.0045, 1, 1], ["armadura_fenix", 0.0045, 1, 1], ["calca_fenix", 0.0045, 1, 1], ["botas_fenix", 0.0045, 1, 1], ["capa_fenix", 0.0045, 1, 1], ["arco_fenix", 0.0045, 1, 1], ["chapeu_astral", 0.0045, 1, 1], ["manto_astral", 0.0045, 1, 1], ["calca_astral", 0.0045, 1, 1], ["botas_astrais", 0.0045, 1, 1], ["capa_astral", 0.0045, 1, 1], ["cajado_astral", 0.0045, 1, 1]],
+	},
+	"onca_pintada": {
+		"nome": "Onça-pintada", "vida": 29000, "dano": 1850, "vel": 100.0, "raio": 21.0,
+		"xp": 34000, "aggro": 320.0, "alcance": 42.0, "preparo": 0.4, "recarga": 1.0,
+		"cor": Color(0.85, 0.6, 0.25),
+		"loot": [["fragmento_dourado", 0.0032, 1, 1], ["moedas", 1.0, 1000, 2100], ["pocao_vida", 0.6, 2, 5], ["carne", 0.8, 2, 4],
+			["elmo_solar", 0.0048, 1, 1], ["armadura_solar", 0.0048, 1, 1], ["calca_solar", 0.0048, 1, 1], ["botas_solares", 0.0048, 1, 1], ["escudo_solar", 0.0048, 1, 1], ["capa_solar", 0.0048, 1, 1], ["espada_solar", 0.0048, 1, 1], ["machado_solar", 0.0048, 1, 1], ["martelo_solar", 0.0048, 1, 1], ["elmo_fenix", 0.0048, 1, 1], ["armadura_fenix", 0.0048, 1, 1], ["calca_fenix", 0.0048, 1, 1], ["botas_fenix", 0.0048, 1, 1], ["capa_fenix", 0.0048, 1, 1], ["arco_fenix", 0.0048, 1, 1], ["chapeu_astral", 0.0048, 1, 1], ["manto_astral", 0.0048, 1, 1], ["calca_astral", 0.0048, 1, 1], ["botas_astrais", 0.0048, 1, 1], ["capa_astral", 0.0048, 1, 1], ["cajado_astral", 0.0048, 1, 1]],
+	},
+	"minerador": {
+		"nome": "Minerador assombrado", "vida": 32000, "dano": 1950, "vel": 100.0, "raio": 22.0,
+		"xp": 38000, "aggro": 320.0, "alcance": 46.0, "preparo": 0.55, "recarga": 1.2, "pancada": 0.3, "raio_pancada": 170.0,
+		"cor": Color(0.45, 0.4, 0.36),
+		"loot": [["fragmento_dourado", 0.0035, 1, 1], ["moedas", 1.0, 1150, 2400], ["pocao_vida", 0.6, 2, 5], ["minerio_ferro", 1.0, 4, 9],
+			["elmo_solar", 0.005, 1, 1], ["armadura_solar", 0.005, 1, 1], ["calca_solar", 0.005, 1, 1], ["botas_solares", 0.005, 1, 1], ["escudo_solar", 0.005, 1, 1], ["capa_solar", 0.005, 1, 1], ["espada_solar", 0.005, 1, 1], ["machado_solar", 0.005, 1, 1], ["martelo_solar", 0.005, 1, 1], ["elmo_fenix", 0.005, 1, 1], ["armadura_fenix", 0.005, 1, 1], ["calca_fenix", 0.005, 1, 1], ["botas_fenix", 0.005, 1, 1], ["capa_fenix", 0.005, 1, 1], ["arco_fenix", 0.005, 1, 1], ["chapeu_astral", 0.005, 1, 1], ["manto_astral", 0.005, 1, 1], ["calca_astral", 0.005, 1, 1], ["botas_astrais", 0.005, 1, 1], ["capa_astral", 0.005, 1, 1], ["cajado_astral", 0.005, 1, 1]],
+	},
+	"mula_sem_cabeca": {
+		"nome": "Mula sem cabeça", "vida": 35500, "dano": 2050, "vel": 100.0, "raio": 24.0,
+		"xp": 42000, "aggro": 320.0, "alcance": 44.0, "preparo": 0.5, "recarga": 1.15, "investida": 420.0,
+		"cor": Color(0.3, 0.2, 0.14),
+		"loot": [["fragmento_dourado", 0.0038, 1, 1], ["moedas", 1.0, 1300, 2700], ["pocao_vida", 0.65, 3, 5], ["carne", 0.5, 1, 3],
+			["elmo_solar", 0.0055, 1, 1], ["armadura_solar", 0.0055, 1, 1], ["calca_solar", 0.0055, 1, 1], ["botas_solares", 0.0055, 1, 1], ["escudo_solar", 0.0055, 1, 1], ["capa_solar", 0.0055, 1, 1], ["espada_solar", 0.0055, 1, 1], ["machado_solar", 0.0055, 1, 1], ["martelo_solar", 0.0055, 1, 1], ["elmo_fenix", 0.0055, 1, 1], ["armadura_fenix", 0.0055, 1, 1], ["calca_fenix", 0.0055, 1, 1], ["botas_fenix", 0.0055, 1, 1], ["capa_fenix", 0.0055, 1, 1], ["arco_fenix", 0.0055, 1, 1], ["chapeu_astral", 0.0055, 1, 1], ["manto_astral", 0.0055, 1, 1], ["calca_astral", 0.0055, 1, 1], ["botas_astrais", 0.0055, 1, 1], ["capa_astral", 0.0055, 1, 1], ["cajado_astral", 0.0055, 1, 1]],
+	},
+	"saci": {
+		"nome": "Saci", "vida": 58000, "dano": 440, "vel": 135.0, "raio": 17.0,
+		"xp": 80000, "aggro": 480.0, "alcance": 440.0, "preparo": 0.8, "recarga": 1.9, "distancia": true, "projetil": "orbe", "rajada": 4,
+		"cor": Color(0.55, 0.25, 0.18),
+		"loot": [["fragmento_dourado", 0.011, 1, 1], ["moedas", 1.0, 1800, 3600], ["pocao_mana", 0.7, 3, 6], ["pocao_vida", 0.6, 3, 5],
+			["elmo_solar", 0.016, 1, 1], ["armadura_solar", 0.016, 1, 1], ["calca_solar", 0.016, 1, 1], ["botas_solares", 0.016, 1, 1], ["escudo_solar", 0.016, 1, 1], ["capa_solar", 0.016, 1, 1], ["espada_solar", 0.016, 1, 1], ["machado_solar", 0.016, 1, 1], ["martelo_solar", 0.016, 1, 1], ["elmo_fenix", 0.016, 1, 1], ["armadura_fenix", 0.016, 1, 1], ["calca_fenix", 0.016, 1, 1], ["botas_fenix", 0.016, 1, 1], ["capa_fenix", 0.016, 1, 1], ["arco_fenix", 0.016, 1, 1], ["chapeu_astral", 0.016, 1, 1], ["manto_astral", 0.016, 1, 1], ["calca_astral", 0.016, 1, 1], ["botas_astrais", 0.016, 1, 1], ["capa_astral", 0.016, 1, 1], ["cajado_astral", 0.016, 1, 1]],
+	},
+	"alma_penada": {
+		"nome": "Alma penada", "vida": 68000, "dano": 480, "vel": 105.0, "raio": 22.0,
+		"xp": 95000, "aggro": 480.0, "alcance": 450.0, "preparo": 0.9, "recarga": 2.0, "distancia": true, "projetil": "sagrado", "rajada": 3,
+		"cor": Color(0.78, 0.85, 0.95),
+		"loot": [["fragmento_dourado", 0.013, 1, 1], ["moedas", 1.0, 2100, 4200], ["pocao_mana", 0.7, 3, 6], ["cinza_guardiao", 0.5, 1, 2],
+			["elmo_solar", 0.018, 1, 1], ["armadura_solar", 0.018, 1, 1], ["calca_solar", 0.018, 1, 1], ["botas_solares", 0.018, 1, 1], ["escudo_solar", 0.018, 1, 1], ["capa_solar", 0.018, 1, 1], ["espada_solar", 0.018, 1, 1], ["machado_solar", 0.018, 1, 1], ["martelo_solar", 0.018, 1, 1], ["elmo_fenix", 0.018, 1, 1], ["armadura_fenix", 0.018, 1, 1], ["calca_fenix", 0.018, 1, 1], ["botas_fenix", 0.018, 1, 1], ["capa_fenix", 0.018, 1, 1], ["arco_fenix", 0.018, 1, 1], ["chapeu_astral", 0.018, 1, 1], ["manto_astral", 0.018, 1, 1], ["calca_astral", 0.018, 1, 1], ["botas_astrais", 0.018, 1, 1], ["capa_astral", 0.018, 1, 1], ["cajado_astral", 0.018, 1, 1]],
+	},
+	"pisadeira": {
+		"nome": "Pisadeira", "vida": 78000, "dano": 520, "vel": 112.0, "raio": 24.0,
+		"xp": 110000, "aggro": 480.0, "alcance": 460.0, "preparo": 0.9, "recarga": 2.1, "distancia": true, "projetil": "sombra", "rajada": 4,
+		"cor": Color(0.32, 0.22, 0.3),
+		"loot": [["fragmento_dourado", 0.015, 1, 1], ["moedas", 1.0, 2400, 4800], ["pocao_mana", 0.75, 3, 6], ["pocao_vida", 0.7, 3, 6],
+			["elmo_solar", 0.02, 1, 1], ["armadura_solar", 0.02, 1, 1], ["calca_solar", 0.02, 1, 1], ["botas_solares", 0.02, 1, 1], ["escudo_solar", 0.02, 1, 1], ["capa_solar", 0.02, 1, 1], ["espada_solar", 0.02, 1, 1], ["machado_solar", 0.02, 1, 1], ["martelo_solar", 0.02, 1, 1], ["elmo_fenix", 0.02, 1, 1], ["armadura_fenix", 0.02, 1, 1], ["calca_fenix", 0.02, 1, 1], ["botas_fenix", 0.02, 1, 1], ["capa_fenix", 0.02, 1, 1], ["arco_fenix", 0.02, 1, 1], ["chapeu_astral", 0.02, 1, 1], ["manto_astral", 0.02, 1, 1], ["calca_astral", 0.02, 1, 1], ["botas_astrais", 0.02, 1, 1], ["capa_astral", 0.02, 1, 1], ["cajado_astral", 0.02, 1, 1]],
+	},
 	# ----- Brasil · Bahia. Mais forte que Pernambuco: lurar de 17 a 25 mil XP (acima dos 15 mil de PE),
 	# um por um de 40 a 60 mil (acima dos 35 mil de PE). Hordas corpo a corpo e os um por um atacam DE LONGE,
 	# cada tipo na sua parte (world.ZONAS_BA). Só laranja, e cai mais que em Pernambuco.
@@ -768,9 +849,10 @@ const INIMIGOS := {
 	# "magias": magias grandes e chamativas (boss_magia.gd): padrao circulo (no jogador) / chuva (várias em volta do
 	# jogador) / anel (em volta do boss) / linha (do boss até o jogador). dano = fração do dano do boss.
 	# "peca": [raridade, chance] = uma peça dessa cor da sua vocação.
+	# 12/12: vida de todos os bosses 45% menor (dono): 180 mil → 99 mil, 520 → 286 mil, 1,05 mi → 577,5 mil, 1,6 mi → 880 mil.
 	"lobisomem_branco": {
 		"nome": "Lobisomem Branco", "nivel": 100, "volta": 3600.0, "desenho": "lobisomem",
-		"vida": 180000, "dano": 800, "vel": 125.0, "raio": 58.0, "xp": 150000, "aggro": 900.0, "alcance": 64.0,
+		"vida": 99000, "dano": 800, "vel": 125.0, "raio": 58.0, "xp": 150000, "aggro": 900.0, "alcance": 64.0,
 		"preparo": 0.6, "recarga": 1.0, "cor": Color(0.92, 0.92, 0.9), "chefe": true, "boss": true, "pancada": 0.25, "raio_pancada": 230.0,
 		"magias": [
 			{"padrao": "anel", "fx": "giro", "variante": 2, "raio": 340.0, "dano": 1.6, "cor": Color(0.85, 0.95, 1.0), "nome": "Uivo"},
@@ -783,7 +865,7 @@ const INIMIGOS := {
 	},
 	"colosso_cristal": {
 		"nome": "Colosso de Cristal", "nivel": 200, "volta": 7200.0, "desenho": "colosso",
-		"vida": 520000, "dano": 1380, "vel": 95.0, "raio": 68.0, "xp": 450000, "aggro": 900.0, "alcance": 72.0,
+		"vida": 286000, "dano": 1380, "vel": 95.0, "raio": 68.0, "xp": 450000, "aggro": 900.0, "alcance": 72.0,
 		"preparo": 0.9, "recarga": 1.3, "cor": Color(0.35, 0.65, 1.0), "chefe": true, "boss": true, "pancada": 0.35, "raio_pancada": 260.0,
 		"raios_longe": 620.0, "projetil": "gelo", "rajada": 3, "dano_longe": 750,
 		"magias": [
@@ -797,7 +879,7 @@ const INIMIGOS := {
 	},
 	"anjo_caido": {
 		"nome": "Anjo Caído", "nivel": 300, "volta": 14400.0, "desenho": "anjo",
-		"vida": 1050000, "dano": 1880, "vel": 118.0, "raio": 62.0, "xp": 1000000, "aggro": 950.0, "alcance": 70.0,
+		"vida": 577500, "dano": 1880, "vel": 118.0, "raio": 62.0, "xp": 1000000, "aggro": 950.0, "alcance": 70.0,
 		"preparo": 0.65, "recarga": 1.1, "cor": Color(0.7, 0.35, 0.95), "chefe": true, "boss": true, "pancada": 0.3, "raio_pancada": 250.0,
 		"raios_longe": 650.0, "projetil": "sagrado", "rajada": 4, "dano_longe": 940,
 		"magias": [
@@ -812,7 +894,7 @@ const INIMIGOS := {
 	# o Dragão Dourado substituiu o Rei Dourado: uma vez por dia, sempre fragmentos e às vezes uma peça dourada
 	"dragao_dourado": {
 		"nome": "Dragão Dourado", "nivel": 350, "volta": 86400.0, "desenho": "dragao", "dourado": true,
-		"vida": 1600000, "dano": 2250, "vel": 112.0, "raio": 72.0, "xp": 1800000, "aggro": 1000.0, "alcance": 78.0,
+		"vida": 880000, "dano": 2250, "vel": 112.0, "raio": 72.0, "xp": 1800000, "aggro": 1000.0, "alcance": 78.0,
 		"preparo": 0.7, "recarga": 1.15, "cor": Color(1.0, 0.84, 0.22), "chefe": true, "boss": true, "pancada": 0.3, "raio_pancada": 280.0,
 		"raios_longe": 680.0, "projetil": "fogo", "rajada": 4, "dano_longe": 1120,
 		"magias": [
@@ -823,10 +905,25 @@ const INIMIGOS := {
 		"intervalo_magia": 3.8,
 		"loot": [["moedas", 1.0, 60000, 100000], ["fragmento_dourado", 1.0, 3, 3], ["pocao_vida", 1.0, 12, 18], ["pocao_mana", 1.0, 12, 18], ["minerio_ferro", 1.0, 80, 140]],
 	},
+	# 12/12: boss 500, o único que deixa fragmentos carmesim (set mítico). Bem mais forte que o dragão.
+	"demonio_cinzas": {
+		"nome": "Demônio das Cinzas", "nivel": 500, "volta": 86400.0, "desenho": "demonio", "mitico": true,
+		"vida": 2000000, "dano": 5200, "vel": 128.0, "perfura": 0.18, "raio": 74.0, "xp": 3500000, "aggro": 1000.0, "alcance": 80.0,
+		"preparo": 0.6, "recarga": 1.05, "cor": Color(0.95, 0.18, 0.28), "chefe": true, "boss": true, "pancada": 0.35, "raio_pancada": 300.0,
+		"raios_longe": 700.0, "projetil": "fogo", "rajada": 5, "dano_longe": 2600,
+		"magias": [
+			{"padrao": "chuva", "fx": "explosao", "variante": 2, "raio": 170.0, "dano": 1.5, "n": 10, "cor": Color(1.0, 0.3, 0.2), "nome": "Chuva de brasas"},
+			{"padrao": "linha", "fx": "explosao", "variante": 3, "raio": 140.0, "dano": 1.7, "n": 8, "cor": Color(0.95, 0.15, 0.25), "nome": "Chicote infernal"},
+			{"padrao": "anel", "fx": "explosao", "variante": 1, "raio": 420.0, "dano": 1.8, "cor": Color(1.0, 0.45, 0.2), "nome": "Anel de cinzas"},
+			{"padrao": "circulo", "fx": "explosao", "variante": 1, "raio": 360.0, "dano": 2.2, "cor": Color(0.85, 0.1, 0.2), "nome": "Inferno"},
+		],
+		"intervalo_magia": 3.3,
+		"loot": [["moedas", 1.0, 150000, 250000], ["fragmento_carmesim", 1.0, 2, 3], ["fragmento_dourado", 0.5, 1, 2], ["pocao_vida", 1.0, 15, 25], ["pocao_mana", 1.0, 15, 25], ["minerio_ferro", 1.0, 150, 250]],
+	},
 }
 
 ## Bosses na ordem do painel (nível mínimo).
-const BOSSES := ["lobisomem_branco", "colosso_cristal", "anjo_caido", "dragao_dourado"]
+const BOSSES := ["lobisomem_branco", "colosso_cristal", "anjo_caido", "dragao_dourado", "demonio_cinzas"]
 
 ## Boss diário: volta 24 h depois de morto (tempo real, conta com o jogo fechado).
 const TEMPO_VOLTA_REI := 86400.0
@@ -839,6 +936,21 @@ const PECAS_OURO := {
 	"arqueiro": ["capuz_falcao", "gibao_falcao", "calca_falcao", "botas_falcao", "capa_falcao", "arco_falcao"],
 	"mago": ["aureola_sol", "manto_sol", "calca_sol", "botas_sol", "capa_sol", "cajado_sol"],
 }
+
+
+## Sets míticos (raridade 6): só trocando fragmentos carmesim no ferreiro. Mais caro que o dourado.
+const FRAGMENTOS_POR_PECA_MITICO := 15
+const PECAS_MITICAS := {
+	"guerreiro": ["elmo_infernal", "armadura_infernal", "calca_infernal", "botas_infernais", "escudo_infernal", "capa_infernal", "espada_infernal", "machado_infernal", "martelo_infernal"],
+	"arqueiro": ["capuz_corvo", "gibao_corvo", "calca_corvo", "botas_corvo", "capa_corvo", "arco_corvo"],
+	"mago": ["coroa_abismo", "manto_abismo", "calca_abismo", "botas_abismo", "capa_abismo", "cajado_abismo"],
+}
+## Fragmento e quantos por peça de cada raridade que se troca no ferreiro.
+const TROCA_FRAGMENTOS := {5: ["fragmento_dourado", FRAGMENTOS_POR_PECA], 6: ["fragmento_carmesim", FRAGMENTOS_POR_PECA_MITICO]}
+
+
+func pecas_miticas(vocacao: String) -> Array:
+	return PECAS_MITICAS.get("mago" if vocacao == "curandeiro" else vocacao, PECAS_MITICAS["guerreiro"])
 
 
 ## Peças douradas que servem para a vocação (curandeiro usa o set do mago).
@@ -873,6 +985,7 @@ const RARIDADES := [
 	{"nome": "Épico", "cor": Color(0.75, 0.4, 1.0)},
 	{"nome": "Lendário", "cor": Color(1.0, 0.6, 0.2)},
 	{"nome": "Dourado", "cor": Color(1.0, 0.86, 0.2)},
+	{"nome": "Mítico", "cor": Color(0.95, 0.18, 0.28)},
 ]
 const RARIDADE_ITEM := {
 	# verde
@@ -899,6 +1012,8 @@ const RARIDADE_ITEM := {
 	"chapeu_astral": 4, "manto_astral": 4, "calca_astral": 4, "botas_astrais": 4, "capa_astral": 4, "cajado_astral": 4,
 	# dourado (só o Rei Dourado, boss diário)
 	"coroa_dourada": 5, "armadura_real": 5, "calca_real": 5, "botas_reais": 5, "escudo_real": 5, "capa_real": 5, "espada_real": 5, "machado_real": 5, "martelo_real": 5, "capuz_falcao": 5, "gibao_falcao": 5, "calca_falcao": 5, "botas_falcao": 5, "capa_falcao": 5, "arco_falcao": 5, "aureola_sol": 5, "manto_sol": 5, "calca_sol": 5, "botas_sol": 5, "capa_sol": 5, "cajado_sol": 5,
+	# mítico carmesim (só fragmentos do Demônio das Cinzas, boss 500)
+	"elmo_infernal": 6, "armadura_infernal": 6, "calca_infernal": 6, "botas_infernais": 6, "escudo_infernal": 6, "capa_infernal": 6, "espada_infernal": 6, "machado_infernal": 6, "martelo_infernal": 6, "capuz_corvo": 6, "gibao_corvo": 6, "calca_corvo": 6, "botas_corvo": 6, "capa_corvo": 6, "arco_corvo": 6, "coroa_abismo": 6, "manto_abismo": 6, "calca_abismo": 6, "botas_abismo": 6, "capa_abismo": 6, "cajado_abismo": 6,
 	# branco (comum) = tudo que não está aqui
 }
 
@@ -914,8 +1029,8 @@ func raridade(id: String) -> int:
 ## Máximo de estrelas pela cor: branco 1, verde 2, azul 3, roxo 4, laranja 5, dourado 6. Nunca falha.
 ## A versão forjada é outro item: "espada_ferro#1", "espada_draconica#3"...
 const BONUS_ESTRELA := 0.10
-const MAX_ESTRELAS := [1, 2, 3, 4, 5, 6]
-const DESMANCHE := [1, 3, 8, 20, 40, 80]      # moedas de forja por cor (x (1 + estrelas))
+const MAX_ESTRELAS := [1, 2, 3, 4, 5, 6, 7]
+const DESMANCHE := [1, 3, 8, 20, 40, 80, 160]     # moedas de forja por cor (x (1 + estrelas))
 ## Atributos especiais (por enquanto só no set dourado). Valores em fração (0,02 = 2%).
 ## crítico: chance de dano ×DANO_CRITICO; roubo de vida/mana: parte do dano causado volta;
 ## roubo de fôlego: % do fôlego máximo por acerto; esquiva: chance de não levar o golpe.
@@ -1129,9 +1244,9 @@ func preco(id: String) -> int:
 
 
 ## Laranja e dourado valem mais no NPC (dono, 11/12): antes eram só ~1,4× o roxo.
-const MULT_VENDA_RARIDADE := {4: 3.0, 5: 4.0}
+const MULT_VENDA_RARIDADE := {4: 3.0, 5: 4.0, 6: 6.0}
 ## Itens que o NPC não compra (o dono vendeu fragmento dourado sem querer).
-const NAO_VENDE := ["fragmento_dourado"]
+const NAO_VENDE := ["fragmento_dourado", "fragmento_carmesim"]
 
 
 func pode_vender(id: String) -> bool:
@@ -1199,5 +1314,6 @@ const PRECO_BARCO_VOLTA := 100
 const PRECO_BARCO_ILHA3 := 3000   # para a Ilha Gélida
 const PRECO_BARCO_PE := 6000      # para Pernambuco (Brasil)
 const PRECO_BARCO_BA := 10000     # para a Bahia (Salvador)
+const PRECO_BARCO_MG := 20000     # para Minas Gerais (barco até Salvador e carroça até Belo Horizonte)
 ## Destinos do barqueiro: nome, onde chega.
-const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida", "pe": "Pernambuco (Brasil)", "ba": "Salvador, Bahia (Brasil)"}
+const DESTINOS_BARCO := {"porto": "Porto", "ilha": "Ilha Esquecida", "ilha3": "Ilha Gélida", "pe": "Pernambuco (Brasil)", "ba": "Salvador, Bahia (Brasil)", "mg": "Belo Horizonte, Minas (Brasil)"}

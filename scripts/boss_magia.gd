@@ -6,6 +6,7 @@ extends Node2D
 var main: Node
 var raio := 150.0
 var dano := 0.0
+var perfura := 0.0    # fração mínima do dano que entra (def "perfura" do boss)
 var cor := Color(1, 0.5, 0.2)
 var fx := "explosao"
 var variante := 1
@@ -40,7 +41,7 @@ func _impacto() -> void:
 	main.tremer_camera(clampf(raio / 40.0, 3.0, 10.0))
 	var p: Node2D = main.player
 	if p != null and p.global_position.distance_to(global_position) <= raio + 14.0:
-		p.receber_dano(dano * randf_range(0.9, 1.1), global_position)
+		p.receber_dano(dano * randf_range(0.9, 1.1), global_position, true, perfura)
 
 
 func _draw() -> void:

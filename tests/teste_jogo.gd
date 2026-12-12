@@ -259,7 +259,7 @@ func _rodar() -> void:
 			guardioes += 1
 	checar(guardioes == 0, "Guardião e Rei Dourado não estão mais no mapa")
 	var Db: Node = root.get_node("Data")
-	checar(Db.BOSSES.size() == 4 and Db.BOSSES.map(func(x): return int(Db.INIMIGOS[x]["nivel"])) == [100, 200, 300, 350], "4 bosses: níveis 100, 200, 300 e 350")
+	checar(Db.BOSSES.size() == 5 and Db.BOSSES.map(func(x): return int(Db.INIMIGOS[x]["nivel"])) == [100, 200, 300, 350, 500], "5 bosses: níveis 100, 200, 300, 350 e 500")
 	var fora_do_mapa := true
 	for id_b in Db.BOSSES:
 		var c_b: Vector2 = main.world.ARENAS_BOSS[id_b]
@@ -898,7 +898,8 @@ func _rodar() -> void:
 	var ilha2 := ["lagarto_guerreiro", "serpente", "draconato", "brutamontes", "xama_lagarto", "vigia_arcano", "dragao_jovem", "lich"]
 	var ilha3 := ["lobo_glacial", "yeti", "minotauro_gelo", "golem_cristal", "gargula_gelo", "feiticeira_gelo", "lich_gelo", "dragao_gelo"]
 	var brasil := ["caranguejo_uca", "guaiamum", "jacare_papo", "homem_caranguejo", "perna_cabeluda", "caranguejo_rei",
-		"bode_sertao", "cangaceiro", "lobo_guara", "carranca", "garimpeiro", "curupira", "caipora"]
+		"bode_sertao", "cangaceiro", "lobo_guara", "carranca", "garimpeiro", "curupira", "caipora",
+		"tatu_ferro", "onca_pintada", "minerador", "mula_sem_cabeca", "saci", "alma_penada", "pisadeira"]
 	var cores_brasil := {}
 	var cores_ilha3 := {}
 	var max_continente := 0
@@ -923,7 +924,7 @@ func _rodar() -> void:
 	checar(max_continente == 2, "continente dropa no máximo azul (%d)" % max_continente)
 	checar(cores_ilha.has(1) and cores_ilha.has(2) and cores_ilha.has(3) and not cores_ilha.has(0), "ilha 2 dropa verde, azul e roxo (%s)" % str(cores_ilha.keys()))
 	checar(not laranja, "laranja não cai fora da ilha 3 e do Brasil")
-	checar(cores_brasil.keys() == [4], "Pernambuco e Bahia dropam só laranja (%s)" % str(cores_brasil.keys()))
+	checar(cores_brasil.keys() == [4], "Pernambuco, Bahia e Minas dropam só laranja (%s)" % str(cores_brasil.keys()))
 	checar(cores_ilha3.has(3) and cores_ilha3.has(4) and cores_ilha3.size() == 2, "ilha 3 dropa roxo e laranja (%s)" % str(cores_ilha3.keys()))
 	checar(D.raridade("armadura_ferro") == 0 and D.raridade("gibao_cacador") == 1 and D.raridade("manto_druida") == 2 and D.raridade("armadura_draconica") == 3, "ferro branco, caçador verde, druida azul, dracônico roxo")
 	# 12 sets: 3 por cor (guerreiro, arqueiro, mago); a mesma cor tem a mesma força e cada cor é mais forte que a anterior
@@ -1599,6 +1600,7 @@ func _rodar() -> void:
 	await _testes_bahia(p, Wb, D)
 	await _testes_11_12(p, Wb, D)
 	await _testes_casa_caca(p, Wb, D)
+	await _testes_12_12(p, Wb, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -2082,11 +2084,11 @@ func _testes_bahia(p, Wb, D) -> void:
 	checar(Wb.nome_regiao(Wb.geo(-38.9, -10.25)) == "Raso da Catarina" and Wb.nome_regiao(Wb.geo(-41.5, -12.8)) == "Chapada Diamantina"
 		and Wb.nome_regiao(Wb.SALVADOR) == "Salvador" and Wb.nome_regiao(Wb.geo(-42.35, -12.4)) == "Serras da Chapada", "nomes das partes da Bahia")
 	var fog_ok := true
-	for f in Wb.pontos_fogueira.slice(26):
+	for f in Wb.pontos_fogueira.slice(26, 33):
 		if Wb.estado_em(f) != "ba" or Wb.is_agua(f) or not Wb.parte_ba(f) in ["trilha", "salvador", "juazeiro", "barreiras"]:
 			fog_ok = false
-	checar(fog_ok and Wb.pontos_fogueira.size() == 33, "fogueiras da Bahia em terra, fora das partes com monstros")
-	checar(Wb.bordas_externas("ba").size() == Wb.poligonos_estado["ba"].size() - 4 and Wb.bordas_externas("pe").size() == Wb.poligonos_estado["pe"].size() - 4,
+	checar(fog_ok and Wb.pontos_fogueira.size() >= 33, "fogueiras da Bahia em terra, fora das partes com monstros")
+	checar(Wb.bordas_externas("ba").size() == Wb.poligonos_estado["ba"].size() - 13 and Wb.bordas_externas("pe").size() == Wb.poligonos_estado["pe"].size() - 4,
 		"divisa Pernambuco–Bahia sem parede (4 lados em comum)")
 	# barco e teleporte
 	main.bot.desligar()
@@ -2420,3 +2422,151 @@ func _testes_casa_caca(p, Wb, D) -> void:
 	ev_d.position = Vector2(tt._rect_barra().end.x, ini.y)
 	tt._input(ev_d)
 	checar(not tt.visible, "arrastar o cadeado até o fim destrava")
+
+
+## 12/12: Minas Gerais (nível 500), Demônio das Cinzas (boss 500, set mítico), bosses com 45% menos vida,
+## vocações mais parelhas contra boss (mago não toma IK, guerreiro sente o dano).
+func _testes_12_12(p, Wb, D) -> void:
+	print("\n--- 12/12: Minas Gerais, Demônio das Cinzas, set mítico, vocações ---")
+	# --- Minas no mapa
+	checar(Wb.poligonos_estado.has("mg") and Wb.estado_em(Wb.geo(-44.5, -18.5)) == "mg" and Wb.estado_em(Wb.geo(-41.5, -12.8)) == "ba"
+		and Wb.estado_em(Wb.geo(-49.5, -16.0)) == "", "Minas Gerais no lugar certo do mapa")
+	var caixa_mg: Rect2 = Wb.caixas_estado["mg"]
+	checar(caixa_mg.size.x > 22000.0 and caixa_mg.size.y > 17000.0, "Minas do tamanho real (%d x %d)" % [int(caixa_mg.size.x), int(caixa_mg.size.y)])
+	checar(Wb.estado_em(Wb.BELO_HORIZONTE) == "mg" and Wb.estado_em(Wb.MONTES_CLAROS) == "mg" and Wb.estado_em(Wb.UBERLANDIA) == "mg"
+		and Wb.estado_em(Wb.CAIS_MG) == "mg" and not Wb.is_agua(Wb.CAIS_MG), "Belo Horizonte, Montes Claros e Uberlândia em terra em Minas")
+	var lurar := {"tatu_ferro": "triangulo", "onca_pintada": "mata_mg", "minerador": "quadrilatero", "mula_sem_cabeca": "sul_mg"}
+	var longe := {"saci": "espinhaco", "alma_penada": "veredas", "pisadeira": "jequitinhonha"}
+	var xp_ok := true
+	for t in lurar.keys():
+		var xp: int = D.INIMIGOS[t]["xp"]
+		if xp <= 25000 or xp > 45000 or D.INIMIGOS[t].get("distancia", false):
+			xp_ok = false
+	checar(xp_ok, "lurar em Minas: corpo a corpo, acima de 25 mil e até 45 mil XP")
+	xp_ok = true
+	for t in longe.keys():
+		var xp: int = D.INIMIGOS[t]["xp"]
+		if xp <= 60000 or xp > 110000 or not D.INIMIGOS[t].get("distancia", false):
+			xp_ok = false
+	checar(xp_ok, "um por um em Minas: de longe, acima de 60 mil e até 110 mil XP")
+	var por_tipo := {}
+	var fora := 0
+	for s in main.spawns:
+		if Wb.estado_em(s["pos"]) != "mg":
+			continue
+		if not por_tipo.has(s["tipo"]):
+			por_tipo[s["tipo"]] = []
+		por_tipo[s["tipo"]].append(s["pos"])
+		if lurar.get(s["tipo"], longe.get(s["tipo"], "")) != Wb.parte_mg(s["pos"]):
+			fora += 1
+	checar(por_tipo.size() == 7, "Minas com 7 monstros (%s)" % ", ".join(por_tipo.keys()))
+	checar(fora == 0, "cada parte de Minas tem um monstro só (%d fora)" % fora)
+	var perto: Array = []
+	var de_longe: Array = []
+	for t in por_tipo.keys():
+		(de_longe if D.INIMIGOS[t].get("distancia", false) else perto).append_array(por_tipo[t])
+	var menor := INF
+	for a in perto:
+		for b in de_longe:
+			menor = minf(menor, a.distance_to(b))
+	checar(menor > 600.0, "Minas: corpo a corpo e de longe a mais de 600 px (%d)" % int(menor))
+	var menor2 := INF
+	var tipos: Array = por_tipo.keys()
+	for i in tipos.size():
+		for j in range(i + 1, tipos.size()):
+			for a in por_tipo[tipos[i]]:
+				for b in por_tipo[tipos[j]]:
+					menor2 = minf(menor2, a.distance_to(b))
+	checar(menor2 > 1000.0, "Minas: monstros de partes diferentes a mais de 1000 px (%d)" % int(menor2))
+	var hordas_ok := true
+	var txt := []
+	for t in lurar.keys():
+		txt.append("%s %d" % [t, por_tipo.get(t, []).size()])
+		if por_tipo.get(t, []).size() < 60:
+			hordas_ok = false
+	checar(hordas_ok, "hordas cheias em Minas (%s)" % ", ".join(txt))
+	checar(por_tipo.get("saci", []).size() >= 18 and por_tipo.get("alma_penada", []).size() >= 18 and por_tipo.get("pisadeira", []).size() >= 16,
+		"um por um espalhados (saci %d, alma %d, pisadeira %d)" % [por_tipo.get("saci", []).size(), por_tipo.get("alma_penada", []).size(), por_tipo.get("pisadeira", []).size()])
+	checar(Wb.nome_regiao(Wb.geo(-43.75, -20.9)) == "Quadrilátero Ferrífero" and Wb.nome_regiao(Wb.geo(-43.6, -18.3)) == "Serra do Espinhaço"
+		and Wb.nome_regiao(Wb.BELO_HORIZONTE) == "Belo Horizonte" and Wb.nome_regiao(Wb.geo(-45.5, -21.1)) != "Minas Gerais", "nomes das partes de Minas")
+	var fog_ok := true
+	for f in Wb.pontos_fogueira.slice(33):
+		if Wb.estado_em(f) != "mg" or Wb.is_agua(f) or not Wb.parte_mg(f) in ["trilha", "belo_horizonte", "montes_claros", "uberlandia"]:
+			fog_ok = false
+	checar(fog_ok and Wb.pontos_fogueira.size() == 40, "fogueiras de Minas em terra, fora das partes com monstros")
+	checar(Wb.bordas_externas("mg").size() == Wb.poligonos_estado["mg"].size() - 9, "divisa Bahia–Minas sem parede (9 lados em comum)")
+	# barco + carroça e teleporte
+	main.bot.desligar()
+	reviver(p)
+	p.global_position = Wb.CAIS_PORTO
+	p.mochila["moedas"] = D.PRECO_BARCO_MG + 50
+	checar(main.viajar_para("mg") == "" and Wb.estado_em(p.global_position) == "mg" and main.lugar_barco() == "mg", "barco + carroça levam a Belo Horizonte")
+	checar(int(p.mochila.get("moedas", 0)) == 50, "viagem para Minas custa %d" % D.PRECO_BARCO_MG)
+	var tem := 0
+	for d in main.DESTINOS_TELEPORTE:
+		if d[0] in ["mg", "montes_claros", "uberlandia"] and Wb.estado_em(main.posicao_teleporte(d[0])) == "mg":
+			tem += 1
+	checar(tem == 3, "teleporte para Belo Horizonte, Montes Claros e Uberlândia")
+	# a pé da Bahia para Minas (sem parede na divisa) e a borda de fora segura
+	await esperar(3)
+	p.global_position = Wb.geo(-43.5, -14.45)
+	main.camera_reset()
+	checar(Wb.estado_em(p.global_position) == "ba", "começa na Bahia, perto da divisa com Minas")
+	p.entrada = Vector2(0, 1)
+	await esperar(150)
+	p.entrada = Vector2.ZERO
+	checar(Wb.estado_em(p.global_position) == "mg", "atravessa a pé da Bahia para Minas (%s)" % Wb.nome_regiao(p.global_position))
+	p.global_position = Wb.geo(-46.85, -21.3)
+	main.camera_reset()
+	p.entrada = Vector2(-1, 0)
+	await esperar(150)
+	p.entrada = Vector2.ZERO
+	checar(Wb.estado_em(p.global_position) == "mg", "não sai de Minas pela borda oeste (São Paulo ainda não existe)")
+	# --- bosses: 45% menos vida; Demônio das Cinzas no 500, só ele dá fragmento carmesim
+	checar(int(D.INIMIGOS["lobisomem_branco"]["vida"]) == 99000 and int(D.INIMIGOS["colosso_cristal"]["vida"]) == 286000
+		and int(D.INIMIGOS["anjo_caido"]["vida"]) == 577500 and int(D.INIMIGOS["dragao_dourado"]["vida"]) == 880000, "vida dos bosses 45% menor")
+	var dem: Dictionary = D.INIMIGOS["demonio_cinzas"]
+	checar(int(dem["nivel"]) == 500 and dem.get("boss", false) and Wb.arena_boss_em(Wb.ARENAS_BOSS["demonio_cinzas"]) == "demonio_cinzas"
+		and not Wb.is_agua(Wb.ARENAS_BOSS["demonio_cinzas"]), "Demônio das Cinzas (boss 500) tem arena própria")
+	var so_ele := true
+	for id in D.INIMIGOS.keys():
+		for linha in D.INIMIGOS[id].get("loot", []):
+			if linha[0] == "fragmento_carmesim" and id != "demonio_cinzas":
+				so_ele = false
+	checar(so_ele, "só o Demônio das Cinzas deixa fragmento carmesim")
+	var miticas := 0
+	for v in ["guerreiro", "arqueiro", "mago"]:
+		for id in D.pecas_miticas(v):
+			if D.raridade(id) == 6 and D.ITENS.has(id):
+				miticas += 1
+	checar(miticas == 21 and D.RARIDADES[6]["nome"] == "Mítico", "set mítico: 21 peças carmesim (guerreiro, arqueiro, mago)")
+	checar(int(D.ITENS["armadura_infernal"]["defesa"]) > int(D.ITENS["armadura_real"]["defesa"]) and int(D.ITENS["cajado_abismo"]["magia"]) > int(D.ITENS["cajado_sol"]["magia"]),
+		"mítico mais forte que o dourado")
+	checar(not D.pode_vender("fragmento_carmesim") and D.FRAGMENTOS_POR_PECA_MITICO > D.FRAGMENTOS_POR_PECA, "fragmento carmesim não vende e a peça mítica custa mais fragmentos")
+	p.mochila["fragmento_carmesim"] = D.FRAGMENTOS_POR_PECA_MITICO - 1
+	checar(main.trocar_fragmentos("armadura_infernal") != "", "sem fragmentos suficientes não troca")
+	p.mochila["fragmento_carmesim"] = D.FRAGMENTOS_POR_PECA_MITICO
+	checar(main.trocar_fragmentos("armadura_infernal") == "" and main.trocados == 1 and not p.mochila.has("fragmento_carmesim"), "troca 15 fragmentos carmesim por uma peça mítica")
+	p.mochila["fragmento_dourado"] = 10
+	checar(main.trocar_fragmentos("coroa_dourada") == "" and main.trocados == 1 and not p.mochila.has("fragmento_dourado"), "troca dourada continua funcionando")
+	# --- vocações contra boss: nenhuma magia/golpe de boss mata de vida cheia; o guerreiro sente o dano
+	var nivel0: int = p.nivel
+	p.nivel = 500
+	p.trocar_vocacao("mago", "single")
+	p.vida = p.vida_max()
+	p.invulneravel = 0.0
+	var antes: float = p.vida
+	p.receber_dano(99999.0, p.global_position + Vector2(10, 0), true)
+	checar(p.estado != "morto" and antes - p.vida <= p.vida_max() * D.TETO_GOLPE_BOSS + 1.0, "mago não toma IK de boss (levou %d de %d)" % [int(antes - p.vida), int(p.vida_max())])
+	checar(p.fator_dano() < 0.6, "mago tem proteção pelo nível (entra %d%%)" % int(p.fator_dano() * 100.0))
+	reviver(p)
+	p.trocar_vocacao("guerreiro", "single")
+	checar(p.fator_dano() >= 0.05 - 0.0001, "guerreiro corta no máximo 95%% do dano (entra %.1f%%)" % (p.fator_dano() * 100.0))
+	p.vida = p.vida_max()
+	antes = p.vida
+	p.receber_dano(float(dem["dano"]), p.global_position + Vector2(10, 0), true, float(dem["perfura"]))
+	checar(antes - p.vida >= float(dem["dano"]) * float(dem["perfura"]) * 0.99, "golpe do Demônio fura a defesa do guerreiro (%d)" % int(antes - p.vida))
+	p.nivel = nivel0
+	reviver(p)
+	p.mochila["moedas"] = 200
+	main.viajar_para("porto")

@@ -560,7 +560,7 @@ func _painel_bosses() -> void:
 		var liberado: bool = p.nivel >= int(d["nivel"])
 		var falta: float = main.tempo_ate_boss(id)
 		var estado := "VIVO" if falta <= 0.0 else "volta em %s" % main.texto_tempo(falta)
-		var premio := "fragmentos e peça DOURADA" if d.get("dourado", false) else "peça %s" % String(NOMES_COR[int(d["peca"][0])]).to_lower()
+		var premio := "fragmentos CARMESIM (set mítico)" if d.get("mitico", false) else "fragmentos e peça DOURADA" if d.get("dourado", false) else "peça %s" % String(NOMES_COR[int(d["peca"][0])]).to_lower()
 		_secao("NÍVEL %d" % d["nivel"])
 		_linha("", "%s  ·  %s\nVida %s  ·  XP %s  ·  %s" % [d["nome"], estado, _numero(int(d["vida"])), _numero(int(d["xp"])), premio],
 			("Entrar  ›" if liberado else "Nível %d" % d["nivel"]), func():
@@ -988,12 +988,13 @@ func _painel_forja() -> void:
 				if ganho > 0:
 					mensagem("Desmanchou %dx %s: +%d moedas de forja." % [antes - int(main.player.mochila.get(item_id, 0)), Data.nome_item(item_id), ganho], Color(1, 0.7, 0.4)))
 	_secao_troca_dourada()
+	_secao_troca_mitica()
 
 
 ## Desmanchar tudo de uma vez: botões de cor (liga/desliga) e uma linha que desmancha tudo das cores marcadas.
 ## Item forjado (com estrela) não entra; os sets travados e o que está vestido nunca estão na mochila.
-var desmanche_cores: Array = [true, true, true, false, false, false]
-const NOMES_COR := ["Branco", "Verde", "Azul", "Roxo", "Laranja", "Dourado"]
+var desmanche_cores: Array = [true, true, true, false, false, false, false]
+const NOMES_COR := ["Branco", "Verde", "Azul", "Roxo", "Laranja", "Dourado", "Mítico"]
 
 
 func _desmanchar_por_cor(ids: Array) -> void:
@@ -1038,13 +1039,27 @@ func _secao_troca_dourada() -> void:
 	var p: Node = main.player
 	var frag := int(p.mochila.get("fragmento_dourado", 0))
 	var precisa := Data.FRAGMENTOS_POR_PECA
-	_secao("TROCA DOURADA  ·  %d/%d fragmentos (o Rei Dourado deixa 2 por dia)" % [frag, precisa])
+	_secao("TROCA DOURADA  ·  %d/%d fragmentos (o Dragão Dourado deixa 3 por dia)" % [frag, precisa])
 	for id in Data.pecas_ouro(p.vocacao):
 		var peca: String = id
 		var n_t := maxi(1, mini(qtd_toque(), frag / precisa))
 		_linha(peca, "%s\n%s" % [Data.nome_item(peca), Data.resumo_item(peca)], "%s%d fragmentos" % ["" if n_t == 1 else "%dx · " % n_t, precisa * n_t], func():
 			var erro: String = main.trocar_fragmentos(peca, qtd_toque())
 			mensagem(erro if erro != "" else "Trocou: %dx %s!" % [main.trocados, Data.nome_item(peca)], Color(1, 0.7, 0.4) if erro != "" else Color(1, 0.86, 0.2)), frag >= precisa)
+
+
+## Fragmentos carmesim (só o Demônio das Cinzas, boss 500) viram uma peça mítica da sua vocação.
+func _secao_troca_mitica() -> void:
+	var p: Node = main.player
+	var frag := int(p.mochila.get("fragmento_carmesim", 0))
+	var precisa := Data.FRAGMENTOS_POR_PECA_MITICO
+	_secao("TROCA MÍTICA  ·  %d/%d fragmentos carmesim (só o Demônio das Cinzas deixa)" % [frag, precisa])
+	for id in Data.pecas_miticas(p.vocacao):
+		var peca: String = id
+		var n_t := maxi(1, mini(qtd_toque(), frag / precisa))
+		_linha(peca, "%s\n%s" % [Data.nome_item(peca), Data.resumo_item(peca)], "%s%d fragmentos" % ["" if n_t == 1 else "%dx · " % n_t, precisa * n_t], func():
+			var erro: String = main.trocar_fragmentos(peca, qtd_toque())
+			mensagem(erro if erro != "" else "Trocou: %dx %s!" % [main.trocados, Data.nome_item(peca)], Color(1, 0.7, 0.4) if erro != "" else Data.RARIDADES[6]["cor"]), frag >= precisa)
 
 
 func _linha_forja(id: String, vestido: bool, minerio: int, moedas_f: int) -> void:
@@ -1353,6 +1368,7 @@ func _painel_wiki() -> void:
 					["Ilha Gélida (ilha 3)", "Barco por %d moedas. Planície de Neve no sul; Geleira das Hordas (oeste) para lurar, 5 a 10 mil XP; Bosque de Cristal (leste) e Trono do Inverno (norte), monstros de 12 a 20 mil XP para matar um por um. Só aqui cai item laranja." % Data.PRECO_BARCO_ILHA3],
 					["Pernambuco (Brasil)", "Barco por %d moedas. Mangue. Cada parte tem um monstro só, com o chão do bioma dele (a Lagoa dos Jacarés é a mais verde). Hordas para lurar, de leste a oeste: Mangue do Capibaribe (caranguejo-uçá, 9 mil XP), Lamaçal do Beberibe (guaiamum, 11 mil), Lagoa dos Jacarés (13 mil) e Manguetown (homem-caranguejo, 15 mil). Mangue Profundo (oeste), um por um: Mata da Perna Cabeluda (25 mil) e Toca do Caranguejo-rei (35 mil). O Brasil vai ganhando estado por estado até ficar com o formato do país." % Data.PRECO_BARCO_PE],
 					["Bahia (Brasil)", "Barco até Salvador por %d moedas, ou a pé pela divisa com Pernambuco (Juazeiro). Acampamentos em Salvador, Juazeiro e Barreiras. Hordas para lurar: Raso da Catarina (bode-do-sertão, 17 mil XP), Terra do Cangaço (cangaceiro assombrado, 19,5 mil), Chapadões do Oeste (lobo-guará, 22 mil) e Barrancas do São Francisco (carranca viva, 25 mil). Monstros de longe, um por um: Chapada Diamantina (garimpeiro maldito, 40 mil), Mata Atlântica (Curupira, 50 mil) e Costa do Descobrimento (Caipora, 60 mil)." % Data.PRECO_BARCO_BA],
+					["Minas Gerais (Brasil) · nível 500", "Barco + carroça até Belo Horizonte por %d moedas, ou a pé pela divisa no sul da Bahia. Acampamentos em Belo Horizonte, Montes Claros e Uberlândia. Hordas para lurar: Triângulo Mineiro (tatu-de-ferro, 30 mil XP), Zona da Mata (onça-pintada, 34 mil), Quadrilátero Ferrífero (minerador assombrado, 38 mil) e Sul de Minas (mula sem cabeça, 42 mil). Monstros de longe, um por um: Serra do Espinhaço (Saci, 80 mil), Grande Sertão: Veredas (alma penada, 95 mil) e Vale do Jequitinhonha (Pisadeira, 110 mil)." % Data.PRECO_BARCO_MG],
 					["Mapa", "Toque no minimapa para abrir. Arraste, use pinça ou +/− para zoom, toque num ícone para ver o nome e no chão para marcar um destino (aparece uma seta na tela)."]]:
 				_linha("", "%s\n%s" % linha, "", func(): pass)
 		"sistemas":
@@ -1987,10 +2003,12 @@ func _atualizar_painel_npc() -> void:
 				"pe":
 					info_npc.text = "Bahia (Salvador): sertão, cerrado, chapada e mata. Hordas de 17 a 25 mil XP e monstros de longe de 40 a 60 mil para matar um por um. Também dá para ir a pé: atravesse a divisa no sul de Pernambuco até Juazeiro."
 				"ba":
-					info_npc.text = "Para voltar, escolha o destino. Pernambuco também fica a pé, ao norte de Juazeiro."
+					info_npc.text = "Minas Gerais (nível 500): barco até aqui e carroça até Belo Horizonte. Hordas de 30 a 42 mil XP e monstros de longe de 80 a 110 mil. A pé: siga para o sul, a divisa fica embaixo da Bahia."
+				"mg":
+					info_npc.text = "A carroça desce até Salvador e o barco segue. Para voltar, escolha o destino. A Bahia também fica a pé, ao norte."
 				_:
 					info_npc.text = "Para voltar, escolha o destino."
-			for destino in ["porto", "ilha", "ilha3", "pe", "ba"]:
+			for destino in ["porto", "ilha", "ilha3", "pe", "ba", "mg"]:
 				if destino == aqui:
 					continue
 				var dest: String = destino
@@ -2189,7 +2207,9 @@ const REGIOES_MAPA := [["Vale", Vector2(2000, 8200)], ["Norte Gelado", Vector2(3
 	["Mangue do Capibaribe", Vector2(103095, 29600)], ["Lamaçal do Beberibe", Vector2(100575, 29705)], ["Lagoa dos Jacarés", Vector2(98055, 29705)],
 	["Manguetown", Vector2(95535, 29390)], ["Mata da Perna Cabeluda", Vector2(92805, 27710)], ["Toca do Caranguejo-rei", Vector2(92805, 29810)],
 	# Bahia
-	["Raso da Catarina", Vector2(97110, 32855)], ["Terra do Cangaço", Vector2(93540, 34010)], ["Barrancas do São Francisco", Vector2(88080, 36530)], ["Chapadões do Oeste", Vector2(83250, 37370)], ["Chapada Diamantina", Vector2(91650, 38210)], ["Mata Atlântica", Vector2(94800, 43460)], ["Costa do Descobrimento", Vector2(95325, 47450)]]
+	["Raso da Catarina", Vector2(97110, 32855)], ["Terra do Cangaço", Vector2(93540, 34010)], ["Barrancas do São Francisco", Vector2(88080, 36530)], ["Chapadões do Oeste", Vector2(83250, 37370)], ["Chapada Diamantina", Vector2(91650, 38210)], ["Mata Atlântica", Vector2(94800, 43460)], ["Costa do Descobrimento", Vector2(95325, 47450)],
+	# Minas Gerais
+	["Triângulo Mineiro", Vector2(74535, 51860)], ["Zona da Mata", Vector2(89602, 55063)], ["Quadrilátero Ferrífero", Vector2(86925, 55168)], ["Sul de Minas", Vector2(82830, 57478)], ["Serra do Espinhaço", Vector2(87240, 49760)], ["Grande Sertão: Veredas", Vector2(82305, 45665)], ["Vale do Jequitinhonha", Vector2(91335, 46925)]]
 
 
 func _mapa_inteiro() -> void:

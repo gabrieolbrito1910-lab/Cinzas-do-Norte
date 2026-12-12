@@ -71,6 +71,17 @@ const ESTADOS := {
 		[-40.2, -17.95], [-40.3, -17.2], [-39.9, -16.0], [-41.2, -15.9], [-42.4, -15.2], [-43.0, -14.75], [-43.9, -14.6],
 		[-44.4, -14.3], [-45.0, -14.8], [-45.9, -15.05], [-46.3, -14.2], [-46.0, -13.2], [-46.4, -12.3], [-46.6, -11.3],
 		[-46.2, -10.4], [-45.5, -10.3], [-44.6, -10.1], [-43.8, -9.7], [-43.0, -9.4], [-42.2, -9.15], [-41.4, -9.0]]},
+	# Minas Gerais (12/12, nível 500): a divisa com a Bahia usa os MESMOS pontos do contorno da Bahia (sem parede);
+	# não tem mar. Depois: Espírito Santo, Rio, São Paulo e Goiás (ainda terra apagada, com parede).
+	"mg": {"nome": "Minas Gerais", "bioma": "serras", "contorno": [
+		[-45.9, -15.05], [-45.0, -14.8], [-44.4, -14.3], [-43.9, -14.6], [-43.0, -14.75], [-42.4, -15.2], [-41.2, -15.9],
+		[-39.9, -16.0], [-40.3, -17.2], [-40.2, -17.95],
+		[-40.85, -18.25], [-41.0, -19.0], [-41.2, -19.7], [-41.75, -20.25], [-41.9, -20.8],
+		[-42.3, -21.25], [-42.9, -21.6], [-43.5, -22.0], [-44.2, -22.35], [-44.75, -22.65],
+		[-45.5, -22.75], [-46.3, -22.9], [-46.6, -22.3], [-46.8, -21.7], [-47.1, -21.1], [-47.4, -20.6], [-48.0, -20.25],
+		[-48.9, -20.05], [-49.8, -20.0], [-50.6, -19.95], [-51.0, -19.75],
+		[-50.3, -19.35], [-49.6, -18.75], [-48.9, -18.4], [-48.2, -18.3], [-47.5, -17.6], [-47.3, -16.9], [-47.4, -16.1],
+		[-46.9, -15.5], [-46.3, -15.3]]},
 }
 ## Pernambuco em faixas (longitude), uma por monstro, cada uma com o chão do bioma dela. Entre elas fica uma faixa
 ## sem monstros ("trilha", "Mangue Aberto", 0,3 grau) só para não misturar; sem árvores a mais (pedido do dono).
@@ -110,6 +121,25 @@ const BARREIRAS := BR_ORIGEM + Vector2((-44.25 - BR_LON0) * BR_PX_GRAU, (BR_LAT0
 const RIO_SF := [[-43.85, -14.5], [-43.45, -13.3], [-43.25, -12.2], [-43.15, -11.2], [-42.7, -10.6], [-42.2, -10.15],
 	[-41.6, -9.85], [-41.0, -9.55], [-40.55, -9.43]]
 const SOBRADINHO := [-41.75, -9.85, 0.42, 0.2]   # lago: centro (lon, lat), meia largura, meia altura (graus)
+
+## Minas Gerais (12/12, nível 500+): como a Bahia, cada parte com monstros é uma caixa com um monstro só.
+## Teto: lurar > 25 mil e ≤ 45 mil XP; um por um > 60 mil e ≤ 110 mil (nunca mais fraco que a Bahia).
+## [id, lon oeste, lon leste, lat norte, lat sul, nome]
+const ZONAS_MG := [
+	["triangulo", -50.3, -48.85, -18.55, -19.9, "Triângulo Mineiro"],        # hordas de tatu-de-ferro (30 mil)
+	["mata_mg", -42.95, -41.95, -19.6, -21.45, "Zona da Mata"],             # hordas de onça-pintada (34 mil)
+	["quadrilatero", -44.7, -43.25, -20.45, -21.6, "Quadrilátero Ferrífero"], # hordas de minerador assombrado (38 mil)
+	["sul_mg", -46.6, -44.4, -21.85, -22.75, "Sul de Minas"],               # hordas de mula sem cabeça (42 mil)
+	["espinhaco", -44.3, -42.95, -17.4, -19.0, "Serra do Espinhaço"],       # de longe: Saci (80 mil)
+	["veredas", -46.7, -45.2, -15.7, -17.0, "Grande Sertão: Veredas"],      # de longe: alma penada (95 mil)
+	["jequitinhonha", -42.4, -40.9, -16.4, -17.5, "Vale do Jequitinhonha"], # de longe: Pisadeira (110 mil)
+]
+const MG_LONGE := ["espinhaco", "veredas", "jequitinhonha"]   # partes com monstros que atacam de longe
+const BELO_HORIZONTE := BR_ORIGEM + Vector2((-43.94 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 19.92) * BR_PX_GRAU)
+const MONTES_CLAROS := BR_ORIGEM + Vector2((-43.86 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 16.73) * BR_PX_GRAU)
+const UBERLANDIA := BR_ORIGEM + Vector2((-48.28 - BR_LON0) * BR_PX_GRAU, (BR_LAT0 + 18.92) * BR_PX_GRAU)
+## Acampamentos de Minas e o raio onde não há monstros.
+const VILAS_MG := [["belo_horizonte", BELO_HORIZONTE, 1000.0], ["montes_claros", MONTES_CLAROS, 900.0], ["uberlandia", UBERLANDIA, 900.0]]
 
 const COR_TERRA_APAGADA := Color(0.16, 0.18, 0.15)   # Brasil ainda não criado
 const CELULA := 80
@@ -153,14 +183,16 @@ const ARENA_REI := Vector2(21300, 1700)
 const ARENAS_BOSS := {
 	"lobisomem_branco": Vector2(1500, 11600), "colosso_cristal": Vector2(3800, 11600),
 	"anjo_caido": Vector2(6100, 11600), "dragao_dourado": Vector2(8400, 11600),
+	"demonio_cinzas": Vector2(10700, 11600),
 }
 const RAIO_ARENA_BOSS := 900.0
-const ZONA_BOSS := Rect2(400, 10400, 9100, 2400)
+const ZONA_BOSS := Rect2(400, 10400, 11400, 2400)
 const PISO_BOSS := {
 	"lobisomem_branco": [Color(0.3, 0.32, 0.36), Color(0.85, 0.9, 0.95)],
 	"colosso_cristal": [Color(0.16, 0.22, 0.32), Color(0.35, 0.65, 1.0)],
 	"anjo_caido": [Color(0.18, 0.12, 0.24), Color(0.7, 0.35, 0.95)],
 	"dragao_dourado": [Color(0.3, 0.22, 0.1), Color(1.0, 0.84, 0.22)],
+	"demonio_cinzas": [Color(0.2, 0.06, 0.07), Color(0.95, 0.18, 0.28)],
 }
 
 
@@ -224,6 +256,14 @@ var pontos_fogueira: Array = [
 	geo(-42.35, -12.4),           # trilha São Francisco / Chapada
 	geo(-40.2, -14.2),            # trilha Chapada / Mata
 	geo(-40.0, -16.35),           # trilha Mata / Descobrimento
+	# Brasil · Minas Gerais (12/12; nas trilhas, fora das partes com monstros)
+	BELO_HORIZONTE + Vector2(0, -190),  # Belo Horizonte
+	MONTES_CLAROS + Vector2(0, -190),   # Montes Claros, no norte
+	UBERLANDIA + Vector2(0, -190),      # Uberlândia, no Triângulo
+	geo(-43.1, -20.0),                  # trilha Quadrilátero / Zona da Mata
+	geo(-45.5, -21.1),                  # trilha do Sul de Minas
+	geo(-43.6, -16.0),                  # entrada pela Bahia (norte)
+	geo(-42.6, -18.2),                  # trilha Espinhaço / Jequitinhonha
 ]
 
 ## Vilas: casas de madeira prontas e moradores (NPCs).
@@ -258,6 +298,18 @@ var vilas: Array = [
 		"casas": [JUAZEIRO + Vector2(-300, 60), JUAZEIRO + Vector2(300, 60)],
 		"npcs": [{"tipo": "mercador", "pos": JUAZEIRO + Vector2(170, -170)}, {"tipo": "ferreiro", "pos": JUAZEIRO + Vector2(-170, -170)},
 			{"tipo": "treinador", "pos": JUAZEIRO + Vector2(0, -230)}]},
+	{"nome": "Belo Horizonte", "centro": BELO_HORIZONTE,
+		"casas": [BELO_HORIZONTE + Vector2(-310, 50), BELO_HORIZONTE + Vector2(310, 50), BELO_HORIZONTE + Vector2(0, 260)],
+		"npcs": [{"tipo": "barqueiro", "pos": CAIS_MG + Vector2(-40, 0)}, {"tipo": "mercador", "pos": BELO_HORIZONTE + Vector2(170, -170)},
+			{"tipo": "ferreiro", "pos": BELO_HORIZONTE + Vector2(-170, -170)}, {"tipo": "treinador", "pos": BELO_HORIZONTE + Vector2(0, -230)}]},
+	{"nome": "Montes Claros", "centro": MONTES_CLAROS,
+		"casas": [MONTES_CLAROS + Vector2(-300, 60), MONTES_CLAROS + Vector2(300, 60)],
+		"npcs": [{"tipo": "mercador", "pos": MONTES_CLAROS + Vector2(170, -170)}, {"tipo": "ferreiro", "pos": MONTES_CLAROS + Vector2(-170, -170)},
+			{"tipo": "treinador", "pos": MONTES_CLAROS + Vector2(0, -230)}]},
+	{"nome": "Uberlândia", "centro": UBERLANDIA,
+		"casas": [UBERLANDIA + Vector2(-300, 60), UBERLANDIA + Vector2(300, 60)],
+		"npcs": [{"tipo": "mercador", "pos": UBERLANDIA + Vector2(170, -170)}, {"tipo": "ferreiro", "pos": UBERLANDIA + Vector2(-170, -170)},
+			{"tipo": "treinador", "pos": UBERLANDIA + Vector2(0, -230)}]},
 	{"nome": "Barreiras", "centro": BARREIRAS,
 		"casas": [BARREIRAS + Vector2(-300, 60), BARREIRAS + Vector2(300, 60)],
 		"npcs": [{"tipo": "mercador", "pos": BARREIRAS + Vector2(170, -170)}, {"tipo": "ferreiro", "pos": BARREIRAS + Vector2(-170, -170)},
@@ -269,6 +321,7 @@ const CAIS_ILHA := Vector2(13850, 8340)
 const CAIS_ILHA3 := Vector2(19900, 8340)
 const CAIS_PE := RECIFE + Vector2(180, 210)
 const CAIS_BA := SALVADOR + Vector2(420, 120)
+const CAIS_MG := BELO_HORIZONTE + Vector2(420, 120)   # Minas não tem mar: o barqueiro leva até Salvador e uma carroça sobe até BH
 
 ## Estradas (pontos de controle; são suavizadas na geração).
 const ROTAS := [
@@ -475,6 +528,59 @@ func bioma_ba(pos: Vector2) -> String:
 	return "caatinga"
 
 
+## Parte de Minas: "belo_horizonte"/"montes_claros"/"uberlandia" (acampamentos), um id de ZONAS_MG ou "trilha".
+func parte_mg(pos: Vector2) -> String:
+	for v in VILAS_MG:
+		if pos.distance_to(v[1]) < float(v[2]):
+			return v[0]
+	var lon := lon_de(pos.x)
+	var lat := lat_de(pos.y)
+	for z in ZONAS_MG:
+		if lon >= float(z[1]) and lon <= float(z[2]) and lat <= float(z[3]) and lat >= float(z[4]):
+			return z[0]
+	return "trilha"
+
+
+func caixa_parte_mg(id: String) -> Rect2:
+	for z in ZONAS_MG:
+		if z[0] == id:
+			var a := geo(float(z[1]), float(z[3]))
+			var b := geo(float(z[2]), float(z[4]))
+			return Rect2(a, b - a).intersection(caixas_estado["mg"])
+	return Rect2()
+
+
+## Distância (px) até a divisa da parte de Minas onde fica o ponto (bordas da caixa e dos acampamentos).
+func folga_parte_mg(pos: Vector2) -> float:
+	var lon := lon_de(pos.x)
+	var lat := lat_de(pos.y)
+	for z in ZONAS_MG:
+		if lon >= float(z[1]) and lon <= float(z[2]) and lat <= float(z[3]) and lat >= float(z[4]):
+			var d := minf(minf(lon - float(z[1]), float(z[2]) - lon), minf(float(z[3]) - lat, lat - float(z[4]))) * BR_PX_GRAU
+			for v in VILAS_MG:
+				d = minf(d, pos.distance_to(v[1]) - float(v[2]))
+			return d
+	return 0.0
+
+
+## Bioma de Minas: "cerrado" (oeste e norte), "serra" (Espinhaço e Quadrilátero, rocha e campo rupestre),
+## "mata" (Zona da Mata, leste), "seco" (Jequitinhonha, nordeste) ou "campo" (Sul de Minas, morros verdes).
+func bioma_mg(pos: Vector2) -> String:
+	var lon0 := lon_de(pos.x)
+	var lat0 := lat_de(pos.y)
+	var lon := lon0 + 0.16 * sin(lat0 * 4.3 + lon0 * 1.2) + 0.06 * sin(lat0 * 12.0)
+	var lat := lat0 + 0.16 * sin(lon0 * 3.5 - lat0 * 1.3) + 0.06 * sin(lon0 * 10.0)
+	if lat < -21.3:
+		return "campo"
+	if lon > -42.8 and lat < -19.4:
+		return "mata"
+	if lon > -44.5 and lon < -42.85 and lat < -17.3:
+		return "serra"
+	if lon > -42.8 and lat > -18.4:
+		return "seco"
+	return "cerrado"
+
+
 ## Distância (px) até o meio do rio São Francisco.
 func distancia_rio_sf(pos: Vector2) -> float:
 	var menor := INF
@@ -561,6 +667,22 @@ func nome_regiao(pos: Vector2) -> String:
 					if z[0] == parte:
 						return z[5]
 				return "Bahia"
+			"mg":
+				var parte := parte_mg(pos)
+				match parte:
+					"belo_horizonte":
+						return "Belo Horizonte"
+					"montes_claros":
+						return "Montes Claros"
+					"uberlandia":
+						return "Uberlândia"
+					"trilha":
+						return {"cerrado": "Cerrado Mineiro", "serra": "Serras de Minas", "mata": "Mata Mineira",
+							"seco": "Sertão Mineiro", "campo": "Morros do Sul"}[bioma_mg(pos)]
+				for z in ZONAS_MG:
+					if z[0] == parte:
+						return z[5]
+				return "Minas Gerais"
 		return "Brasil"
 	if na_ilha3(pos):
 		match parte_ilha3(pos):
@@ -858,6 +980,39 @@ func gerar(semente: int) -> void:
 		var b := bioma_ba(p)
 		if b in ["chapada", "caatinga"] or rng7.randf() < 0.3:
 			_tentar_rocha(p, rng7.randf_range(16, 34) if b == "chapada" else rng7.randf_range(12, 26))
+	# Brasil · Minas Gerais (12/12): cerrado, serras de pedra, mata, sertão seco e morros verdes
+	var rng8 := RandomNumberGenerator.new()
+	rng8.seed = semente + 2028
+	var caixa_mg: Rect2 = caixas_estado["mg"]
+	for _i in 15000:
+		var p := Vector2(rng8.randf_range(caixa_mg.position.x, caixa_mg.end.x), rng8.randf_range(caixa_mg.position.y, caixa_mg.end.y))
+		if estado_em(p) != "mg":
+			continue
+		var parte := parte_mg(p)
+		var chance := 0.24
+		match bioma_mg(p):
+			"mata":
+				chance = 0.7
+			"serra":
+				chance = 0.14
+			"seco":
+				chance = 0.2
+			"campo":
+				chance = 0.34
+		if parte in ["triangulo", "mata_mg", "quadrilatero", "sul_mg"]:
+			chance *= 0.4   # chão aberto para juntar as hordas
+		elif parte in MG_LONGE:
+			chance *= 0.8
+		if rng8.randf() > chance:
+			continue
+		_tentar_arvore(p, rng8.randf_range(18, 30))
+	for _i in 1800:
+		var p := Vector2(rng8.randf_range(caixa_mg.position.x, caixa_mg.end.x), rng8.randf_range(caixa_mg.position.y, caixa_mg.end.y))
+		if estado_em(p) != "mg":
+			continue
+		var b := bioma_mg(p)
+		if b in ["serra", "seco"] or rng8.randf() < 0.25:
+			_tentar_rocha(p, rng8.randf_range(18, 38) if b == "serra" else rng8.randf_range(12, 26))
 	# arbustos garantidos perto do início
 	pos_arbustos.append(inicio + Vector2(-180, -120))
 	pos_arbustos.append(inicio + Vector2(200, -60))
@@ -944,6 +1099,8 @@ func _pintar_brasil(faixas_brasil: Dictionary, faixas_estados: Dictionary, ruido
 					var centro := Vector2((x + 0.5) * CELULA, (y + 0.5) * CELULA)
 					if id == "ba":
 						_celula_bahia(centro, x, y, i, faixas_brasil, ruido, ruido_agua)
+					elif id == "mg":
+						_celula_minas(centro, x, y, i, ruido, ruido_agua)
 					else:
 						_celula_estado(centro, x, y, i, faixas_brasil, ruido, ruido_agua)
 
@@ -1040,6 +1197,53 @@ func _celula_bahia(centro: Vector2, x: int, y: int, i: int, faixas_brasil: Dicti
 		agua[i] = 1
 
 
+## Célula de Minas Gerais: chão de cada bioma, um tom próprio em cada parte com monstros (o Quadrilátero
+## avermelhado de minério de ferro, o Sul verde) e riachos na mata e nos morros do sul.
+func _celula_minas(centro: Vector2, x: int, y: int, i: int, ruido: FastNoiseLite, ruido_agua: FastNoiseLite) -> void:
+	agua[i] = 0
+	var n := ruido.get_noise_2d(x, y)
+	var na := ruido_agua.get_noise_2d(x, y)
+	var k := clampf(0.5 + n * 1.3, 0.0, 1.0)
+	var cor: Color
+	var bioma := bioma_mg(centro)
+	match bioma:
+		"cerrado":
+			cor = Color(0.52, 0.44, 0.27).lerp(Color(0.34, 0.37, 0.2), k)    # capim seco e cerrado verde
+		"serra":
+			cor = Color(0.42, 0.37, 0.34).lerp(Color(0.32, 0.34, 0.26), k)   # quartzito e campo rupestre
+		"mata":
+			cor = Color(0.1, 0.27, 0.14).lerp(Color(0.17, 0.33, 0.16), k)    # mata atlântica
+		"seco":
+			cor = Color(0.55, 0.47, 0.36).lerp(Color(0.44, 0.4, 0.3), k)     # sertão do Jequitinhonha
+		_:
+			cor = Color(0.2, 0.36, 0.17).lerp(Color(0.3, 0.42, 0.2), k)      # morros verdes do sul
+	var parte := parte_mg(centro)
+	var peso := clampf(folga_parte_mg(centro) / 900.0, 0.0, 1.0)
+	match parte:
+		"triangulo":
+			cor = cor.lerp(Color(0.6, 0.34, 0.22), 0.4 * peso)    # terra roxa
+		"quadrilatero":
+			cor = cor.lerp(Color(0.5, 0.24, 0.18), 0.5 * peso)    # chão de minério de ferro
+		"mata_mg":
+			cor = cor.darkened(0.12 * peso)
+		"sul_mg":
+			cor = cor.lerp(Color(0.24, 0.44, 0.2), 0.3 * peso)
+		"espinhaco":
+			cor = cor.lerp(Color(0.62, 0.6, 0.56), 0.3 * peso)    # quartzito claro (diamantes)
+		"veredas":
+			cor = cor.lerp(Color(0.3, 0.38, 0.22), 0.35 * peso)   # buritis e veredas
+		"jequitinhonha":
+			cor = cor.lerp(Color(0.6, 0.46, 0.34), 0.35 * peso)
+		"trilha", "belo_horizonte", "montes_claros", "uberlandia":
+			pass
+	cores[i] = cor.lightened(n * 0.05) if n > 0.0 else cor.darkened(-n * 0.07)
+	var riacho := bioma in ["mata", "campo"] and na < -0.52
+	if parte == "veredas" and na < -0.45:
+		riacho = true   # brejos das veredas
+	if riacho and not _perto_de_vila(centro, 750.0) and not _area_protegida(centro, 60.0):
+		agua[i] = 1
+
+
 func _perto_do_oceano(centro: Vector2, faixas_brasil: Dictionary, celulas: int) -> bool:
 	var y := int(centro.y / CELULA)
 	for dy in range(-celulas, celulas + 1):
@@ -1099,7 +1303,17 @@ func _celula_ilha(centro: Vector2, n: float, _na: float, ruido_costa: FastNoiseL
 
 func _tipo_arvore(p: Vector2) -> String:
 	if p.x >= BR_INICIO:
-		if estado_em(p) == "ba":
+		var est := estado_em(p)
+		if est == "mg":
+			match bioma_mg(p):
+				"mata":
+					return "mata"
+				"seco":
+					return "seca"
+				"campo":
+					return "mata" if fmod(p.x * 0.29 + p.y * 0.13, 10.0) > 4.0 else "cerrado"
+			return "cerrado"
+		if est == "ba":
 			match bioma_ba(p):
 				"caatinga":
 					return "mandacaru" if fmod(p.x * 0.31 + p.y * 0.17, 10.0) > 5.5 else "seca"
@@ -1163,6 +1377,14 @@ func _tentar_rocha(p: Vector2, r: float) -> void:
 					cor = Color(0.58, 0.4, 0.28) if parte_ba(p) == "raso" else Color(0.5, 0.45, 0.38)
 				_:
 					cor = Color(0.4, 0.38, 0.33)
+		elif estado_em(p) == "mg":
+			match bioma_mg(p):
+				"serra":
+					cor = Color(0.6, 0.57, 0.53) if parte_mg(p) == "espinhaco" else Color(0.42, 0.32, 0.28)   # quartzito / itabirito
+				"seco":
+					cor = Color(0.52, 0.45, 0.38)
+				_:
+					cor = Color(0.42, 0.4, 0.36)
 	var rocha := [p, r, cor]
 	rochas.append(rocha)
 	_criar_colisor(p, r).set_meta("rocha", rocha)

@@ -561,7 +561,8 @@ func dano_arma() -> int:
 
 ## Quanto do dano dos monstros chega de fato (0..1).
 func fator_dano() -> float:
-	return 100.0 / (100.0 + defesa() * 2.0) * (1.0 - reducao_nivel())
+	var f := 100.0 / (100.0 + defesa() * 2.0) * (1.0 - reducao_nivel())
+	return maxf(f, 1.0 - float(voc().get("corte_max", 0.95)))
 
 
 func defesa() -> int:
@@ -1001,7 +1002,7 @@ func _sem_stamina() -> void:
 		t_aviso = 1.5
 
 
-func receber_dano(quantidade: float, origem: Vector2) -> bool:
+func receber_dano(quantidade: float, origem: Vector2, de_boss: bool = false, perfura: float = 0.0) -> bool:
 	if invulneravel > 0.0 or estado == "morto":
 		return false
 	if randf() < chance_esquiva():
@@ -1009,7 +1010,9 @@ func receber_dano(quantidade: float, origem: Vector2) -> bool:
 		return false
 	# cada ponto de defesa reduz o dano; 50 de defesa corta metade
 	# defesa dos itens e redução que vem do nível (forte no guerreiro)
-	var final := maxi(1, int(round(quantidade * fator_dano() * (DANO_DEFESA if em_defesa else 1.0))))
+	var final := maxi(1, int(round(quantidade * maxf(fator_dano(), perfura) * (DANO_DEFESA if em_defesa else 1.0))))
+	if de_boss:  # boss nunca mata de uma vez com a vida cheia
+		final = mini(final, maxi(1, int(vida_max() * Data.TETO_GOLPE_BOSS)))
 	if equip.get("escudo", "") != "":
 		treinar("escudo")
 	vida -= final

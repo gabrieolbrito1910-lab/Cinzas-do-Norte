@@ -2,17 +2,19 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (12/12, madrugada)
-- [x] Tela travada para o bolso (preta, 15 quadros/s, bot segue caçando; 4 toques ou arrastar destrava).
-
-## Feito (11/12, noite)
-- [x] Fragmento dourado não vende no mercador; laranja vende ×3 e dourado ×4.
-- [x] Nível da hunt sobe sozinho (2.500 → Médio, 50.000 → Difícil), com aviso; botão virou informação.
-- [x] Guerreiro lurando solta magia andando e mata o que morre com mais uma antes de sair puxando (49 → 86 kk/h no teste).
-- [x] Casa de caça (400 madeira, só uma, recorde de 10 min, rende XP/loot/moedas fora do jogo até 24 h, gasta poção, 50% sem poção).
-- [x] Compra automática de poção e carne para premium (no jogo e fora dele).
+## Feito (12/12, manhã)
+- [x] Minas Gerais (nível 500): 4 hordas (30–42 mil XP) e 3 de longe (80–110 mil), BH, Montes Claros, Uberlândia.
+- [x] Mago não toma mais IK de boss; guerreiro com corte máximo de 95% (antes 97,6%).
+- [x] Bosses com 45% menos vida.
+- [x] Demônio das Cinzas (boss 500), único que deixa fragmento carmesim; set mítico (15 fragmentos por peça).
 
 ## A fazer
+- [ ] Jogar o Demônio das Cinzas no celular: no teste o guerreiro chegou a 53% de vida e o mago morreu 1 vez. Se ficou fácil, subir
+  `perfura` (0,18) ou o dano (5200); se o mago sofrer demais, baixar o `TETO_GOLPE_BOSS` (40%).
+- [ ] Ver se o guerreiro ainda está "inarranhável" nas hunts com o corte de 95% (antes 97,6%). Próximo passo, se precisar: 92%.
+- [ ] Ver se o set mítico deve ter desenho próprio (hoje usa os desenhos do dourado pintados de carmesim) e aura própria.
+- [ ] Jogar Minas no celular: dano das hordas (1750–2050), XP/h (guerreiro 116–132 kk/h no teste), tempo para abrir o jogo (2238 monstros).
+- [ ] Próximo estado depois de Minas (vizinhos: Espírito Santo, Rio, São Paulo, Goiás). Teto mínimo = o de Minas (45 mil lurar, 110 mil um por um).
 - [ ] Ver no celular o XP/h do guerreiro com a magia lurando (no teste subiu 75%: 49 → 86 kk/h). Se ficou forte demais, limitar
   a magia andando só ao modo área ou só com 3+ monstros perto.
 - [ ] Casa de caça: balancear depois (dono): teto de XP/h, custo de manutenção, "funcionário caçador" com nível e salário. Hoje rende
@@ -20,7 +22,7 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [ ] Ver no celular se a tela travada economiza bateria e se a CC mede os 10 min com ela (deve medir: a física não para).
 - [ ] Ver se a compra automática começar ligada (100/100/50) agrada; o guerreiro compra poção de mana mesmo sem usar? (só repõe o que gasta).
 - [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
-- [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
+- [ ] Ver no celular a dificuldade dos bosses com 45% menos vida (no 500 o guerreiro mata o dragão em 48 s, o mago em 22 s).
 - [ ] Ver o lag nas arenas com as magias grandes dos bosses (no xvfb não dá para medir FPS de verdade).
 - [ ] Mais bosses depois (o dono disse "por enquanto" 100/200/300/350). Os outros 8 rascunhos estão em `scripts/visual_chefes.gd` (vitrine `tests/vitrine_chefes.gd`).
 - [x] Dono escolheu as animações das magias (em `Data.ESTILO_MAGIA`); crítico mais discreto (só "CRÍTICO" em vermelho).
@@ -52,7 +54,6 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [ ] Ver no celular o tempo para abrir o jogo com a Bahia (no PC a carga foi de 1,6 s para 2,2 s; 1738 monstros no mapa).
 - [ ] Teste instável: "kite do arqueiro" (falhou 1 vez local). O da árvore foi corrigido em 12/12.
 - [ ] Bahia: o garimpeiro dropa pérola (não existe item diamante). Criar "diamante" se o dono quiser.
-- [ ] Próximo estado do Brasil depois da Bahia (vizinhos: Alagoas, Sergipe, Piauí, Minas, Goiás, Tocantins). Teto mínimo = o da Bahia (25 mil lurar, 60 mil um por um).
 - [ ] Jogar Pernambuco no celular: dano das hordas (840–1180), Perna Cabeluda e Caranguejo-rei, chance de laranja, preço do barco (6000).
 - [ ] Ver se o modo defesa (20%) está bom no celular, e se deve desligar já ao atacar ou só com o fôlego cheio.
 - [ ] Ver no celular o tempo para abrir o jogo com o mapa maior (no PC o mundo leva ~0,3 s).

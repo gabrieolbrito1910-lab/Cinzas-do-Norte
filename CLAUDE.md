@@ -30,6 +30,14 @@
   biomas por `bioma_ba` (divisas tremidas), chão em `_celula_bahia`, rio `RIO_SF`/`SOBRADINHO`. Acampamentos `SALVADOR` (barco, `CAIS_BA`),
   `JUAZEIRO`, `BARREIRAS`. Spawns `main.HORDAS_BA`/`FORTES_BA` com grade (`_perto_na_grade`). Árvores mandacaru/seca/cerrado/mata.
   Teto: lurar > 15 mil e ≤ 25 mil, um por um > 35 mil e ≤ 60 mil (estado novo nunca mais fraco que o anterior). Print: `tests/captura_bahia.gd`.
+- Minas Gerais (`mg`, 12/12, nível 500): divisa com a BA usa os mesmos 10 pontos (sem parede). Partes em `world.ZONAS_MG` (`parte_mg`,
+  `folga_parte_mg`, `caixa_parte_mg`, `MG_LONGE`), biomas `bioma_mg`, chão `_celula_minas`, acampamentos `VILAS_MG` (BH, Montes Claros,
+  Uberlândia), `CAIS_MG` (barco+carroça, `PRECO_BARCO_MG`). Spawns `main.HORDAS_MG`/`FORTES_MG`. Teto: lurar > 25 mil e ≤ 45 mil, um por um
+  > 60 mil e ≤ 110 mil. Fogueiras 33–39. Print: `tests/captura_minas.gd`.
+- Vocações x boss (12/12): `corte_max` em `Data.VOCACOES` (fator_dano nunca abaixo de 1 − corte_max), `TETO_GOLPE_BOSS` (40% da vida por golpe
+  de boss: `player.receber_dano(..., de_boss, perfura)`), `perfura` no def do boss (fração mínima que entra). Comparar: `tests/status_voc.gd`.
+- Set mítico (raridade 6, carmesim): `Data.PECAS_MITICAS`/`pecas_miticas`, `fragmento_carmesim` (só o boss `demonio_cinzas`),
+  `TROCA_FRAGMENTOS` (raridade → [fragmento, quantos]) usado por `main.trocar_fragmentos`; seção `hud._secao_troca_mitica` no ferreiro.
 - Bosses (11/12): fora do mapa, `world.ARENAS_BOSS`/`RAIO_ARENA_BOSS`/`ZONA_BOSS` (buraco no retângulo de colisão embaixo do mapa antigo),
   `arena_boss_em`, `portal_boss`, `entrada_boss`. Defs com `"boss": true`, `nivel`, `volta`, `desenho` (visual_chefes.gd), `magias` (boss_magia.gd),
   `peca`; ordem em `Data.BOSSES`. `main.entrar_boss`/`sair_arena_boss`/`boss_disponivel`/`bosses_mortos` (salvo), `volta_boss`.
