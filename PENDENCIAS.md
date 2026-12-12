@@ -34,8 +34,16 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
     5. Ao entrar: aviso "Sua casa no [lugar] rendeu X de XP em Yh". Painel da casa com o recorde, o total rendido e a hunt.
     6. Usar o relógio real (unix) salvo; se o relógio do celular voltar para trás, não credita negativo.
     7. Só XP por enquanto (sem loot e sem skill). Futuro: funcionário caçador com nível, salário e teto (o "serviceiro").
-    Perguntas abertas: só XP ou também loot/moedas? Pode haver mais de uma casa? A casa de caça é a mesma "Casa de madeira"
-    de hoje (40 madeiras) ou um prédio novo?
+    **Respostas do dono (11/12 23:47):**
+    - Rende XP, **loot e moedas** (no ritmo do recorde).
+    - **Gasta poções e comida** no mesmo ritmo do recorde (descontar da mochila, como o `caca_fora.gd` já faz).
+    - **Só uma casa de caça** por jogador (construir outra = mudar a casa de lugar; não soma).
+    - **Máximo de 24 h** creditadas por vez com o boneco offline.
+    - Custo por enquanto: **400 madeiras** (aumentar depois para balancear). Prédio próprio (não é a Casa de madeira de 40).
+    Minha decisão a confirmar: sem poção/comida, a casa segue rendendo a 50% (igual à caça minimizada, `RITMO_SEM_POCAO`).
+  - **Compra automática de carne e poção para premium (dono, 11/12 23:47):** quando acabar (no bot, na caça minimizada e na casa),
+    compra sozinho com as moedas, no preço da loja. Sugestão: o jogador escolhe no painel do Bot quanto manter (ex.: 100 poções, 50 carnes)
+    e o jogo repõe até esse número; se faltar moeda, avisa e segue sem.
 - [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
 - [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
 - [ ] Ver o lag nas arenas com as magias grandes dos bosses (no xvfb não dá para medir FPS de verdade).
