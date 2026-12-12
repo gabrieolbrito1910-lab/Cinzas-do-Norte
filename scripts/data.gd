@@ -46,8 +46,9 @@ const MULT_AREA := 0.55
 ## No modo single, ataques e magias de um alvo dão +45% (dono: single estava fraco; 12/12 subiu de 25% para 45%
 ## para a hunt um por um render perto da hunt de lurar).
 const MULT_SINGLE := 1.45
-## XP dos monstros de matar um por um (os que atacam de longe, em todo o mapa): +15% sobre a tabela (dono 12/12).
-const MULT_XP_UM_POR_UM := 1.15
+## XP extra dos monstros de matar um por um (de longe). 12/12 tarde: voltou para 1,0 (sem extra); com a hunt cheia o single
+## já rende igual ou mais que lurar (Saci ~190 kk/h, Pisadeira ~150 kk/h, mula lurando ~125–150 kk/h, nível 500).
+const MULT_XP_UM_POR_UM := 1.0
 
 ## Bênção: comprada pela mochila; protege mochila e equipamento na próxima morte e some.
 ## A XP e as skills caem normalmente. Preço = moedas por nível (mínimo 1 nível).

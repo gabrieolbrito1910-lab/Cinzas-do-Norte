@@ -32,6 +32,7 @@ var spawns: Array = []          # {tipo, pos, no}
 var chefe_derrotado := false     # algum Guardião já caiu (estatística)
 const TEMPO_VOLTA_CHEFE := 1800.0  # 30 minutos de jogo
 const TEMPO_RENASCER_MONSTRO := 120.0  # monstros comuns voltam em 2 minutos (longe da sua vista; era 3 até 11/12)
+const TEMPO_RENASCER_UM_POR_UM := 120.0  # os de matar um por um (de longe): mesmo tempo dos outros (60 s deixava o single forte demais)
 var chefes_mortos := {}           # índice da arena -> tempo_jogo em que morreu
 var rei_morto_em := -1.0          # tempo_jogo em que o Rei Dourado (boss diário) morreu; -1 = vivo
 var bosses_mortos := {}           # id do boss -> tempo_jogo em que morreu (volta em Data.INIMIGOS[id]["volta"])
@@ -266,7 +267,7 @@ func _gerar_spawns() -> void:
 ## Caranguejo-rei (35 mil, sul), soltos, um por um.
 const FOLGA_PE := 350.0
 const HORDAS_PE := [["capibaribe", "caranguejo_uca", 14], ["beberibe", "guaiamum", 14], ["jacare", "jacare_papo", 13], ["manguetown", "homem_caranguejo", 13]]
-const FORTES_PE := [["perna", "perna_cabeluda", 26], ["rei", "caranguejo_rei", 20]]
+const FORTES_PE := [["perna", "perna_cabeluda", 65], ["rei", "caranguejo_rei", 50]]   # 12/12: 2,5x (hunt um por um vazia)
 
 
 func _gerar_spawns_pe() -> void:
@@ -295,12 +296,12 @@ func _gerar_spawns_pe() -> void:
 	for zona in FORTES_PE:
 		var tentativas := 0
 		var criados := 0
-		while criados < int(zona[2]) and tentativas < 20000:
+		while criados < int(zona[2]) and tentativas < 60000:
 			tentativas += 1
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "pe" or world.parte_pe(p) != zona[0] or world.folga_parte_pe(p) < FOLGA_PE - 100.0:
 				continue
-			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_na_grade(grade, p, 320.0):
+			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_na_grade(grade, p, 260.0):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			_marcar_na_grade(grade, p)
@@ -313,7 +314,7 @@ func _gerar_spawns_pe() -> void:
 ## De longe, um por um: Chapada Diamantina (garimpeiro 40 mil), Mata Atlântica (Curupira 50 mil),
 ## Costa do Descobrimento (Caipora 60 mil). Corpo a corpo a FOLGA_PERTO da divisa da parte, de longe a FOLGA_DISTANCIA.
 const HORDAS_BA := [["raso", "bode_sertao", 17], ["cangaco", "cangaceiro", 17], ["cerrado", "lobo_guara", 21], ["francisco", "carranca", 20]]
-const FORTES_BA := [["chapada", "garimpeiro", 32], ["mata", "curupira", 30], ["descobrimento", "caipora", 24]]
+const FORTES_BA := [["chapada", "garimpeiro", 80], ["mata", "curupira", 75], ["descobrimento", "caipora", 60]]   # 12/12: 2,5x
 
 
 func _gerar_spawns_ba() -> void:
@@ -348,12 +349,12 @@ func _gerar_spawns_ba() -> void:
 		var caixa: Rect2 = world.caixa_parte_ba(zona[0])
 		var tentativas := 0
 		var criados := 0
-		while criados < int(zona[2]) and tentativas < 12000:
+		while criados < int(zona[2]) and tentativas < 60000:
 			tentativas += 1
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "ba" or world.parte_ba(p) != zona[0] or world.folga_parte_ba(p) < FOLGA_DISTANCIA:
 				continue
-			if perto.call(p, 330.0) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
+			if perto.call(p, 260.0) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			marcar.call(p)
@@ -365,7 +366,7 @@ func _gerar_spawns_ba() -> void:
 ## (minerador assombrado 38 mil), Sul de Minas (mula sem cabeça 42 mil). De longe: Serra do Espinhaço (Saci 80 mil),
 ## Grande Sertão: Veredas (alma penada 95 mil), Vale do Jequitinhonha (Pisadeira 110 mil).
 const HORDAS_MG := [["triangulo", "tatu_ferro", 16], ["mata_mg", "onca_pintada", 16], ["quadrilatero", "minerador", 16], ["sul_mg", "mula_sem_cabeca", 16]]
-const FORTES_MG := [["espinhaco", "saci", 26], ["veredas", "alma_penada", 26], ["jequitinhonha", "pisadeira", 24]]
+const FORTES_MG := [["espinhaco", "saci", 65], ["veredas", "alma_penada", 65], ["jequitinhonha", "pisadeira", 60]]   # 12/12: 2,5x
 
 
 func _gerar_spawns_mg() -> void:
@@ -395,16 +396,22 @@ func _gerar_spawns_mg() -> void:
 		var caixa: Rect2 = world.caixa_parte_mg(zona[0])
 		var tentativas := 0
 		var criados := 0
-		while criados < int(zona[2]) and tentativas < 12000:
+		while criados < int(zona[2]) and tentativas < 60000:
 			tentativas += 1
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "mg" or world.parte_mg(p) != zona[0] or world.folga_parte_mg(p) < FOLGA_DISTANCIA:
 				continue
-			if _perto_na_grade(grade, p, 330.0) or world.distancia_borda_estado(p, "mg") < 200.0 or not _lugar_livre_ilha(p):
+			if _perto_na_grade(grade, p, 260.0) or world.distancia_borda_estado(p, "mg") < 200.0 or not _lugar_livre_ilha(p):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			_marcar_na_grade(grade, p)
 			criados += 1
+
+
+## Quanto tempo um monstro comum leva para voltar: os de matar um por um voltam mais rápido.
+func tempo_renascer(tipo: String) -> float:
+	var d: Dictionary = Data.INIMIGOS.get(tipo, {})
+	return TEMPO_RENASCER_UM_POR_UM if d.get("distancia", false) else TEMPO_RENASCER_MONSTRO
 
 
 ## Grade de 600 px para achar spawns perto sem olhar a lista inteira (distância até 600).
@@ -833,7 +840,7 @@ func _checar_volta_dos_chefes() -> void:
 			continue
 		if not s.has("chefe"):
 			# monstro comum: renasce depois de um tempo, se o jogador não estiver vendo o lugar
-			if s.has("morto_em") and tempo_jogo - float(s["morto_em"]) >= TEMPO_RENASCER_MONSTRO \
+			if s.has("morto_em") and tempo_jogo - float(s["morto_em"]) >= tempo_renascer(s["tipo"]) \
 					and player.global_position.distance_to(s["pos"]) > 750.0:
 				var no_c = s["no"]
 				if no_c == null or not is_instance_valid(no_c):

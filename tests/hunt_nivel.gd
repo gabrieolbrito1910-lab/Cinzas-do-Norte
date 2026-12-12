@@ -48,19 +48,30 @@ func _rodar() -> void:
 	main.bot.ligar()
 	print("equip=", p.equip, " vida=", p.vida_max(), " pos=", p.global_position, " regiao=", main.world.nome_regiao(p.global_position))
 	var xp0: int = p.xp
+	var abates0: int = main.abates_total(tipo)
 	var mortes := 0
 	var pocoes0: int = int(p.mochila["pocao_vida"])
 	var t := 0.0
+	var sem_bicho := 0.0
 	while t < segundos:
 		await physics_frame
 		t += 1.0 / 60.0
 		if OS.get_environment("DEBUG") != "" and int(t * 60) % 300 == 0:
 			var perto = get_nodes_in_group("inimigos").filter(func(e): return e.global_position.distance_to(p.global_position) < 700.0)
 			print("t=%d xp=%d mana=%d/%d vida=%d perto=%d alvo=%s estado=%s bot=%s" % [t, p.xp - xp0, p.mana, p.mana_max(), p.vida, perto.size(), str(main.bot.get("alvo")), p.estado, str(main.bot.get("fase"))])
+		var tem_perto := false
+		for e in get_nodes_in_group("inimigos"):
+			if e.tipo == tipo and e.global_position.distance_to(p.global_position) < 700.0:
+				tem_perto = true
+				break
+		if not tem_perto:
+			sem_bicho += 1.0 / 60.0
 		if p.estado == "morto":
 			mortes += 1
 			break
 	var xp_h := float(p.xp - xp0) / t * 3600.0
+	print("tempo sem %s a 700 px: %.0f s de %.0f s (%.0f%%)" % [tipo, sem_bicho, t, sem_bicho / t * 100.0])
+	print("abates=%d (%.1f por minuto)  xp por abate=%d" % [main.abates_total(tipo) - abates0, float(main.abates_total(tipo) - abates0) / t * 60.0, (p.xp - xp0) / maxi(1, main.abates_total(tipo) - abates0)])
 	if mortes > 0:
 		print("morreu em %.0f s" % t)
 	print("RESULTADO %s %s nível %d hunt %s: %.1f kk XP/h em %.0f s, mortes %d, poções %d" % [tipo, voc, nivel, root.get_node("Data").NIVEIS_HUNT[nh]["nome"], xp_h / 1000000.0, t, mortes, pocoes0 - int(p.mochila.get("pocao_vida", 0))])

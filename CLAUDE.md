@@ -70,7 +70,10 @@
 - Cor do número de dano por elemento: `Data.COR_DANO`, `ELEMENTO_DANO`, `elemento_dano(id)`; `enemy.receber_dano(..., elemento)`
   (cor via `main.cor_dano`: o enemy.gd não pode chamar função do Data), `main.dano_area(..., elemento)`, efeito/projétil passam o seu.
   Print: `tests/captura_dano.gd`.
-- Single: `Data.MULT_SINGLE` 1,45 (era 1,25); `Data.MULT_XP_UM_POR_UM` 1,15 entra no `main.mult_hunt` (monstros "distancia" não boss).
+- Single: `Data.MULT_SINGLE` 1,45 (era 1,25); `Data.MULT_XP_UM_POR_UM` (hoje 1,0, entra no `main.mult_hunt`, só monstros "distancia").
+  Hunt um por um cheia (12/12 tarde): `FORTES_PE/BA/MG` com 2,5x o pedido, espaço mínimo 260 px e até 60 mil tentativas (o espaço limita:
+  Saci 44, Pisadeira 26…); `main.tempo_renascer(tipo)` (`TEMPO_RENASCER_UM_POR_UM`, 120 s; 60 s deixava o single 2x o lurar).
+  Meça SEMPRE com teste longo (≥ 480 s): no começo a hunt está cheia e o XP/h engana. `hunt_nivel.gd` mostra abates/min e o tempo sem bicho.
   Bot de longe contra monstro que também atira de longe: vai para perto e usa o alcance da magia (`bot._alcance_magia`), não foge.
   `tests/hunt_nivel.gd -- monstro voc nivel nivel_hunt segundos x lurar bater skill modo ouro` (o 6º argumento não é usado).
 - Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.

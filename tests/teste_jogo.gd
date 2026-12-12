@@ -2648,11 +2648,13 @@ func _testes_12_12_tarde(p, Wb, D) -> void:
 	alvo.queue_free()
 	# --- single mais forte e mais XP nos de matar um por um
 	checar(D.MULT_SINGLE >= 1.45, "single dá +45% (era +25%)")
-	var m_saci: Dictionary = main.mult_hunt("saci")
-	var m_mula: Dictionary = main.mult_hunt("mula_sem_cabeca")
-	checar(float(m_saci["xp"]) > float(m_mula["xp"]) and absf(float(m_saci["xp"]) - D.MULT_XP_UM_POR_UM * float(m_mula["xp"])) < 0.001, "um por um dá +15% de XP (saci)")
-	var saci = main.Enemy.new()
-	saci.main = main
-	saci.configurar("saci", p.global_position + Vector2(2000, 0))
-	checar(int(saci.def["xp"]) == int(round(float(D.INIMIGOS["saci"]["xp"]) * D.MULT_XP_UM_POR_UM)), "saci morto dá %d XP" % int(saci.def["xp"]))
-	saci.free()
+	# hunt um por um cheia (12/12 tarde: o boneco rodava sem bicho)
+	var n_saci := 0
+	var n_pisa := 0
+	for sp in main.spawns:
+		if sp["tipo"] == "saci":
+			n_saci += 1
+		elif sp["tipo"] == "pisadeira":
+			n_pisa += 1
+	checar(n_saci >= 40 and n_pisa >= 25, "hunt um por um com mais monstros (Saci %d, era 26; Pisadeira %d, era 24)" % [n_saci, n_pisa])
+	checar(main.tempo_renascer("saci") <= 120.0, "Saci volta em até 2 minutos")

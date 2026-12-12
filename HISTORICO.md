@@ -6,6 +6,23 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 12/12 fim de tarde — hunt um por um vazia
+**Pedido:** "Hunt single não está funcionando, muito pouco bicho, como bateu essa exp?" / "Boneco fica muito tempo rodando sem bicho."
+
+**O que estava errado:** a conta da rodada anterior (144 kk/h) veio de um teste de 3 minutos que começava com a hunt cheia. Num jogo de
+verdade a Serra do Espinhaço tinha só 26 Sacis numa área do tamanho das partes de horda (~110 mulas), voltando em 2 min.
+
+**Feito:**
+- Monstros de matar um por um em PE, BA e MG: pedido 2,5x e espaço mínimo 330 → 260 px. Ficou: Saci 26 → 44, alma penada → 34,
+  Pisadeira → 26, garimpeiro → 50, curupira → 75, caipora → 49, perna cabeluda → 14, caranguejo-rei → 12 (o espaço da parte limita).
+- Tempo para voltar: testei 60 s (single deu 2x o lurar: Saci 305 kk/h) e deixei 120 s como os outros.
+- Os +15% de XP no um por um saíram (com a hunt cheia não precisa).
+- Teste de hunt mostra abates por minuto e o tempo sem bicho perto. Medido 8 min, nível 500, set dourado: mago no Saci 190,6 kk/h
+  (30 abates/min, 19% do tempo sem Saci perto); arqueiro na Pisadeira 153,5 kk/h (34% sem bicho); guerreiro lurando mula 124,7 kk/h.
+
+**Decisões minhas:** ficar com o single um pouco acima do lurar em vez de igual, porque o dono reclamou do vazio; a Pisadeira ainda fica
+1/3 do tempo sem bicho (a parte do Jequitinhonha é estreita).
+
 ## 12/12 tarde — FPS nas mulas, loot automático, cor do dano por elemento, single mais forte
 **Pedido:** notas do microfone (12/12 11:07 "está batendo 7 de FPS nas mulas", Sul de Minas, nível 524, cajado astral; 12:09 loot
 automático para premium, "o loot cai e já vai para dentro da mochila"); cor do número de dano pela magia (energia azul, fogo cor de fogo,
@@ -22,7 +39,7 @@ de lurar e, se precisar, um pouco mais de XP nos monstros.
 - Número de dano na cor do elemento: físico (golpe, giro, flecha) creme/branco como antes, energia (orbe do mago) azul, fogo (bola e
   explosão) laranja, gelo (orbe do curandeiro) azul-claro, terra (pedrada, terremoto) verde, sagrado (flecha sagrada, chuva de luz) amarelo.
   Print: `tests/captura_dano.gd`.
-- Single: +45% (era +25%) e os monstros de matar um por um (os que atacam de longe, no mapa todo) dão +15% de XP.
+- Single: +45% (era +25%) e os monstros de matar um por um (os que atacam de longe, no mapa todo) dão +15% de XP (os +15% saíram no fim da tarde).
   Bug achado: o bot do mago quase não atacava monstro que atira de longe (fugia dele e o orbe não chegava): mago no Saci 4,8 kk/h.
   Agora vai para perto e usa o alcance da magia. Medido (nível 500, set dourado, 180–240 s): mago no Saci 4,8 → 143,9 kk/h,
   na Pisadeira 151,7; arqueiro no Saci 101,9 → 143,9; guerreiro lurando mula 139,6 e minerador 150,0. Single ≈ lurar.
