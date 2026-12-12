@@ -76,6 +76,7 @@ func _ready() -> void:
 		if main != null and main.player != null and not morte_ativa and not mapa_aberto:
 			_minimapa(no_minimapa))
 	add_child(no_minimapa)
+	_criar_camada_botoes()
 	_criar_mochila()
 	_criar_painel_npc()
 	notas_dev = NotasDev.new()
@@ -303,8 +304,8 @@ func _desenhar_loot(y: float) -> void:
 		Visual.icone(self, String(l[3]), Vector2(31, y - 5), 18.0, 0.0)
 		var cor: Color = l[1]
 		cor.a = alfa
-		draw_string_outline(fonte, Vector2(46, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 4, Color(0, 0, 0, 0.8 * alfa))
-		draw_string(fonte, Vector2(46, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+		_so(Vector2(46, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 4, Color(0, 0, 0, 0.8 * alfa))
+		_ss(Vector2(46, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
 		y += 28.0
 
 
@@ -346,6 +347,8 @@ func _process(delta: float) -> void:
 		destino_mapa = Vector2.INF
 		mensagem("Você chegou ao destino marcado.", Color(1, 0.85, 0.5))
 	_layout()
+	if camada_botoes != null:
+		camada_botoes.visible = not mapa_aberto and not morte_ativa
 	# HUD a ~30 quadros por segundo e minimapa a ~7: o jogo continua a 60
 	t_redesenho -= delta
 	if t_redesenho <= 0.0 or not toques.is_empty():
@@ -606,9 +609,9 @@ func _icone_botao(b: Dictionary) -> bool:
 					_ic_orbe(c, tam * 0.36)
 				_:
 					var arma: String = p.arma_id()
-					Visual.icone(self, arma if arma != "" and arma != "punhos" else "espada_ferro", c, tam, 0.0)
+					Visual.icone(_ci, arma if arma != "" and arma != "punhos" else "espada_ferro", c, tam, 0.0)
 			if p.modo == "area":
-				draw_arc(c, tam * 0.5, 0.3, TAU - 0.3, 24, Color(1, 1, 1, 0.8), 2.5, true)
+				_ci.draw_arc(c, tam * 0.5, 0.3, TAU - 0.3, 24, Color(1, 1, 1, 0.8), 2.5, true)
 		"esquivar":
 			_ic_rolar(c, tam * 0.42)
 		"magia", "magia2":
@@ -616,9 +619,9 @@ func _icone_botao(b: Dictionary) -> bool:
 		"usar":
 			_ic_usar(String(b["texto"]), c, tam * 0.42)
 		"comer":
-			Visual.icone(self, "carne", c, tam * 1.3, 0.0)
+			Visual.icone(_ci, "carne", c, tam * 1.3, 0.0)
 		"pocao":
-			Visual.icone(self, "pocao_vida", c, tam * 1.3, 0.0)
+			Visual.icone(_ci, "pocao_vida", c, tam * 1.3, 0.0)
 		"luz":
 			if String(b["texto"]) == "":
 				return false
@@ -626,8 +629,8 @@ func _icone_botao(b: Dictionary) -> bool:
 		"auto":
 			_ic_auto(c, tam * 0.42)
 		"travar":
-			draw_rect(Rect2(c + Vector2(-tam * 0.28, -tam * 0.05), Vector2(tam * 0.56, tam * 0.42)), BRANCO_ICONE)
-			draw_arc(c + Vector2(0, -tam * 0.06), tam * 0.19, PI, TAU, 10, BRANCO_ICONE, 2.5)
+			_ci.draw_rect(Rect2(c + Vector2(-tam * 0.28, -tam * 0.05), Vector2(tam * 0.56, tam * 0.42)), BRANCO_ICONE)
+			_ci.draw_arc(c + Vector2(0, -tam * 0.06), tam * 0.19, PI, TAU, 10, BRANCO_ICONE, 2.5)
 		"mochila":
 			_ic_mochila(c, tam * 0.42)
 		"bosses":
@@ -651,7 +654,7 @@ func _icone_botao(b: Dictionary) -> bool:
 		_:
 			if id.begins_with("v_"):
 				var arma_v: String = {"guerreiro": "espada_ferro", "arqueiro": "arco_longo", "mago": "cajado_runico", "curandeiro": "cajado_druida"}[id.substr(2)]
-				Visual.icone(self, arma_v, c, tam * 0.95, 0.0)
+				Visual.icone(_ci, arma_v, c, tam * 0.95, 0.0)
 				return true
 			return false
 	return true
@@ -659,31 +662,31 @@ func _icone_botao(b: Dictionary) -> bool:
 
 func _ic_portal(c: Vector2, r: float) -> void:
 	# portal: anel com espiral e brilho no meio
-	draw_arc(c, r, 0, TAU, 28, SOMBRA_ICONE, 6.0, true)
-	draw_arc(c, r, 0, TAU, 28, BRANCO_ICONE, 3.0, true)
+	_ci.draw_arc(c, r, 0, TAU, 28, SOMBRA_ICONE, 6.0, true)
+	_ci.draw_arc(c, r, 0, TAU, 28, BRANCO_ICONE, 3.0, true)
 	for k in 3:
 		var a0 := k * TAU / 3.0
-		draw_arc(c, r * 0.62, a0, a0 + 1.4, 10, BRANCO_ICONE, 2.5, true)
-	draw_circle(c, r * 0.22, BRANCO_ICONE)
+		_ci.draw_arc(c, r * 0.62, a0, a0 + 1.4, 10, BRANCO_ICONE, 2.5, true)
+	_ci.draw_circle(c, r * 0.22, BRANCO_ICONE)
 
 
 func _linha_icone(a: Vector2, b: Vector2, largura: float, cor: Color = BRANCO_ICONE) -> void:
-	draw_line(a, b, SOMBRA_ICONE, largura + 3.0, true)
-	draw_line(a, b, cor, largura, true)
+	_ci.draw_line(a, b, SOMBRA_ICONE, largura + 3.0, true)
+	_ci.draw_line(a, b, cor, largura, true)
 
 
 func _ic_orbe(c: Vector2, r: float) -> void:
-	draw_circle(c, r * 1.35, Color(0.55, 0.75, 1.0, 0.3))
-	draw_circle(c, r, Color(0.55, 0.78, 1.0))
-	draw_circle(c + Vector2(-r, -r) * 0.3, r * 0.35, Color(1, 1, 1, 0.85))
+	_ci.draw_circle(c, r * 1.35, Color(0.55, 0.75, 1.0, 0.3))
+	_ci.draw_circle(c, r, Color(0.55, 0.78, 1.0))
+	_ci.draw_circle(c + Vector2(-r, -r) * 0.3, r * 0.35, Color(1, 1, 1, 0.85))
 
 
 func _ic_rolar(c: Vector2, r: float) -> void:
 	# setas curvas de quem rola para o lado
-	draw_arc(c, r, PI * 0.15, PI * 1.45, 18, SOMBRA_ICONE, 6.0, true)
-	draw_arc(c, r, PI * 0.15, PI * 1.45, 18, BRANCO_ICONE, 3.5, true)
+	_ci.draw_arc(c, r, PI * 0.15, PI * 1.45, 18, SOMBRA_ICONE, 6.0, true)
+	_ci.draw_arc(c, r, PI * 0.15, PI * 1.45, 18, BRANCO_ICONE, 3.5, true)
 	var ponta := c + Vector2.from_angle(PI * 1.45) * r
-	draw_colored_polygon(PackedVector2Array([ponta + Vector2(r * 0.45, -r * 0.1), ponta + Vector2(-r * 0.15, -r * 0.45), ponta + Vector2(-r * 0.1, r * 0.3)]), BRANCO_ICONE)
+	_ci.draw_colored_polygon(PackedVector2Array([ponta + Vector2(r * 0.45, -r * 0.1), ponta + Vector2(-r * 0.15, -r * 0.45), ponta + Vector2(-r * 0.1, r * 0.3)]), BRANCO_ICONE)
 	for k in 3:
 		_linha_icone(c + Vector2(r * 0.3 + k * r * 0.28, r * 0.75), c + Vector2(r * 0.95 + k * r * 0.28, r * 0.75), 2.0, Color(1, 1, 1, 0.6 - k * 0.15))
 
@@ -691,13 +694,13 @@ func _ic_rolar(c: Vector2, r: float) -> void:
 func _ic_magia(id_m: String, c: Vector2, r: float) -> void:
 	match id_m:
 		"golpe":
-			Visual.icone(self, "espada_ferro", c + Vector2(-r * 0.2, r * 0.1), r * 2.0, 0.0)
+			Visual.icone(_ci, "espada_ferro", c + Vector2(-r * 0.2, r * 0.1), r * 2.0, 0.0)
 			for k in 5:
 				var a := -PI * 0.75 + k * 0.35
 				_linha_icone(c + Vector2(r * 0.5, -r * 0.5) + Vector2.from_angle(a) * r * 0.35, c + Vector2(r * 0.5, -r * 0.5) + Vector2.from_angle(a) * r * 0.8, 2.0, Color(1, 0.9, 0.5))
 		"giro":
 			for k in 3:
-				draw_arc(c, r * (0.45 + k * 0.28), k * 2.0, k * 2.0 + PI * 1.2, 14, Color(0.85, 0.92, 1.0, 0.95 - k * 0.2), 3.0, true)
+				_ci.draw_arc(c, r * (0.45 + k * 0.28), k * 2.0, k * 2.0 + PI * 1.2, 14, Color(0.85, 0.92, 1.0, 0.95 - k * 0.2), 3.0, true)
 		"fogo", "explosao":
 			_ic_chama(c, r, Color(1, 0.55, 0.15), Color(1, 0.9, 0.4))
 			if id_m == "explosao":
@@ -715,9 +718,9 @@ func _ic_magia(id_m: String, c: Vector2, r: float) -> void:
 			var pedra := PackedVector2Array()
 			for k in 7:
 				pedra.append(c + Vector2(0, -r * 0.15) + Vector2.from_angle(k * TAU / 7.0) * r * (0.55 + 0.15 * float(k % 3) / 2.0))
-			draw_colored_polygon(pedra, Color(0.62, 0.45, 0.28))
+			_ci.draw_colored_polygon(pedra, Color(0.62, 0.45, 0.28))
 			pedra.append(pedra[0])
-			draw_polyline(pedra, Color(0.3, 0.2, 0.12), 2.0)
+			_ci.draw_polyline(pedra, Color(0.3, 0.2, 0.12), 2.0)
 			if id_m == "terremoto":
 				for k in 3:
 					var x := (k - 1) * r * 0.55
@@ -730,29 +733,29 @@ func _ic_magia(id_m: String, c: Vector2, r: float) -> void:
 				var x := (k - 1) * r * 0.6
 				var topo := c + Vector2(x, -r * 0.9 + (k % 2) * r * 0.3)
 				_linha_icone(topo, topo + Vector2(0, r * 1.2), 2.2, Color(1, 0.92, 0.65))
-				draw_colored_polygon(PackedVector2Array([topo + Vector2(-r * 0.2, r * 1.1), topo + Vector2(r * 0.2, r * 1.1), topo + Vector2(0, r * 1.5)]), Color(1, 0.92, 0.65))
+				_ci.draw_colored_polygon(PackedVector2Array([topo + Vector2(-r * 0.2, r * 1.1), topo + Vector2(r * 0.2, r * 1.1), topo + Vector2(0, r * 1.5)]), Color(1, 0.92, 0.65))
 		_:
 			if id_m.begins_with("cura"):
 				var verde := Color(0.45, 1.0, 0.55)
-				draw_rect(Rect2(c + Vector2(-r * 0.3, -r), Vector2(r * 0.6, r * 2.0)), SOMBRA_ICONE)
-				draw_rect(Rect2(c + Vector2(-r, -r * 0.3), Vector2(r * 2.0, r * 0.6)), SOMBRA_ICONE)
-				draw_rect(Rect2(c + Vector2(-r * 0.22, -r * 0.92), Vector2(r * 0.44, r * 1.84)), verde)
-				draw_rect(Rect2(c + Vector2(-r * 0.92, -r * 0.22), Vector2(r * 1.84, r * 0.44)), verde)
+				_ci.draw_rect(Rect2(c + Vector2(-r * 0.3, -r), Vector2(r * 0.6, r * 2.0)), SOMBRA_ICONE)
+				_ci.draw_rect(Rect2(c + Vector2(-r, -r * 0.3), Vector2(r * 2.0, r * 0.6)), SOMBRA_ICONE)
+				_ci.draw_rect(Rect2(c + Vector2(-r * 0.22, -r * 0.92), Vector2(r * 0.44, r * 1.84)), verde)
+				_ci.draw_rect(Rect2(c + Vector2(-r * 0.92, -r * 0.22), Vector2(r * 1.84, r * 0.44)), verde)
 
 
 func _ic_chama(c: Vector2, r: float, cor: Color, miolo: Color) -> void:
 	var pts := PackedVector2Array([c + Vector2(0, -r * 1.1), c + Vector2(r * 0.55, -r * 0.3), c + Vector2(r * 0.7, r * 0.35),
 		c + Vector2(0, r * 0.85), c + Vector2(-r * 0.7, r * 0.35), c + Vector2(-r * 0.45, -r * 0.2), c + Vector2(-r * 0.15, r * 0.05)])
-	draw_colored_polygon(pts, cor)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.3), c + Vector2(r * 0.35, r * 0.3), c + Vector2(0, r * 0.65), c + Vector2(-r * 0.35, r * 0.3)]), miolo)
+	_ci.draw_colored_polygon(pts, cor)
+	_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.3), c + Vector2(r * 0.35, r * 0.3), c + Vector2(0, r * 0.65), c + Vector2(-r * 0.35, r * 0.3)]), miolo)
 
 
 func _ic_sol(c: Vector2, r: float, cor: Color) -> void:
 	for k in 8:
 		var a := k * TAU / 8.0
 		_linha_icone(c + Vector2.from_angle(a) * r * 1.35, c + Vector2.from_angle(a) * r * 1.9, 2.5, cor)
-	draw_circle(c, r * 1.05, SOMBRA_ICONE)
-	draw_circle(c, r, cor)
+	_ci.draw_circle(c, r * 1.05, SOMBRA_ICONE)
+	_ci.draw_circle(c, r, cor)
 
 
 func _ic_usar(texto: String, c: Vector2, r: float) -> void:
@@ -763,30 +766,30 @@ func _ic_usar(texto: String, c: Vector2, r: float) -> void:
 				_linha_icone(c + Vector2(0, r * 0.7) + Vector2.from_angle(a) * r * 0.9, c + Vector2(0, r * 0.7) - Vector2.from_angle(a) * r * 0.9, 3.0, Color(0.6, 0.42, 0.25))
 			_ic_chama(c + Vector2(0, -r * 0.1), r * 0.7, Color(1, 0.55, 0.15), Color(1, 0.9, 0.4))
 		"COLHER":
-			Visual.icone(self, "frutas", c, r * 2.2, 0.0)
+			Visual.icone(_ci, "frutas", c, r * 2.2, 0.0)
 		"BEBER":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.6, r * 0.1), c + Vector2(0, r * 0.75), c + Vector2(-r * 0.6, r * 0.1)]), Color(0.45, 0.75, 1.0))
-			draw_circle(c + Vector2(0, r * 0.15), r * 0.6, Color(0.45, 0.75, 1.0))
+			_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.6, r * 0.1), c + Vector2(0, r * 0.75), c + Vector2(-r * 0.6, r * 0.1)]), Color(0.45, 0.75, 1.0))
+			_ci.draw_circle(c + Vector2(0, r * 0.15), r * 0.6, Color(0.45, 0.75, 1.0))
 		"FALAR":
-			draw_circle(c + Vector2(0, -r * 0.1), r * 0.85, SOMBRA_ICONE)
-			draw_circle(c + Vector2(0, -r * 0.1), r * 0.78, BRANCO_ICONE)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, r * 0.4), c + Vector2(-r * 0.7, r * 0.95), c + Vector2(0, r * 0.55)]), BRANCO_ICONE)
+			_ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.85, SOMBRA_ICONE)
+			_ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.78, BRANCO_ICONE)
+			_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, r * 0.4), c + Vector2(-r * 0.7, r * 0.95), c + Vector2(0, r * 0.55)]), BRANCO_ICONE)
 			for k in 3:
-				draw_circle(c + Vector2((k - 1) * r * 0.38, -r * 0.1), r * 0.11, Color(0.2, 0.2, 0.25))
+				_ci.draw_circle(c + Vector2((k - 1) * r * 0.38, -r * 0.1), r * 0.11, Color(0.2, 0.2, 0.25))
 		"CORTAR":
-			Visual.icone(self, "machado_lenhador", c, r * 2.2, 0.0)
+			Visual.icone(_ci, "machado_lenhador", c, r * 2.2, 0.0)
 		"PESCAR":
-			Visual.icone(self, "vara_pesca", c, r * 2.2, 0.0)
+			Visual.icone(_ci, "vara_pesca", c, r * 2.2, 0.0)
 		"SUBIR", "DESCER":
 			var s := -1.0 if texto == "SUBIR" else 1.0
 			for k in 3:
-				draw_rect(Rect2(c + Vector2(-r + k * r * 0.6, r * 0.6 - k * r * 0.5 * (1.0 if s < 0 else 1.0)), Vector2(r * 0.6, r * 0.16)), BRANCO_ICONE)
+				_ci.draw_rect(Rect2(c + Vector2(-r + k * r * 0.6, r * 0.6 - k * r * 0.5 * (1.0 if s < 0 else 1.0)), Vector2(r * 0.6, r * 0.16)), BRANCO_ICONE)
 			_linha_icone(c + Vector2(r * 0.6, -s * r * 0.9), c + Vector2(r * 0.6, s * r * 0.2), 2.5)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.6, -s * r * 1.1), c + Vector2(r * 0.3, -s * r * 0.7), c + Vector2(r * 0.9, -s * r * 0.7)]) if s < 0 else PackedVector2Array([c + Vector2(r * 0.6, r * 0.45), c + Vector2(r * 0.3, r * 0.05), c + Vector2(r * 0.9, r * 0.05)]), BRANCO_ICONE)
+			_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.6, -s * r * 1.1), c + Vector2(r * 0.3, -s * r * 0.7), c + Vector2(r * 0.9, -s * r * 0.7)]) if s < 0 else PackedVector2Array([c + Vector2(r * 0.6, r * 0.45), c + Vector2(r * 0.3, r * 0.05), c + Vector2(r * 0.9, r * 0.05)]), BRANCO_ICONE)
 		_:
 			# mão aberta
-			draw_circle(c + Vector2(0, r * 0.2), r * 0.6, SOMBRA_ICONE)
-			draw_circle(c + Vector2(0, r * 0.2), r * 0.52, BRANCO_ICONE)
+			_ci.draw_circle(c + Vector2(0, r * 0.2), r * 0.6, SOMBRA_ICONE)
+			_ci.draw_circle(c + Vector2(0, r * 0.2), r * 0.52, BRANCO_ICONE)
 			for k in 4:
 				var x := (k - 1.5) * r * 0.28
 				_linha_icone(c + Vector2(x, r * 0.05), c + Vector2(x, -r * (0.65 + (0.15 if k in [1, 2] else 0.0))), r * 0.2)
@@ -798,7 +801,7 @@ func _ic_auto(c: Vector2, r: float) -> void:
 	for k in 2:
 		var o := c + Vector2((k - 0.5) * r * 0.75 - r * 0.15, 0)
 		var pts := PackedVector2Array([o + Vector2(-r * 0.35, -r * 0.6), o + Vector2(r * 0.45, 0), o + Vector2(-r * 0.35, r * 0.6)])
-		draw_colored_polygon(pts, BRANCO_ICONE)
+		_ci.draw_colored_polygon(pts, BRANCO_ICONE)
 
 
 ## Habilidades: três barras subindo.
@@ -806,27 +809,27 @@ func _ic_habilidades(c: Vector2, r: float) -> void:
 	for k in 3:
 		var h := r * (0.6 + k * 0.45)
 		var ret := Rect2(c + Vector2(-r * 0.85 + k * r * 0.62, r * 0.75 - h), Vector2(r * 0.44, h))
-		draw_rect(ret.grow(1.5), SOMBRA_ICONE)
-		draw_rect(ret, BRANCO_ICONE)
+		_ci.draw_rect(ret.grow(1.5), SOMBRA_ICONE)
+		_ci.draw_rect(ret, BRANCO_ICONE)
 
 
 ## Bot: cabeça de robô com antena.
 func _ic_bot(c: Vector2, r: float) -> void:
 	var cabeca := Rect2(c + Vector2(-r * 0.8, -r * 0.45), Vector2(r * 1.6, r * 1.2))
-	draw_rect(cabeca.grow(2.0), SOMBRA_ICONE)
-	draw_rect(cabeca, BRANCO_ICONE)
+	_ci.draw_rect(cabeca.grow(2.0), SOMBRA_ICONE)
+	_ci.draw_rect(cabeca, BRANCO_ICONE)
 	_linha_icone(c + Vector2(0, -r * 0.45), c + Vector2(0, -r * 0.85), 2.5)
-	draw_circle(c + Vector2(0, -r * 0.92), r * 0.14, BRANCO_ICONE)
+	_ci.draw_circle(c + Vector2(0, -r * 0.92), r * 0.14, BRANCO_ICONE)
 	for k in [-1, 1]:
-		draw_circle(c + Vector2(k * r * 0.38, r * 0.05), r * 0.17, Color(0.15, 0.4, 0.25))
-	draw_rect(Rect2(c + Vector2(-r * 0.35, r * 0.4), Vector2(r * 0.7, r * 0.12)), Color(0.15, 0.4, 0.25))
+		_ci.draw_circle(c + Vector2(k * r * 0.38, r * 0.05), r * 0.17, Color(0.15, 0.4, 0.25))
+	_ci.draw_rect(Rect2(c + Vector2(-r * 0.35, r * 0.4), Vector2(r * 0.7, r * 0.12)), Color(0.15, 0.4, 0.25))
 
 
 ## Bênção: auréola dourada sobre uma cruz.
 func _ic_bencao(c: Vector2, r: float) -> void:
 	var ouro := Color(1, 0.9, 0.5)
-	draw_arc(c + Vector2(0, -r * 0.75), r * 0.55, 0, TAU, 20, SOMBRA_ICONE, 4.5, true)
-	draw_arc(c + Vector2(0, -r * 0.75), r * 0.55, 0, TAU, 20, ouro, 2.5, true)
+	_ci.draw_arc(c + Vector2(0, -r * 0.75), r * 0.55, 0, TAU, 20, SOMBRA_ICONE, 4.5, true)
+	_ci.draw_arc(c + Vector2(0, -r * 0.75), r * 0.55, 0, TAU, 20, ouro, 2.5, true)
 	_linha_icone(c + Vector2(0, -r * 0.25), c + Vector2(0, r * 0.95), 4.0)
 	_linha_icone(c + Vector2(-r * 0.5, r * 0.15), c + Vector2(r * 0.5, r * 0.15), 4.0)
 
@@ -835,71 +838,71 @@ func _ic_bencao(c: Vector2, r: float) -> void:
 func _ic_wiki(c: Vector2, r: float) -> void:
 	for k in [-1, 1]:
 		var pts := PackedVector2Array([c + Vector2(0, -r * 0.5), c + Vector2(k * r * 0.95, -r * 0.7), c + Vector2(k * r * 0.95, r * 0.6), c + Vector2(0, r * 0.8)])
-		draw_colored_polygon(pts, BRANCO_ICONE)
-		draw_polyline(pts, SOMBRA_ICONE, 1.5, true)
+		_ci.draw_colored_polygon(pts, BRANCO_ICONE)
+		_ci.draw_polyline(pts, SOMBRA_ICONE, 1.5, true)
 		for j in 3:
 			var y := -r * 0.3 + j * r * 0.3
-			draw_line(c + Vector2(k * r * 0.2, y), c + Vector2(k * r * 0.75, y - r * 0.08), Color(0.45, 0.35, 0.6), 1.5)
+			_ci.draw_line(c + Vector2(k * r * 0.2, y), c + Vector2(k * r * 0.75, y - r * 0.08), Color(0.45, 0.35, 0.6), 1.5)
 
 
 ## Caveira com chifres (bosses).
 func _ic_boss(c: Vector2, r: float) -> void:
 	for k in [-1.0, 1.0]:
 		var ch := PackedVector2Array([c + Vector2(k * r * 0.45, -r * 0.35), c + Vector2(k * r * 1.0, -r * 1.05), c + Vector2(k * r * 0.75, -r * 0.2)])
-		draw_colored_polygon(ch, Color(0.95, 0.9, 0.8))
-		draw_polyline(ch, SOMBRA_ICONE, 1.5, true)
-	draw_circle(c + Vector2(0, -r * 0.1), r * 0.62, SOMBRA_ICONE)
-	draw_circle(c + Vector2(0, -r * 0.1), r * 0.55, BRANCO_ICONE)
-	draw_rect(Rect2(c + Vector2(-r * 0.3, r * 0.3), Vector2(r * 0.6, r * 0.4)), BRANCO_ICONE)
+		_ci.draw_colored_polygon(ch, Color(0.95, 0.9, 0.8))
+		_ci.draw_polyline(ch, SOMBRA_ICONE, 1.5, true)
+	_ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.62, SOMBRA_ICONE)
+	_ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.55, BRANCO_ICONE)
+	_ci.draw_rect(Rect2(c + Vector2(-r * 0.3, r * 0.3), Vector2(r * 0.6, r * 0.4)), BRANCO_ICONE)
 	for k in [-1.0, 1.0]:
-		draw_circle(c + Vector2(k * r * 0.22, -r * 0.12), r * 0.15, Color(0.75, 0.15, 0.1))
+		_ci.draw_circle(c + Vector2(k * r * 0.22, -r * 0.12), r * 0.15, Color(0.75, 0.15, 0.1))
 	for k in 3:
-		draw_line(c + Vector2(-r * 0.2 + k * r * 0.2, r * 0.32), c + Vector2(-r * 0.2 + k * r * 0.2, r * 0.68), SOMBRA_ICONE, 1.5)
+		_ci.draw_line(c + Vector2(-r * 0.2 + k * r * 0.2, r * 0.32), c + Vector2(-r * 0.2 + k * r * 0.2, r * 0.68), SOMBRA_ICONE, 1.5)
 
 
 func _ic_mochila(c: Vector2, r: float) -> void:
 	var cor := Color(0.78, 0.6, 0.38)
-	draw_arc(c + Vector2(0, -r * 0.55), r * 0.38, PI, TAU, 10, SOMBRA_ICONE, 5.0, true)
-	draw_arc(c + Vector2(0, -r * 0.55), r * 0.38, PI, TAU, 10, cor.darkened(0.3), 3.0, true)
+	_ci.draw_arc(c + Vector2(0, -r * 0.55), r * 0.38, PI, TAU, 10, SOMBRA_ICONE, 5.0, true)
+	_ci.draw_arc(c + Vector2(0, -r * 0.55), r * 0.38, PI, TAU, 10, cor.darkened(0.3), 3.0, true)
 	var corpo := Rect2(c + Vector2(-r * 0.8, -r * 0.6), Vector2(r * 1.6, r * 1.5))
-	draw_rect(corpo.grow(2.0), SOMBRA_ICONE)
-	draw_rect(corpo, cor)
-	draw_rect(Rect2(c + Vector2(-r * 0.8, -r * 0.6), Vector2(r * 1.6, r * 0.55)), cor.darkened(0.2))
-	draw_rect(Rect2(c + Vector2(-r * 0.15, -r * 0.15), Vector2(r * 0.3, r * 0.25)), Color(0.9, 0.8, 0.4))
+	_ci.draw_rect(corpo.grow(2.0), SOMBRA_ICONE)
+	_ci.draw_rect(corpo, cor)
+	_ci.draw_rect(Rect2(c + Vector2(-r * 0.8, -r * 0.6), Vector2(r * 1.6, r * 0.55)), cor.darkened(0.2))
+	_ci.draw_rect(Rect2(c + Vector2(-r * 0.15, -r * 0.15), Vector2(r * 0.3, r * 0.25)), Color(0.9, 0.8, 0.4))
 
 
 func _ic_barco(c: Vector2, r: float) -> void:
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.25), c + Vector2(r, r * 0.25), c + Vector2(r * 0.6, r * 0.75), c + Vector2(-r * 0.6, r * 0.75)]), Color(0.65, 0.45, 0.25))
+	_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.25), c + Vector2(r, r * 0.25), c + Vector2(r * 0.6, r * 0.75), c + Vector2(-r * 0.6, r * 0.75)]), Color(0.65, 0.45, 0.25))
 	_linha_icone(c + Vector2(0, r * 0.25), c + Vector2(0, -r), 2.0)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.08, -r * 0.95), c + Vector2(r * 0.75, r * 0.05), c + Vector2(r * 0.08, r * 0.05)]), BRANCO_ICONE)
+	_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.08, -r * 0.95), c + Vector2(r * 0.75, r * 0.05), c + Vector2(r * 0.08, r * 0.05)]), BRANCO_ICONE)
 
 
 func _ic_mira(c: Vector2, r: float) -> void:
-	draw_arc(c, r, 0, TAU, 24, SOMBRA_ICONE, 5.0, true)
-	draw_arc(c, r, 0, TAU, 24, BRANCO_ICONE, 2.5, true)
-	draw_circle(c, r * 0.25, Color(1, 0.35, 0.3))
+	_ci.draw_arc(c, r, 0, TAU, 24, SOMBRA_ICONE, 5.0, true)
+	_ci.draw_arc(c, r, 0, TAU, 24, BRANCO_ICONE, 2.5, true)
+	_ci.draw_circle(c, r * 0.25, Color(1, 0.35, 0.3))
 	for k in 4:
 		var d := Vector2.from_angle(k * PI / 2.0)
 		_linha_icone(c + d * r * 0.55, c + d * r * 1.3, 2.0)
 
 
 func _ic_area(c: Vector2, r: float) -> void:
-	draw_circle(c, r * 0.3, Color(1, 0.6, 0.3))
+	_ci.draw_circle(c, r * 0.3, Color(1, 0.6, 0.3))
 	for k in 2:
-		draw_arc(c, r * (0.65 + k * 0.4), 0, TAU, 24, Color(1, 0.75, 0.45, 0.95 - k * 0.3), 2.5, true)
+		_ci.draw_arc(c, r * (0.65 + k * 0.4), 0, TAU, 24, Color(1, 0.75, 0.45, 0.95 - k * 0.3), 2.5, true)
 
 
 func _icone_microfone(c: Vector2) -> void:
 	var branco := Color(1, 1, 1, 0.95)
-	draw_rect(Rect2(c + Vector2(-5, -13), Vector2(10, 15)), branco)
-	draw_circle(c + Vector2(0, -13), 5, branco)
-	draw_circle(c + Vector2(0, 2), 5, branco)
-	draw_arc(c + Vector2(0, 0), 9, 0.1, PI - 0.1, 12, branco, 2.2, true)
-	draw_line(c + Vector2(0, 9), c + Vector2(0, 14), branco, 2.2)
-	draw_line(c + Vector2(-5, 14), c + Vector2(5, 14), branco, 2.2)
+	_ci.draw_rect(Rect2(c + Vector2(-5, -13), Vector2(10, 15)), branco)
+	_ci.draw_circle(c + Vector2(0, -13), 5, branco)
+	_ci.draw_circle(c + Vector2(0, 2), 5, branco)
+	_ci.draw_arc(c + Vector2(0, 0), 9, 0.1, PI - 0.1, 12, branco, 2.2, true)
+	_ci.draw_line(c + Vector2(0, 9), c + Vector2(0, 14), branco, 2.2)
+	_ci.draw_line(c + Vector2(-5, 14), c + Vector2(5, 14), branco, 2.2)
 	var pendentes: int = notas_dev.pendentes().size()
 	if pendentes > 0:
-		draw_circle(c + Vector2(17, -17), 9, Color(0.9, 0.25, 0.2))
+		_ci.draw_circle(c + Vector2(17, -17), 9, Color(0.9, 0.25, 0.2))
 		_texto_centro(c + Vector2(17, -17), str(pendentes), 12, Color.WHITE, 30)
 
 
@@ -1761,6 +1764,13 @@ func _painel_bot() -> void:
 		p.auto_comer = not p.auto_comer
 		main.salvar())
 	_linha("pocao_mana", "Auto poção de mana: %s\n(bebe sozinho abaixo de 50%% de mana)" % ("SIM" if p.auto_mana else "não"), "Trocar  ›", _alternar_auto_mana)
+	_secao("LOOT AUTOMÁTICO (PREMIUM)")
+	if not main.premium:
+		_linha("", "Só para premium: o loot vai direto para a mochila, sem voltar para pegar.", "", func(): pass, false)
+	else:
+		_linha("moedas", "Loot direto na mochila: %s\n(o que o monstro deixa entra na hora, sem saco no chão)" % ("SIM" if main.auto_loot else "não"), "Trocar  ›", func():
+			main.auto_loot = not main.auto_loot
+			main.salvar())
 	_secao("COMPRA AUTOMÁTICA (PREMIUM)")
 	if not main.premium:
 		_linha("", "Só para premium: quando a poção ou a carne acaba, compra sozinho.", "", func(): pass, false)
@@ -2724,19 +2734,196 @@ func _barra(pos: Vector2, largura: float, valor: float, maximo: float, cor: Colo
 	draw_rect(Rect2(pos - Vector2(2, 2), Vector2(largura + 4, altura + 4)), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(pos, Vector2(largura, altura)), Color(cor, 0.2))
 	draw_rect(Rect2(pos, Vector2(largura * clampf(valor / maximo, 0.0, 1.0), altura)), cor)
-	draw_string_outline(fonte, pos + Vector2(8, 15), "%s  %d/%d" % [rotulo, int(ceil(valor)), int(maximo)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
-	draw_string(fonte, pos + Vector2(8, 15), "%s  %d/%d" % [rotulo, int(ceil(valor)), int(maximo)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1))
+	_so(pos + Vector2(8, 15), "%s  %d/%d" % [rotulo, int(ceil(valor)), int(maximo)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+	_ss(pos + Vector2(8, 15), "%s  %d/%d" % [rotulo, int(ceil(valor)), int(maximo)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1))
 
 
 func _texto_centro(centro: Vector2, texto: String, tamanho: int, cor: Color, largura: float = 600.0) -> void:
 	var pos := Vector2(centro.x - largura / 2.0, centro.y + tamanho * 0.35)
-	draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, 6, Color(0, 0, 0, 0.85))
-	draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
+	_so(pos, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, 6, Color(0, 0, 0, 0.85))
+	_ss(pos, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
+
+
+
+# ---------- textos do HUD em lote ----------
+# Os textos usam a textura da fonte e as formas não: misturar os dois quebra o lote e cada troca vira uma
+# chamada de desenho a mais (eram ~400 por quadro). No _draw os textos vão para uma fila e saem todos no fim,
+# agrupados por tamanho (contornos antes, letras depois).
+var _fila_txt: Array = []
+var _adiando := false
+
+
+func _so(pos: Vector2, texto: String, alinha: int, largura: float, tam: int, contorno: int, cor: Color) -> void:
+	if _adiando:
+		_fila_txt.append([0, tam, contorno, pos, texto, alinha, largura, cor])
+	else:
+		_ci.draw_string_outline(fonte, pos, texto, alinha, largura, tam, contorno, cor)
+
+
+func _ss(pos: Vector2, texto: String, alinha: int, largura: float, tam: int, cor: Color) -> void:
+	if _adiando:
+		_fila_txt.append([1, tam, 0, pos, texto, alinha, largura, cor])
+	else:
+		_ci.draw_string(fonte, pos, texto, alinha, largura, tam, cor)
+
+
+func _soltar_textos() -> void:
+	_adiando = false
+	var fila := _fila_txt
+	_fila_txt = []
+	for k in fila.size():
+		fila[k].append(k)
+	fila.sort_custom(func(a, b):
+		if a[0] != b[0]: return a[0] < b[0]
+		if a[1] != b[1]: return a[1] < b[1]
+		if a[2] != b[2]: return a[2] < b[2]
+		return a[8] < b[8])
+	for t in fila:
+		if t[0] == 0:
+			_ci.draw_string_outline(fonte, t[3], t[4], t[5], t[6], t[1], t[2], t[7])
+		else:
+			_ci.draw_string(fonte, t[3], t[4], t[5], t[6], t[1], t[7])
+
+
+# ---------- botões numa textura pronta ----------
+# Cada botão são várias formas (círculo, contorno, ícone, nome) e cada forma é uma chamada de desenho no
+# celular: ~280 por quadro só nos botões. Eles quase nunca mudam, então são desenhados numa textura
+# (SubViewport) só quando algo muda (apertou, ficou sem fôlego/mana, trocou de arma...) e o HUD mostra
+# a textura pronta. Sem tela (testes) desenha direto.
+var _ci: CanvasItem = self
+var camada_botoes: TextureRect
+var vp_botoes: SubViewport
+var pintor_botoes: Control
+var chave_botoes := ""
+
+
+class PintorBotoes extends Control:
+	var hud: Control
+
+	func _draw() -> void:
+		hud._ci = self
+		hud._adiando = true
+		hud._fila_txt.clear()
+		hud._desenhar_botoes()
+		hud._soltar_textos()
+		hud._ci = hud
+
+
+func _criar_camada_botoes() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	vp_botoes = SubViewport.new()
+	vp_botoes.transparent_bg = true
+	vp_botoes.disable_3d = true
+	vp_botoes.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	pintor_botoes = PintorBotoes.new()
+	pintor_botoes.hud = self
+	pintor_botoes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vp_botoes.add_child(pintor_botoes)
+	add_child(vp_botoes)
+	camada_botoes = TextureRect.new()
+	camada_botoes.texture = vp_botoes.get_texture()
+	camada_botoes.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	camada_botoes.stretch_mode = TextureRect.STRETCH_SCALE
+	camada_botoes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	camada_botoes.material = mat
+	add_child(camada_botoes)
+	move_child(camada_botoes, 0)   # embaixo dos painéis e do minimapa
+
+
+## Cada botão visível com a transparência e se está marcado: [botão, alfa, ativo].
+func _estado_botoes() -> Array:
+	var p: Node = main.player
+	var apertados: Array = toques.values()
+	var lista := []
+	for b in botoes:
+		var apertado: bool = apertados.has(b["id"]) or (b["id"] == "auto" and main.bot.ativo)
+		var desativado := false
+		if b["id"] == "magia" or b["id"] == "magia2":
+			var id_m := _id_magia(0 if b["id"] == "magia" else 1)
+			if id_m == "":
+				continue  # a classe não tem essa magia: botão some
+			if p.mana < p.custo_magia(id_m):
+				desativado = true
+		if b["id"] == "luz":
+			if b["texto"] == "":
+				continue
+			desativado = p.mana < p.custo_magia("luz") and p.luz_restante <= 0.0
+		var ativo := false
+		if String(b["id"]).begins_with("m_"):
+			if b["texto"] == "":
+				continue
+			ativo = p.modo == String(b["id"]).substr(2)
+		if String(b["id"]).begins_with("v_"):
+			ativo = p.vocacao == String(b["id"]).substr(2)
+		if (b["id"] == "atacar" and p.stamina < p.custo_ataque()) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
+			desativado = true
+		var alfa := 0.25 if desativado else (0.75 if apertado or ativo else 0.45)
+		lista.append([b, alfa, ativo])
+	return lista
+
+
+func _desenhar_botoes() -> void:
+	for e in _estado_botoes():
+		var b: Dictionary = e[0]
+		var alfa: float = e[1]
+		var ativo: bool = e[2]
+		var cor: Color = b["cor"]
+		var raio: float = b["raio"]
+		_ci.draw_circle(b["centro"], raio, Color(cor, alfa))
+		_ci.draw_arc(b["centro"], raio, 0, TAU, 40, Color(cor.lightened(0.3), 0.9), 3.0, true)
+		if ativo:
+			_ci.draw_arc(b["centro"], raio + 4.0, 0, TAU, 40, Color(1, 0.95, 0.7, 0.95), 3.0, true)
+		var tam_fonte := 18 if raio > 40 else 14
+		if String(b["texto"]).length() > 7:
+			tam_fonte -= 3
+		if String(b["id"]).begins_with("v_"):
+			tam_fonte = 12
+		if b["id"] == "mic":
+			_icone_microfone(b["centro"])
+		elif _icone_botao(b):
+			# ícone em cima, nome miúdo embaixo
+			var tam_nome := 13 if raio >= 40 else 11
+			if String(b["texto"]).length() > 8:
+				tam_nome -= 1
+			_texto_centro(b["centro"] + Vector2(0, raio * 0.56), String(b["texto"]).replace("\n", " "), tam_nome, Color(1, 1, 1, 0.95), raio * 2.6)
+		elif "\n" in String(b["texto"]):
+			var partes := String(b["texto"]).split("\n")
+			for i in partes.size():
+				_texto_centro(b["centro"] + Vector2(0, (i - (partes.size() - 1) / 2.0) * 15.0), partes[i], 13, Color(1, 1, 1, 0.95), raio * 2.4)
+		else:
+			_texto_centro(b["centro"], b["texto"], tam_fonte, Color(1, 1, 1, 0.95), raio * 2.4)
+
+
+## No _draw do HUD: com tela, só redesenha a textura quando algo dos botões mudou.
+func _botoes_no_quadro() -> void:
+	if camada_botoes == null:
+		_desenhar_botoes()
+		return
+	var p: Node = main.player
+	var escala: Vector2 = get_viewport().get_final_transform().get_scale()
+	var partes := [size, escala, p.arma_id(), p.classe_ataque(), p.modo, p.vocacao, _id_magia(0), _id_magia(1), notas_dev.pendentes().size()]
+	for e in _estado_botoes():
+		partes.append([e[0]["id"], e[0]["texto"], e[0]["centro"], e[0]["raio"], e[1], e[2]])
+	var chave := str(partes)
+	camada_botoes.position = Vector2.ZERO
+	camada_botoes.size = size
+	if chave != chave_botoes:
+		chave_botoes = chave
+		vp_botoes.size = Vector2i(ceili(size.x * escala.x), ceili(size.y * escala.y))
+		vp_botoes.canvas_transform = Transform2D().scaled(escala)
+		pintor_botoes.size = size
+		pintor_botoes.queue_redraw()
+		vp_botoes.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _draw() -> void:
 	if main == null or main.player == null:
 		return
+	_adiando = true
+	_fila_txt.clear()
 	var p: Node = main.player
 	# barras principais
 	_barra(Vector2(20, 20), 320, p.vida, p.vida_max(), Color(0.8, 0.18, 0.2), "VIDA")
@@ -2752,13 +2939,13 @@ func _draw() -> void:
 	var xp_prox: int = Data.xp_para_nivel(p.nivel + 1) - Data.xp_para_nivel(p.nivel)
 	var px := 22.0
 	var nivel_txt := "Nível %d" % p.nivel
-	draw_string_outline(fonte, Vector2(px, 186), nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 7, Color(0, 0, 0, 0.85))
-	draw_string(fonte, Vector2(px, 186), nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.85, 0.4))
+	_so(Vector2(px, 186), nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 7, Color(0, 0, 0, 0.85))
+	_ss(Vector2(px, 186), nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.85, 0.4))
 	# % do nível ao lado
 	var pct := "%d%%" % int(100.0 * clampf(float(xp_atual) / float(xp_prox), 0, 1))
 	var x_pct := px + fonte.get_string_size(nivel_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 12.0
-	draw_string_outline(fonte, Vector2(x_pct, 186), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
-	draw_string(fonte, Vector2(x_pct, 186), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.65))
+	_so(Vector2(x_pct, 186), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
+	_ss(Vector2(x_pct, 186), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.65))
 	draw_rect(Rect2(px, 194, 318, 9), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(px, 194, 318 * clampf(float(xp_atual) / float(xp_prox), 0, 1), 9), Color(1, 0.8, 0.3))
 	# moedas à direita, na linha do nível
@@ -2768,23 +2955,23 @@ func _draw() -> void:
 	var fim_pct := x_pct + fonte.get_string_size(pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 10.0
 	if px + 318 - w_moedas < fim_pct:
 		y_moedas = 252.0   # muitas moedas: vai para a linha de baixo, sem cobrir o nível
-	draw_string_outline(fonte, Vector2(px + 318 - w_moedas, y_moedas), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
-	draw_string(fonte, Vector2(px + 318 - w_moedas, y_moedas), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 0.82, 0.35))
+	_so(Vector2(px + 318 - w_moedas, y_moedas), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
+	_ss(Vector2(px + 318 - w_moedas, y_moedas), txt_moedas, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 0.82, 0.35))
 	var linha_xp := "XP %s / %s" % [_numero(p.xp), _numero(Data.xp_para_nivel(p.nivel + 1))]
-	draw_string_outline(fonte, Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
-	draw_string(fonte, Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.95, 0.95, 0.95))
+	_so(Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
+	_ss(Vector2(px, 226), linha_xp, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.95, 0.95, 0.95))
 	# tarefas ativas
 	var y_tarefa := 256.0 if y_moedas < 200.0 else 282.0
 	for tipo_t in main.tasks_recentes:
 		var t: Dictionary = main.task_de(tipo_t)
 		var texto_t := "Task %s %d/%d" % [Data.INIMIGOS[tipo_t]["nome"], t["feitos"], Data.etapa_task(int(t["etapa"]))]
-		draw_string_outline(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.85))
-		draw_string(fonte, Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 1, 0.65))
+		_so(Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.85))
+		_ss(Vector2(22, y_tarefa), texto_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 1, 0.65))
 		y_tarefa += 25.0
 	# loot pego (pequeno, embaixo das tasks)
 	_desenhar_loot(y_tarefa + 12.0)
 	# contador de FPS (para medir no celular)
-	draw_string(fonte, Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
+	_ss(Vector2(22, 152), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.45))
 	# chefe
 	var chefe: Node2D = main.chefe_em_combate()
 	if chefe:
@@ -2834,56 +3021,9 @@ func _draw() -> void:
 		var c := Vector2(170, size.y - 160)
 		draw_arc(c, RAIO_JOYSTICK, 0, TAU, 48, Color(1, 1, 1, 0.12), 3.0, true)
 		_texto_centro(c, "mover", 16, Color(1, 1, 1, 0.25), 200)
-	# botões
-	var apertados: Array = toques.values()
-	for b in botoes:
-		var cor: Color = b["cor"]
-		var raio: float = b["raio"]
-		var apertado: bool = apertados.has(b["id"]) or (b["id"] == "auto" and main.bot.ativo)
-		var desativado := false
-		if b["id"] == "magia" or b["id"] == "magia2":
-			var id_m := _id_magia(0 if b["id"] == "magia" else 1)
-			if id_m == "":
-				continue  # a classe não tem essa magia: botão some
-			if p.mana < p.custo_magia(id_m):
-				desativado = true
-		if b["id"] == "luz":
-			if b["texto"] == "":
-				continue
-			desativado = p.mana < p.custo_magia("luz") and p.luz_restante <= 0.0
-		var ativo := false
-		if String(b["id"]).begins_with("m_"):
-			if b["texto"] == "":
-				continue
-			ativo = p.modo == String(b["id"]).substr(2)
-		if String(b["id"]).begins_with("v_"):
-			ativo = p.vocacao == String(b["id"]).substr(2)
-		if (b["id"] == "atacar" and p.stamina < p.custo_ataque()) or (b["id"] == "esquivar" and p.stamina < p.CUSTO_ESQUIVA):
-			desativado = true
-		var alfa := 0.25 if desativado else (0.75 if apertado or ativo else 0.45)
-		draw_circle(b["centro"], raio, Color(cor, alfa))
-		draw_arc(b["centro"], raio, 0, TAU, 40, Color(cor.lightened(0.3), 0.9), 3.0, true)
-		if ativo:
-			draw_arc(b["centro"], raio + 4.0, 0, TAU, 40, Color(1, 0.95, 0.7, 0.95), 3.0, true)
-		var tam_fonte := 18 if raio > 40 else 14
-		if String(b["texto"]).length() > 7:
-			tam_fonte -= 3
-		if String(b["id"]).begins_with("v_"):
-			tam_fonte = 12
-		if b["id"] == "mic":
-			_icone_microfone(b["centro"])
-		elif _icone_botao(b):
-			# ícone em cima, nome miúdo embaixo
-			var tam_nome := 13 if raio >= 40 else 11
-			if String(b["texto"]).length() > 8:
-				tam_nome -= 1
-			_texto_centro(b["centro"] + Vector2(0, raio * 0.56), String(b["texto"]).replace("\n", " "), tam_nome, Color(1, 1, 1, 0.95), raio * 2.6)
-		elif "\n" in String(b["texto"]):
-			var partes := String(b["texto"]).split("\n")
-			for i in partes.size():
-				_texto_centro(b["centro"] + Vector2(0, (i - (partes.size() - 1) / 2.0) * 15.0), partes[i], 13, Color(1, 1, 1, 0.95), raio * 2.4)
-		else:
-			_texto_centro(b["centro"], b["texto"], tam_fonte, Color(1, 1, 1, 0.95), raio * 2.4)
+	# botões (numa textura pronta: eram ~280 chamadas de desenho por quadro)
+	_botoes_no_quadro()
+	_soltar_textos()
 	if mapa_aberto:
 		_mapa_inteiro()
 		return

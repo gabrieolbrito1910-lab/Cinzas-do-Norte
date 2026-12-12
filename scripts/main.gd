@@ -85,6 +85,8 @@ var t_autosave := 60.0
 var t_economia := 0.0
 ## Compra automática (premium, dono 11/12): quando acaba, compra sozinho até esta quantidade (0 = não compra).
 var auto_compra := {"pocao_vida": 100, "pocao_mana": 100, "carne": 50}
+# loot automático (premium, dono 12/12): o que o monstro deixa vai direto para a mochila, sem saco no chão
+var auto_loot := true
 var t_auto_compra := 0.0
 var visto_auto := {}   # quantos tinha na última olhada (só repõe o que foi gasto)
 const OPCOES_AUTO_COMPRA := [0, 25, 50, 100, 200, 500]
@@ -1928,7 +1930,13 @@ func nivel_hunt_liberado(tipo: String) -> int:
 
 
 func mult_hunt(tipo: String) -> Dictionary:
-	return Data.NIVEIS_HUNT[clampi(nivel_hunt_de(tipo), 0, Data.NIVEIS_HUNT.size() - 1)]
+	var m: Dictionary = Data.NIVEIS_HUNT[clampi(nivel_hunt_de(tipo), 0, Data.NIVEIS_HUNT.size() - 1)]
+	# monstros de matar um por um (de longe) dão um pouco mais de XP (dono 12/12: single render como lurar)
+	var d: Dictionary = Data.INIMIGOS.get(tipo, {})
+	if d.get("distancia", false) and not d.get("boss", false) and not d.get("chefe", false):
+		m = m.duplicate()
+		m["xp"] = float(m["xp"]) * Data.MULT_XP_UM_POR_UM
+	return m
 
 
 ## Botão do nível: Fácil → Médio → Difícil → Fácil, pulando o que ainda não liberou.
@@ -2067,7 +2075,7 @@ func texto_flutuante(texto: String, pos: Vector2, cor: Color, tipo := "") -> voi
 
 
 ## Dano em todos os monstros dentro do raio. Retorna quantos foram atingidos.
-func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar := true) -> int:
+func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar := true, elemento := "fisico") -> int:
 	var acertos := 0
 	# crítico sorteado uma vez para a magia inteira: se sair, todos os atingidos levam crítico juntos
 	var crit := 1 if player != null and randf() < player.chance_critico() else 0
@@ -2078,7 +2086,7 @@ func dano_area(centro: Vector2, raio: float, dano: int, origem: Vector2, variar 
 			var d := dano
 			if variar:
 				d = int(round(dano * randf_range(0.85, 1.15)))
-			e.receber_dano(maxi(1, d), origem, 0.25, crit)
+			e.receber_dano(maxi(1, d), origem, 0.25, crit, elemento)
 			acertos += 1
 	if crit == 1 and acertos > 0:
 		texto_flutuante("CRÍTICO!", centro + Vector2(0, -40), Color(1.0, 0.25, 0.2), "critico_area")
@@ -2125,11 +2133,7 @@ func inimigo_morreu(e: Node2D) -> void:
 	if randf() < Data.CHANCE_MINERIO:
 		itens["minerio_ferro"] = 1 + int(def["xp"]) / 1200
 	if not itens.is_empty():
-		var saco := LootBag.new()
-		saco.main = self
-		saco.itens = itens
-		saco.position = e.global_position
-		entidades.add_child.call_deferred(saco)
+		entregar_loot(itens, e.global_position)
 	if itens.has("fragmento_dourado") and e.tipo != "rei_dourado" and not def.get("boss", false):
 		# raro fora do Rei (Bahia): avisa bem, para não passar batido
 		texto_flutuante("FRAGMENTO DOURADO!", e.global_position + Vector2(0, -62), Color(1, 0.84, 0.22), "ouro")
@@ -2202,8 +2206,40 @@ func monstro_quebrou(corpo: Object, e: Node2D) -> void:
 		texto_flutuante("CRAC!", pos + Vector2(0, -30), Color(0.9, 0.75, 0.5))
 
 
+## Cor do número de dano pelo elemento (enemy.gd não fala direto com o Data: o teste carrega ele antes do autoload).
+func cor_dano(elemento: String) -> Color:
+	return Data.cor_dano(elemento)
+
+
+## Loot automático ligado: premium, opção ligada e vivo.
+func loot_direto() -> bool:
+	return premium and auto_loot and player != null and player.estado != "morto"
+
+
+## Loot de um monstro: com o loot automático vai direto para a mochila (como pegar o saco);
+## sem ele, cai um saco no chão.
+func entregar_loot(itens: Dictionary, pos: Vector2) -> void:
+	if loot_direto():
+		for id in itens.keys():
+			player.adicionar_item(id, itens[id])
+			caca_fora.pegou(id, int(itens[id]))
+		if hud != null:
+			hud.loot(itens)
+		for id in itens.keys():
+			player.checar_melhor_item(id)
+		return
+	var saco := LootBag.new()
+	saco.main = self
+	saco.itens = itens
+	saco.position = pos
+	entidades.add_child.call_deferred(saco)
+
+
 ## Saco de loot só com um item (peça dourada do Rei), um pouco ao lado do saco normal.
 func _saco_extra(pos: Vector2, id: String) -> void:
+	if loot_direto():
+		entregar_loot({id: 1}, pos)
+		return
 	var saco := LootBag.new()
 	saco.main = self
 	saco.itens = {id: 1}
@@ -2301,6 +2337,7 @@ func salvar() -> void:
 		"auto_mana": player.auto_mana,
 		"auto_comer": player.auto_comer,
 		"auto_compra": auto_compra,
+		"auto_loot": auto_loot,
 		"bot_lurar": bot.lurar,
 		"bot_bater": bot.bater,
 		"bot_voltar": bot.voltar,
@@ -2422,6 +2459,7 @@ func _carregar() -> void:
 	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
 	player.auto_mana = bool(dados.get("auto_mana", true))
 	player.auto_comer = bool(dados.get("auto_comer", true))
+	auto_loot = bool(dados.get("auto_loot", true))
 	var ac = dados.get("auto_compra", {})
 	if ac is Dictionary:
 		for id in auto_compra.keys():

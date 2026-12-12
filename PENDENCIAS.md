@@ -2,13 +2,18 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (12/12, manhã)
-- [x] Minas Gerais (nível 500): 4 hordas (30–42 mil XP) e 3 de longe (80–110 mil), BH, Montes Claros, Uberlândia.
-- [x] Mago não toma mais IK de boss; guerreiro com corte máximo de 95% (antes 97,6%).
-- [x] Bosses com 45% menos vida.
-- [x] Demônio das Cinzas (boss 500), único que deixa fragmento carmesim; set mítico (15 fragmentos por peça).
+## Feito (12/12, tarde)
+- [x] FPS nas mulas: pedaços do mapa e botões do HUD em textura pronta (915 → ~400 chamadas de desenho na horda).
+- [x] Loot automático para premium (direto na mochila).
+- [x] Cor do número de dano por elemento.
+- [x] Single +45% e +15% de XP nos monstros de matar um por um; bot do mago bate em monstro de longe.
 
 ## A fazer
+- [ ] Ver no celular o FPS nas mulas depois das texturas prontas (meta: bem acima de 7). Se ainda pesar: magias do mago em área e números
+  flutuantes (máx. 40) são os próximos; a física tem ~9800 pares de colisão em todo lugar (ver se dá para cortar).
+- [ ] Ver se a memória aguenta as 10 texturas de pedaço (~5,6 MB cada) em celular fraco; dá para baixar `world.MAX_CACHE` ou `RES_CACHE`.
+- [ ] Ver no celular se single e lurar ficaram parecidos (teste: ~144–152 kk/h single, ~140–150 lurar no nível 500).
+- [ ] Wiki de monstros (lista e ficha) ainda mostra o XP da tabela, sem os +15% do um por um (a página de hunts já mostra certo).
 - [ ] Jogar o Demônio das Cinzas no celular: no teste o guerreiro chegou a 53% de vida e o mago morreu 1 vez. Se ficou fácil, subir
   `perfura` (0,18) ou o dano (5200); se o mago sofrer demais, baixar o `TETO_GOLPE_BOSS` (40%).
 - [ ] Ver se o guerreiro ainda está "inarranhável" nas hunts com o corte de 95% (antes 97,6%). Próximo passo, se precisar: 92%.

@@ -39,6 +39,7 @@ var id_desenho := randi() % 3
 var a_distancia := false
 var investindo := false
 var acertou_investida := false
+var ultimo_elemento := ""   # elemento do último dano levado (cor do número)
 var contorno := Vector2.ZERO   # lado para onde contorna uma árvore/pedra
 ## Travado na mesma árvore/pedra por TEMPO_QUEBRAR: o monstro quebra o obstáculo (cai madeira ou pedra).
 ## Travado = batendo em árvore/pedra e sem sair de um raio de 40 px (mesmo deslizando de um lado para o outro).
@@ -74,7 +75,7 @@ func configurar(tipo_: String, posicao: Vector2) -> void:
 	tipo = tipo_
 	def = Data.INIMIGOS[tipo]
 	# nível da hunt (Médio/Difícil): monstro mais forte e com mais XP
-	if main != null and not def.get("chefe", false) and main.has_method("nivel_hunt_de") and main.nivel_hunt_de(tipo) > 0:
+	if main != null and not def.get("chefe", false) and main.has_method("nivel_hunt_de") and (main.nivel_hunt_de(tipo) > 0 or float(main.mult_hunt(tipo)["xp"]) != 1.0):
 		var m: Dictionary = main.mult_hunt(tipo)
 		def = def.duplicate()
 		def["vida"] = int(round(float(def["vida"]) * float(m["vida"])))
@@ -436,7 +437,7 @@ func _magia_boss(jogador: Node2D) -> void:
 	main.texto_flutuante(String(m.get("nome", "")).to_upper() + "!", global_position + Vector2(0, -raio - 60), m.get("cor", Color(1, 0.5, 0.2)), "critico_area")
 
 
-func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0, critico_golpe := -1) -> void:
+func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0, critico_golpe := -1, elemento := "fisico") -> void:
 	if vida <= 0.0:
 		return
 	# todo dano em monstro vem do jogador: crítico e roubo (set dourado)
@@ -450,10 +451,12 @@ func receber_dano(qtd: int, origem: Vector2, forca_empurrao := 1.0, critico_golp
 	vida -= qtd
 	flash = 0.12
 	empurrao = (global_position - origem).normalized() * (40.0 if eh_chefe else 230.0) * forca_empurrao
+	ultimo_elemento = elemento
+	var cor_num: Color = main.cor_dano(elemento)   # cor do elemento (vermelho é dano levado); só "CRÍTICO" em vermelho
 	if critico:
-		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 14), Color(1, 0.95, 0.8), "critico")   # número na cor normal (vermelho é dano levado); só "CRÍTICO" em vermelho
+		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 14), cor_num, "critico")
 	else:
-		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 12), Color(1, 0.95, 0.8))
+		main.texto_flutuante(str(qtd), global_position + Vector2(0, -raio - 12), cor_num)
 	if estado == "parado" or estado == "voltar":
 		estado = "perseguir"
 	if eh_chefe and not furioso and vida < vida_max * 0.5:

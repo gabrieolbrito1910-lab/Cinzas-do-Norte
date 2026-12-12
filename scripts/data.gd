@@ -43,8 +43,11 @@ const MODOS := {
 }
 ## No modo área, o dano por monstro é esta fração do dano single.
 const MULT_AREA := 0.55
-## No modo single, ataques e magias de um alvo dão +25% (pedido do dono: single estava fraco).
-const MULT_SINGLE := 1.25
+## No modo single, ataques e magias de um alvo dão +45% (dono: single estava fraco; 12/12 subiu de 25% para 45%
+## para a hunt um por um render perto da hunt de lurar).
+const MULT_SINGLE := 1.45
+## XP dos monstros de matar um por um (os que atacam de longe, em todo o mapa): +15% sobre a tabela (dono 12/12).
+const MULT_XP_UM_POR_UM := 1.15
 
 ## Bênção: comprada pela mochila; protege mochila e equipamento na próxima morte e some.
 ## A XP e as skills caem normalmente. Preço = moedas por nível (mínimo 1 nível).
@@ -85,6 +88,26 @@ const MAGIAS_VOCACAO := {
 var ESTILO_MAGIA := {"energia": 1, "gelo": 1, "flecha": 2, "fogo": 2, "sagrado": 3, "terra": 1,
 	"explosao": 2, "chuva": 3, "terremoto": 1, "golpe": 2, "giro": 2}
 const ELEMENTO_ARMA := {"mago": "energia", "curandeiro": "gelo", "arqueiro": "flecha"}
+## Cor do número de dano por elemento (dono 12/12): físico continua branco, energia azul, fogo laranja,
+## gelo azul-claro, terra verde, sagrado amarelo.
+const COR_DANO := {
+	"fisico": Color(1, 0.95, 0.8), "energia": Color(0.4, 0.62, 1.0), "fogo": Color(1, 0.5, 0.12),
+	"gelo": Color(0.6, 0.92, 1.0), "terra": Color(0.45, 0.9, 0.3), "sagrado": Color(1, 0.88, 0.2),
+}
+## Magia, projétil ou efeito -> elemento do dano.
+const ELEMENTO_DANO := {
+	"energia": "energia", "orbe": "energia", "fogo": "fogo", "explosao": "fogo", "gelo": "gelo", "tempestade": "gelo",
+	"terra": "terra", "terremoto": "terra", "espinho": "terra", "sagrado": "sagrado", "chuva": "sagrado", "lanca_ceu": "sagrado",
+	"flecha": "fisico", "golpe": "fisico", "giro": "fisico",
+}
+
+
+static func elemento_dano(id: String) -> String:
+	return ELEMENTO_DANO.get(id, "fisico")
+
+
+static func cor_dano(elemento: String) -> Color:
+	return COR_DANO.get(elemento, COR_DANO["fisico"])
 ## mana, recarga (s); "area" = raio do golpe em área; "alcance" = até onde mira; "mult" sobre a fórmula base.
 const MAGIAS := {
 	"golpe": {"nome": "GOLPE", "titulo": "Golpe brutal", "mana": 14.0, "recarga": 1.5, "alcance": 95.0, "mult": 2.6,

@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
 			if area > 0.0:
 				_explodir()
 			else:
-				e.receber_dano(dano, global_position - direcao * 30.0)
+				e.receber_dano(dano, global_position - direcao * 30.0, 1.0, -1, _elemento_dano())
 				if CORES_IMPACTO.has(elemento):
 					main.efeito(global_position, 22.0, Color.WHITE, CORES_IMPACTO[elemento])
 			if tipo == "flecha":
@@ -64,8 +64,12 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func _elemento_dano() -> String:
+	return Data.elemento_dano(elemento if elemento != "" else tipo)
+
+
 func _explodir() -> void:
-	main.dano_area(global_position, area, dano, global_position)
+	main.dano_area(global_position, area, dano, global_position, true, _elemento_dano())
 	if elemento == "fogo":
 		main.efeito(global_position, area, Color(1, 0.55, 0.2), "explosao", 1)
 	elif CORES_IMPACTO.has(elemento):

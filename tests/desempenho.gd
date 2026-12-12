@@ -61,6 +61,37 @@ func _rodar() -> void:
 		for i in 60:
 			await process_frame
 			p.vida = 9e9
+	var esconder := OS.get_environment("ESCONDER")
+	if esconder == "hud": main.hud.visible = false
+	if esconder == "inimigos":
+		for e in get_nodes_in_group("inimigos"): e.visible = false
+	if esconder == "mundo": main.world.visible = false
+	if esconder == "jogador": p.visible = false
+	if esconder == "pedacos":
+		for n in main.world.nos_pedaco.values(): n.visible = false
+	if esconder == "soltos":
+		for c in main.get_children():
+			if c is CanvasItem and c != main.world and c != main.entidades and c != main.hud and c != main.textos_flutuantes:
+				c.visible = false
+	if esconder == "minimapa": main.hud.no_minimapa.visible = false
+	if esconder == "textos" and main.textos_flutuantes: main.textos_flutuantes.visible = false
+	if OS.get_environment("CONTAR") != "":
+		var tipos := {}
+		for c in main.entidades.get_children():
+			if c is CanvasItem and c.visible and c.global_position.distance_to(p.global_position) < 900:
+				var k: String = c.get_script().resource_path.get_file() if c.get_script() else c.get_class()
+				tipos[k] = tipos.get(k, 0) + 1
+		print("entidades perto: ", tipos)
+		var tw := {}
+		for c in main.world.get_children():
+			var k2: String = c.get_class() + ":" + (c.get_script().resource_path.get_file() if c.get_script() else "")
+			tw[k2] = tw.get(k2, 0) + 1
+		print("mundo: ", tw)
+		var tm := {}
+		for c in main.get_children():
+			var k3: String = c.get_class() + ":" + (c.get_script().resource_path.get_file() if c.get_script() else c.name)
+			tm[k3] = tm.get(k3, 0) + 1
+		print("main: ", tm)
 	var soma_proc := 0.0
 	var soma_fis := 0.0
 	var soma_draw := 0.0

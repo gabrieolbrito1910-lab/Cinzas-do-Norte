@@ -1554,9 +1554,122 @@ func rebrotar(tempo_jogo: float) -> void:
 
 
 func _redesenhar_pedaco(pos: Vector2) -> void:
-	var no: Node2D = nos_pedaco.get(_chave(pos))
+	var chave := _chave(pos)
+	var no: Node2D = nos_pedaco.get(chave)
 	if no:
 		no.queue_redraw()
+	# pedaço numa textura pronta: desenha a textura de novo (árvore cortada, rocha quebrada...)
+	if cache_em_uso.has(chave):
+		var vp: SubViewport = cache_em_uso[chave]
+		vp.get_child(0).queue_redraw()
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# ---------------------------------------------------------------- pedaços em textura pronta
+# Cada árvore, rocha e risco do chão é uma forma, e no celular cada forma é uma chamada de desenho:
+# na Minas eram ~300 por quadro só nos pedaços (12/12, 7 FPS nas mulas). Os pedaços perto da tela são
+# desenhados UMA vez numa textura (SubViewport reaproveitado) e depois viram um desenho só.
+const MARGEM_CACHE := 110.0      # copas que passam da borda do pedaço
+const RES_CACHE := 1.25          # texels por pixel do mapa (a câmera aproxima 1,6x)
+const MAX_CACHE := 10            # texturas de pedaço ao mesmo tempo (~5,6 MB cada)
+var conteudo_pedaco := {}        # Vector2i -> [coisas, árvores]
+var cache_em_uso := {}           # Vector2i -> SubViewport
+var cache_pronto := {}           # Vector2i -> quadro em que a textura fica pronta
+var cache_livres: Array = []
+var cache_ligado := true
+var _mat_premult: CanvasItemMaterial
+
+
+func _process(_delta: float) -> void:
+	if not cache_ligado or nos_pedaco.is_empty():
+		return
+	if DisplayServer.get_name() == "headless":
+		cache_ligado = false
+		return
+	var vt := get_viewport().canvas_transform.affine_inverse() * get_viewport().get_visible_rect()
+	var area := vt.grow(220.0)
+	var c0 := _chave(area.position)
+	var c1 := _chave(area.end)
+	var precisa := {}
+	for cx in range(c0.x, c1.x + 1):
+		for cy in range(c0.y, c1.y + 1):
+			var k := Vector2i(cx, cy)
+			if nos_pedaco.has(k):
+				precisa[k] = true
+	# solta os que saíram da tela
+	for k in cache_em_uso.keys():
+		if not precisa.has(k):
+			var vp: SubViewport = cache_em_uso[k]
+			cache_em_uso.erase(k)
+			cache_pronto.erase(k)
+			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			cache_livres.append(vp)
+			var no_k: Node2D = nos_pedaco[k]
+			no_k.material = null
+			no_k.queue_redraw()
+	# texturas que acabaram de ficar prontas
+	var quadro := Engine.get_frames_drawn()
+	for k in cache_pronto.keys():
+		if cache_pronto[k] >= 0 and quadro >= cache_pronto[k]:
+			cache_pronto[k] = -1
+			var no_p: Node2D = nos_pedaco[k]
+			no_p.material = _mat_premult
+			no_p.queue_redraw()
+	# pinta no máximo 2 pedaços novos por quadro (sem engasgo ao andar)
+	var novos := 0
+	for k in precisa.keys():
+		if novos >= 2:
+			break
+		if cache_em_uso.has(k):
+			continue
+		var vp: SubViewport = _pegar_viewport_cache()
+		if vp == null:
+			break
+		var pintor: Node2D = vp.get_child(0)
+		var origem := Vector2(k) * TAM_PEDACO - Vector2.ONE * MARGEM_CACHE
+		pintor.set_meta("chave", k)
+		pintor.position = -origem * RES_CACHE
+		pintor.scale = Vector2.ONE * RES_CACHE
+		pintor.queue_redraw()
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		cache_em_uso[k] = vp
+		cache_pronto[k] = quadro + 2
+		novos += 1
+
+
+func _pegar_viewport_cache() -> SubViewport:
+	if not cache_livres.is_empty():
+		return cache_livres.pop_back()
+	if cache_em_uso.size() >= MAX_CACHE:
+		return null
+	if _mat_premult == null:
+		_mat_premult = CanvasItemMaterial.new()
+		_mat_premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	var vp := SubViewport.new()
+	var lado := ceili((TAM_PEDACO + 2.0 * MARGEM_CACHE) * RES_CACHE)
+	vp.size = Vector2i(lado, lado)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var pintor := Node2D.new()
+	pintor.draw.connect(func():
+		var k: Vector2i = pintor.get_meta("chave", Vector2i(-99999, -99999))
+		if conteudo_pedaco.has(k):
+			_desenhar_pedaco(pintor, conteudo_pedaco[k][0], conteudo_pedaco[k][1]))
+	vp.add_child(pintor)
+	add_child(vp)
+	return vp
+
+
+func _desenhar_pedaco_ou_cache(no: Node2D, chave: Vector2i) -> void:
+	if cache_em_uso.has(chave) and int(cache_pronto.get(chave, 0)) == -1:
+		var vp: SubViewport = cache_em_uso[chave]
+		var origem := Vector2(chave) * TAM_PEDACO - Vector2.ONE * MARGEM_CACHE
+		var lado := TAM_PEDACO + 2.0 * MARGEM_CACHE
+		no.draw_texture_rect(vp.get_texture(), Rect2(origem, Vector2(lado, lado)), false)
+		return
+	var c: Array = conteudo_pedaco[chave]
+	_desenhar_pedaco(no, c[0], c[1])
 
 
 # ---------------------------------------------------------------- desenho
@@ -1644,7 +1757,8 @@ func _montar_desenho() -> void:
 		pedaco.z_index = -1
 		add_child(pedaco)
 		nos_pedaco[chave] = pedaco
-		pedaco.draw.connect(_desenhar_pedaco.bind(pedaco, grupos[chave], arvores_por_pedaco.get(chave, [])))
+		conteudo_pedaco[chave] = [grupos[chave], arvores_por_pedaco.get(chave, [])]
+		pedaco.draw.connect(_desenhar_pedaco_ou_cache.bind(pedaco, chave))
 		pedaco.queue_redraw()
 	var arena := Node2D.new()
 	arena.z_index = -1

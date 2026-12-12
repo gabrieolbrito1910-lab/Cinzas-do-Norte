@@ -57,6 +57,22 @@
 - Tela travada (12/12, bolso): `scripts/tela_travada.gd` (`hud.tela_travada`, último filho do hud). Botão TRAVAR no HUD e linha no painel do Bot.
   Esconde `main.world`/`main.entidades`, `Engine.max_fps` 15 (física segue 60/s); `hud._input` ignora tudo enquanto travada.
   Destrava com 4 toques em 1,6 s ou arrastando o cadeado. Print: `tests/captura_trava.gd`.
+- Desempenho 12/12 tarde (7 FPS nas mulas): no celular cada forma (círculo, arco, polígono) é uma chamada de desenho; textos e
+  retângulos se juntam. (1) Pedaços do mapa numa textura pronta: `world._process` usa até `MAX_CACHE` SubViewports (reaproveitados)
+  para os pedaços perto da tela (`cache_em_uso`, `cache_pronto`, `_desenhar_pedaco_ou_cache`, material PREMULT_ALPHA); mudou o pedaço
+  (`_redesenhar_pedaco`) → redesenha a textura. (2) Botões do HUD numa textura (`hud.camada_botoes`/`vp_botoes`/`PintorBotoes`,
+  `_estado_botoes`, `_botoes_no_quadro` só redesenha quando a `chave_botoes` muda). Funções de ícone desenham em `hud._ci` (não em self).
+  (3) Textos do `_draw` do HUD em fila (`_so`/`_ss`/`_soltar_textos`). Em headless tudo desenha direto. Medido na horda de mula
+  (xvfb): 915 → ~400 chamadas, primitivas 24 mil → 9 mil. Medir partes: `ESCONDER=hud|mundo|pedacos|inimigos|jogador|textos|minimapa|soltos`
+  e `CONTAR=1` no `tests/desempenho.gd`.
+- Loot automático (premium, 12/12): `main.auto_loot` (salvo), `loot_direto()`, `entregar_loot(itens, pos)` (mochila na hora ou saco).
+  Linha no painel do Bot. Testes antigos que contam sacos usam `main.auto_loot = false` (o `_carregar` volta para true).
+- Cor do número de dano por elemento: `Data.COR_DANO`, `ELEMENTO_DANO`, `elemento_dano(id)`; `enemy.receber_dano(..., elemento)`
+  (cor via `main.cor_dano`: o enemy.gd não pode chamar função do Data), `main.dano_area(..., elemento)`, efeito/projétil passam o seu.
+  Print: `tests/captura_dano.gd`.
+- Single: `Data.MULT_SINGLE` 1,45 (era 1,25); `Data.MULT_XP_UM_POR_UM` 1,15 entra no `main.mult_hunt` (monstros "distancia" não boss).
+  Bot de longe contra monstro que também atira de longe: vai para perto e usa o alcance da magia (`bot._alcance_magia`), não foge.
+  `tests/hunt_nivel.gd -- monstro voc nivel nivel_hunt segundos x lurar bater skill modo ouro` (o 6º argumento não é usado).
 - Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".
@@ -95,7 +111,7 @@
   (volta em `Data.TEMPO_VOLTA_REI`), fragmentos dourados → `main.trocar_fragmentos()` no ferreiro. Ataque de longe dos chefes: `raios_longe` no def (enemy).
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium(destino)` (lista `main.DESTINOS_TELEPORTE`, painel "teleporte" no hud). `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
-- Single: `Data.MULT_SINGLE` (+25%). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
+- Single: `Data.MULT_SINGLE` (+45% desde 12/12). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
   Bênção: `player.bencao`, `main.comprar_bencao()`, preço `Data.preco_bencao()`; `jogador_morreu()` não tira nada se abençoado.
   Vender tudo: `main.itens_para_vender()` segue `main.venda_regras` (por raridade: tudo/repetidos/guardar). Botões no alto da mochila.
 - Forja: `Data.ITENS` é var = `ITENS_BASE` + versões forjadas "id#n" (criadas em `Data._init`; `base_item`, `estrelas`,

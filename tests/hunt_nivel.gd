@@ -1,6 +1,6 @@
 extends SceneTree
 ## XP por hora do bot no Fácil, Médio e Difícil de uma hunt:
-## godot --headless --fixed-fps 60 -s res://tests/hunt_nivel.gd -- monstro vocacao nivel nivel_hunt segundos lurar bater
+## godot --headless --fixed-fps 60 -s res://tests/hunt_nivel.gd -- monstro vocacao nivel nivel_hunt segundos lurar bater skill modo
 
 var main: Node
 
@@ -30,7 +30,10 @@ func _rodar() -> void:
 	for id in ["martelo_solar", "escudo_solar", "elmo_solar", "armadura_solar", "calca_solar", "botas_solares", "capa_solar", "arco_fenix", "elmo_fenix", "armadura_fenix", "calca_fenix", "botas_fenix", "capa_fenix",
 			"cajado_astral", "chapeu_astral", "manto_astral", "calca_astral", "botas_astrais", "capa_astral"]:
 		p.adicionar_item(id)
-	p.trocar_vocacao(voc, "area")
+	if args.size() > 10 and args[10] == "ouro":
+		for id in root.get_node("Data").pecas_ouro(voc):
+			p.adicionar_item(id)
+	p.trocar_vocacao(voc, args[9] if args.size() > 9 else "area")
 	for sk in p.skills.keys():
 		p.skills[sk] = int(nivel * (float(args[8]) if args.size() > 8 else 0.55)) + 20
 	p.vida = p.vida_max()
@@ -43,6 +46,7 @@ func _rodar() -> void:
 	main.bot.bater = int(args[7]) if args.size() > 7 else 15
 	main.bot.raio_area = 2000.0
 	main.bot.ligar()
+	print("equip=", p.equip, " vida=", p.vida_max(), " pos=", p.global_position, " regiao=", main.world.nome_regiao(p.global_position))
 	var xp0: int = p.xp
 	var mortes := 0
 	var pocoes0: int = int(p.mochila["pocao_vida"])
@@ -50,9 +54,14 @@ func _rodar() -> void:
 	while t < segundos:
 		await physics_frame
 		t += 1.0 / 60.0
+		if OS.get_environment("DEBUG") != "" and int(t * 60) % 300 == 0:
+			var perto = get_nodes_in_group("inimigos").filter(func(e): return e.global_position.distance_to(p.global_position) < 700.0)
+			print("t=%d xp=%d mana=%d/%d vida=%d perto=%d alvo=%s estado=%s bot=%s" % [t, p.xp - xp0, p.mana, p.mana_max(), p.vida, perto.size(), str(main.bot.get("alvo")), p.estado, str(main.bot.get("fase"))])
 		if p.estado == "morto":
 			mortes += 1
 			break
 	var xp_h := float(p.xp - xp0) / t * 3600.0
+	if mortes > 0:
+		print("morreu em %.0f s" % t)
 	print("RESULTADO %s %s nível %d hunt %s: %.1f kk XP/h em %.0f s, mortes %d, poções %d" % [tipo, voc, nivel, root.get_node("Data").NIVEIS_HUNT[nh]["nome"], xp_h / 1000000.0, t, mortes, pocoes0 - int(p.mochila.get("pocao_vida", 0))])
 	quit()

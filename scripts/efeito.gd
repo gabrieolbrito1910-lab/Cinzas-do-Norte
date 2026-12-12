@@ -45,9 +45,9 @@ func _causar_dano() -> void:
 		return
 	if alvo_unico != null:
 		if is_instance_valid(alvo_unico) and alvo_unico.vida > 0.0:
-			alvo_unico.receber_dano(dano, global_position)
+			alvo_unico.receber_dano(dano, global_position, 1.0, -1, Data.elemento_dano(tipo))
 		return
-	main.dano_area(global_position, raio_dano if raio_dano > 0.0 else raio, dano, global_position, false)
+	main.dano_area(global_position, raio_dano if raio_dano > 0.0 else raio, dano, global_position, false, Data.elemento_dano(tipo))
 	if tipo in ["explosao", "terremoto"]:
 		main.tremer_camera(4.0)
 

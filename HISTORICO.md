@@ -6,6 +6,31 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 12/12 tarde — FPS nas mulas, loot automático, cor do dano por elemento, single mais forte
+**Pedido:** notas do microfone (12/12 11:07 "está batendo 7 de FPS nas mulas", Sul de Minas, nível 524, cajado astral; 12:09 loot
+automático para premium, "o loot cai e já vai para dentro da mochila"); cor do número de dano pela magia (energia azul, fogo cor de fogo,
+físico branco, sagrado do arqueiro amarelo, gelo azul-claro, terra verde); mais dano no single para a hunt um por um render tanto quanto a
+de lurar e, se precisar, um pouco mais de XP nos monstros.
+
+**Feito:**
+- FPS: no celular cada forma desenhada vira uma chamada de desenho. Na horda de mula eram ~915 por quadro: ~300 dos pedaços do mapa
+  (árvores, pedras, riscos do chão), ~280 dos botões do HUD. Agora os pedaços perto da tela viram uma textura pronta (até 10 ao mesmo
+  tempo, reaproveitadas) e os botões também (só redesenham quando algo muda). Medido no xvfb: horda de mula 915 → ~400 chamadas e
+  24 mil → 9 mil primitivas; parado no Sul de Minas 796 → 202; continente 1096 → 329. Prints antes/depois iguais.
+- Loot automático (premium, ligado por padrão, linha "Loot direto na mochila" no painel do Bot): o loot do monstro e o prêmio do boss
+  entram na mochila na hora (aparece na lista de loot), sem saco no chão. Sem premium ou desligado, cai o saco como antes.
+- Número de dano na cor do elemento: físico (golpe, giro, flecha) creme/branco como antes, energia (orbe do mago) azul, fogo (bola e
+  explosão) laranja, gelo (orbe do curandeiro) azul-claro, terra (pedrada, terremoto) verde, sagrado (flecha sagrada, chuva de luz) amarelo.
+  Print: `tests/captura_dano.gd`.
+- Single: +45% (era +25%) e os monstros de matar um por um (os que atacam de longe, no mapa todo) dão +15% de XP.
+  Bug achado: o bot do mago quase não atacava monstro que atira de longe (fugia dele e o orbe não chegava): mago no Saci 4,8 kk/h.
+  Agora vai para perto e usa o alcance da magia. Medido (nível 500, set dourado, 180–240 s): mago no Saci 4,8 → 143,9 kk/h,
+  na Pisadeira 151,7; arqueiro no Saci 101,9 → 143,9; guerreiro lurando mula 139,6 e minerador 150,0. Single ≈ lurar.
+- Testes novos (loot automático, cores, elemento em área/orbe, single/XP): todos passaram.
+
+**Decisões minhas:** loot automático começa ligado (dá para desligar no Bot); XP extra só nos monstros de longe (um por um), não nas
+hordas, para não mexer no lurar que já estava bom; com isso a Pisadeira dá 126,5 mil (passa do teto antigo de 110 mil, a pedido do dono).
+
 ## 12/12 manhã — Minas Gerais (nível 500), Demônio das Cinzas e set mítico, mago x guerreiro, bosses com menos vida
 **Pedido:** novo estado para o nível 500 (qual estado e qual faixa de XP); "tentei matar um boss de mago e tomei IK, o guerreiro nem
 abaixa a vida, estou inarranhável"; boss novo de nível 500, o único que dropa fragmentos do set novo, "bem mais difícil";

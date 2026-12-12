@@ -305,12 +305,15 @@ func _physics_process(delta: float) -> void:
 				p.alvo_preferido = alvo
 				ate = alvo.global_position - p.global_position
 				dist = ate.length() - float(alvo.raio)
-			var k := _mover_de_longe(p, delta, alcance)
+			# monstro que também atira de longe (hunt um por um): fugir dele não adianta (ele fica atirando
+			# de 440 px e o orbe só chega a 380); vai para perto e bate (12/12: o mago parava de atacar)
+			var de_longe: bool = alvo.def.get("distancia", false) and not alvo.eh_chefe
+			var k := Vector2.INF if de_longe else _mover_de_longe(p, delta, alcance)
 			if k != Vector2.INF:
 				mover = k   # monstros atrás: puxa em linha reta / se afasta atirando
 			elif dist > longe:
 				mover = ate.normalized()
-			if dist < alcance * 0.85:
+			if dist < alcance * 0.85 or (de_longe and dist < _alcance_magia(p) * 0.85):
 				_atacar(p)
 		else:
 			if dist > 38.0:
@@ -514,6 +517,14 @@ func _andar(p: Node, dir: Vector2, dedo: bool, delta: float) -> void:
 		pos_checada = p.global_position
 		t_checar_preso = 0.4
 	p.entrada = dir_contorno if t_contorno > 0.0 else dir
+
+
+## Até onde vai a magia de ataque (0 se não há magia de alvo).
+func _alcance_magia(p: Node) -> float:
+	var lista: Array = p.magias()
+	if lista.is_empty():
+		return 0.0
+	return float(p.MAGIAS[lista[0]].get("alcance", 0.0))
 
 
 ## Magia de ataque primeiro; o ataque comum só se a magia não saiu e o fôlego não está carregando.

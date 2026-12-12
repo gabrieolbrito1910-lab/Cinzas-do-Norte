@@ -48,6 +48,7 @@ func _rodar() -> void:
 	D0 = root.get_node("Data")
 	await esperar(10)
 	var p = main.player
+	main.auto_loot = false   # os testes antigos contam os sacos no chão; o loot automático é testado em _testes_12_12_tarde
 	print("Mundo: %d árvores, %d rochas, %d arbustos, %d inimigos" % [main.world.arvores.size(), main.world.rochas.size(), main.arbustos.size(), get_nodes_in_group("inimigos").size()])
 	checar(get_nodes_in_group("inimigos").size() > 100, "inimigos criados")
 	checar(root.get_node("Data").xp_para_nivel(2) == 100 and root.get_node("Data").xp_para_nivel(5) == 800, "fórmula de XP do Tibia")
@@ -1122,6 +1123,7 @@ func _rodar() -> void:
 	main._carregar()
 	checar(p.equip["arma"] == "espada_draconica#4", "item forjado fica no save")
 	# minério cai dos monstros
+	main.auto_loot = false
 	var achou_minerio := false
 	for k in 40:
 		var lobo_m = Enemy.new()
@@ -1348,6 +1350,7 @@ func _rodar() -> void:
 			spawn_rei = s_r
 	var rei = spawn_rei["no"]
 	seed(7)
+	main.auto_loot = false   # conta os sacos no chão
 	rei.receber_dano(int(rei.vida) + 10, p.global_position)
 	await esperar(3)
 	checar(not main.boss_disponivel("dragao_dourado") and main.tempo_ate_boss("dragao_dourado") > 86000.0, "Dragão Dourado morto: volta em 24 h (%s)" % main.texto_tempo(main.tempo_ate_boss("dragao_dourado")))
@@ -1601,6 +1604,7 @@ func _rodar() -> void:
 	await _testes_11_12(p, Wb, D)
 	await _testes_casa_caca(p, Wb, D)
 	await _testes_12_12(p, Wb, D)
+	await _testes_12_12_tarde(p, Wb, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -2570,3 +2574,85 @@ func _testes_12_12(p, Wb, D) -> void:
 	reviver(p)
 	p.mochila["moedas"] = 200
 	main.viajar_para("porto")
+
+
+## 12/12 tarde: loot automático (premium), cor do dano por elemento, single mais forte, mago bate no de longe.
+func _testes_12_12_tarde(p, Wb, D) -> void:
+	print("\n--- 12/12 tarde: loot automático, cor do dano, single ---")
+	main.bot.desligar()
+	reviver(p)
+	# --- loot automático: premium recebe direto na mochila, sem saco
+	var sacos_antes := 0
+	for c in main.entidades.get_children():
+		if c.get_script() == main.LootBag:
+			sacos_antes += 1
+	main.premium = true
+	main.auto_loot = true
+	var pocoes0 := int(p.mochila.get("pocao_vida", 0))
+	main.entregar_loot({"pocao_vida": 3}, p.global_position + Vector2(400, 0))
+	await esperar(3)
+	var sacos := 0
+	for c in main.entidades.get_children():
+		if c.get_script() == main.LootBag:
+			sacos += 1
+	checar(int(p.mochila.get("pocao_vida", 0)) == pocoes0 + 3 and sacos == sacos_antes, "premium: loot vai direto para a mochila (sem saco)")
+	main.auto_loot = false
+	main.entregar_loot({"pocao_vida": 3}, p.global_position + Vector2(400, 0))
+	await esperar(3)
+	sacos = 0
+	for c in main.entidades.get_children():
+		if c.get_script() == main.LootBag:
+			sacos += 1
+	checar(int(p.mochila.get("pocao_vida", 0)) == pocoes0 + 3 and sacos == sacos_antes + 1, "loot automático desligado: cai o saco no chão")
+	main.auto_loot = true
+	main.premium = false
+	checar(not main.loot_direto(), "sem premium não tem loot automático")
+	main.premium = true
+	# um monstro morto pelo jogador premium: o loot entra na mochila
+	var m = main.Enemy.new()
+	m.main = main
+	m.configurar("lobo", p.global_position + Vector2(60, 0))
+	main.entidades.add_child(m)
+	await esperar(2)
+	var total0 := 0
+	for k in p.mochila.keys():
+		total0 += int(p.mochila[k])
+	m.receber_dano(999999, p.global_position)
+	await esperar(3)
+	var achou_saco := false
+	for c in main.entidades.get_children():
+		if c.get_script() == main.LootBag and c.global_position.distance_to(p.global_position + Vector2(60, 0)) < 40.0:
+			achou_saco = true
+	checar(not achou_saco, "monstro morto não deixa saco com o loot automático")
+	# --- cor do número de dano por elemento
+	checar(D.cor_dano("energia").b > 0.9 and D.cor_dano("energia").r < 0.6, "energia: número azul")
+	checar(D.cor_dano("fogo").r > 0.9 and D.cor_dano("fogo").b < 0.3, "fogo: número laranja")
+	checar(D.cor_dano("sagrado").r > 0.9 and D.cor_dano("sagrado").g > 0.8 and D.cor_dano("sagrado").b < 0.4, "sagrado: número amarelo")
+	checar(D.cor_dano("gelo").b > 0.9 and D.cor_dano("gelo").g > D.cor_dano("energia").g, "gelo: azul mais claro que a energia")
+	checar(D.cor_dano("terra").g > 0.8 and D.cor_dano("terra").r < 0.6, "terra: número verde")
+	checar(D.cor_dano("fisico") == D.cor_dano("flecha_que_nao_existe"), "físico continua na cor normal")
+	checar(D.elemento_dano("explosao") == "fogo" and D.elemento_dano("chuva") == "sagrado" and D.elemento_dano("terremoto") == "terra"
+		and D.elemento_dano("orbe") == "energia" and D.elemento_dano("flecha") == "fisico", "cada magia/arma tem o seu elemento")
+	var alvo = main.Enemy.new()
+	alvo.main = main
+	alvo.configurar("lobo", p.global_position + Vector2(300, 0))
+	main.entidades.add_child(alvo)
+	await esperar(2)
+	alvo.vida = 1e9
+	alvo.vida_max = 1e9
+	main.dano_area(alvo.global_position, 50.0, 10, p.global_position, false, "fogo")
+	checar(alvo.ultimo_elemento == "fogo", "dano em área de fogo chega como fogo no monstro")
+	var proj = main.criar_projetil(alvo.global_position - Vector2(30, 0), Vector2.RIGHT, 10, "orbe", 200.0, false, 0.0, "energia")
+	await esperar(10)
+	checar(alvo.ultimo_elemento == "energia", "orbe do mago chega como energia")
+	alvo.queue_free()
+	# --- single mais forte e mais XP nos de matar um por um
+	checar(D.MULT_SINGLE >= 1.45, "single dá +45% (era +25%)")
+	var m_saci: Dictionary = main.mult_hunt("saci")
+	var m_mula: Dictionary = main.mult_hunt("mula_sem_cabeca")
+	checar(float(m_saci["xp"]) > float(m_mula["xp"]) and absf(float(m_saci["xp"]) - D.MULT_XP_UM_POR_UM * float(m_mula["xp"])) < 0.001, "um por um dá +15% de XP (saci)")
+	var saci = main.Enemy.new()
+	saci.main = main
+	saci.configurar("saci", p.global_position + Vector2(2000, 0))
+	checar(int(saci.def["xp"]) == int(round(float(D.INIMIGOS["saci"]["xp"]) * D.MULT_XP_UM_POR_UM)), "saci morto dá %d XP" % int(saci.def["xp"]))
+	saci.free()
