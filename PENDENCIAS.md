@@ -2,6 +2,9 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
+## Feito (12/12, madrugada)
+- [x] Tela travada para o bolso (preta, 15 quadros/s, bot segue caçando; 4 toques ou arrastar destrava).
+
 ## Feito (11/12, noite)
 - [x] Fragmento dourado não vende no mercador; laranja vende ×3 e dourado ×4.
 - [x] Nível da hunt sobe sozinho (2.500 → Médio, 50.000 → Difícil), com aviso; botão virou informação.
@@ -14,6 +17,7 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
   a magia andando só ao modo área ou só com 3+ monstros perto.
 - [ ] Casa de caça: balancear depois (dono): teto de XP/h, custo de manutenção, "funcionário caçador" com nível e salário. Hoje rende
   o recorde inteiro, sem custo além das poções. Ícone da casa no mapa e "Ir" na wiki ainda não existem.
+- [ ] Ver no celular se a tela travada economiza bateria e se a CC mede os 10 min com ela (deve medir: a física não para).
 - [ ] Ver se a compra automática começar ligada (100/100/50) agrada; o guerreiro compra poção de mana mesmo sem usar? (só repõe o que gasta).
 - [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
 - [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
@@ -46,7 +50,7 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [ ] Jogar a Bahia no celular: dano das hordas (1260–1560), vida/dano dos de longe (garimpeiro 300 x3, Curupira 340 x4, Caipora 380 x3),
   chance de laranja (0,55–0,65% nas hordas, 1,4–2% nos de longe), barco 10 mil, número de hordas (15–17 por parte).
 - [ ] Ver no celular o tempo para abrir o jogo com a Bahia (no PC a carga foi de 1,6 s para 2,2 s; 1738 monstros no mapa).
-- [ ] Testes instáveis: "monstro travado quebra a árvore" (falhou no CI em 11/12 e 12/12; reforçado: 6 s e o lobo não desiste) e "kite do arqueiro" (falhou 1 vez local). Passam na repetição; deixar fixos.
+- [ ] Teste instável: "kite do arqueiro" (falhou 1 vez local). O da árvore foi corrigido em 12/12.
 - [ ] Bahia: o garimpeiro dropa pérola (não existe item diamante). Criar "diamante" se o dono quiser.
 - [ ] Próximo estado do Brasil depois da Bahia (vizinhos: Alagoas, Sergipe, Piauí, Minas, Goiás, Tocantins). Teto mínimo = o da Bahia (25 mil lurar, 60 mil um por um).
 - [ ] Jogar Pernambuco no celular: dano das hordas (840–1180), Perna Cabeluda e Caranguejo-rei, chance de laranja, preço do barco (6000).

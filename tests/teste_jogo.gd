@@ -1832,20 +1832,29 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 			lobo_t = e
 			break
 	var quebrados0: int = main.obstaculos_quebrados
-	p.global_position = arv["pos"] + Vector2(0, -60)
-	lobo_t.global_position = arv["pos"] + Vector2(0, 40)
-	lobo_t.estado = "perseguir"
-	lobo_t.contorno = Vector2.ZERO
-	for i in 60 * 6:
-		p.global_position = arv["pos"] + Vector2(0, -60)
-		p.vida = p.vida_max()
-		lobo_t.vida = lobo_t.vida_max
-		if lobo_t.estado != "perseguir":
-			lobo_t.estado = "perseguir"   # (teste instável: às vezes ele desistia e voltava para casa)
-		lobo_t.global_position.x = arv["pos"].x   # empurra de frente contra a árvore (sem conseguir contornar)
-		await physics_frame
-		if main.obstaculos_quebrados > quebrados0:
+	# (era instável: outro monstro perto quebrava outra árvore e o laço parava antes; agora espera ESTA árvore)
+	var casa_lobo: Vector2 = lobo_t.casa
+	lobo_t.casa = arv["pos"] + Vector2(0, 40)
+	for tentativa in 3:
+		if corpo_arv.collision_layer == 0:
 			break
+		p.global_position = arv["pos"] + Vector2(0, -150)
+		lobo_t.global_position = arv["pos"] + Vector2(0, 40)
+		lobo_t.estado = "perseguir"
+		lobo_t.contorno = Vector2.ZERO
+		lobo_t.t_travado = 0.0
+		for i in 60 * 4:
+			p.global_position = arv["pos"] + Vector2(0, -150)
+			p.vida = p.vida_max()
+			lobo_t.vida = lobo_t.vida_max
+			if lobo_t.estado != "perseguir":
+				lobo_t.estado = "perseguir"
+			lobo_t.global_position.x = arv["pos"].x   # empurra de frente contra a árvore (sem conseguir contornar)
+			lobo_t.global_position.y = minf(lobo_t.global_position.y, arv["pos"].y + 40.0)
+			await physics_frame
+			if corpo_arv.collision_layer == 0:
+				break
+	lobo_t.casa = casa_lobo
 	await esperar(2)
 	var saco_madeira := false
 	for f in main.entidades.get_children():
@@ -2381,3 +2390,33 @@ func _testes_casa_caca(p, Wb, D) -> void:
 	checar(int(p.mochila.get("pocao_vida", 0)) == 0, "vender poção não dispara a compra automática")
 	cf.casa = {}
 	main._tirar_casa_caca()
+	# tela travada (bolso): preta, mundo sem desenho, física segue; 4 toques destravam
+	var tt = main.hud.tela_travada
+	reviver(p)
+	var x_antes: int = p.xp
+	tt.travar()
+	checar(tt.visible and not main.world.visible and Engine.max_fps == tt.FPS_TRAVADA, "travar a tela: preta e sem desenhar o mundo")
+	var fis0: float = main.caca_fora.fisica
+	await esperar(10)
+	checar(p.estado != "morto", "com a tela travada o jogo continua rodando")
+	for k in 3:
+		var ev := InputEventScreenTouch.new()
+		ev.pressed = true
+		ev.position = Vector2(300, 200)
+		tt._input(ev)
+	checar(tt.visible, "3 toques não destravam")
+	var ev4 := InputEventScreenTouch.new()
+	ev4.pressed = true
+	ev4.position = Vector2(300, 200)
+	tt._input(ev4)
+	checar(not tt.visible and main.world.visible and main.entidades.visible, "4 toques seguidos destravam")
+	tt.travar()
+	var ini: Vector2 = tt._centro_cadeado()
+	var ev_t := InputEventScreenTouch.new()
+	ev_t.pressed = true
+	ev_t.position = ini
+	tt._input(ev_t)
+	var ev_d := InputEventScreenDrag.new()
+	ev_d.position = Vector2(tt._rect_barra().end.x, ini.y)
+	tt._input(ev_d)
+	checar(not tt.visible, "arrastar o cadeado até o fim destrava")

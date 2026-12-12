@@ -46,6 +46,9 @@
   `vender` limpa `visto_auto`), `comprar_para_fora()` no crédito offline (desconta o que a caça dropa). Linhas no painel do Bot.
 - Venda: `Data.pode_vender` (`NAO_VENDE`: fragmento dourado), `MULT_VENDA_RARIDADE` (laranja ×3, dourado ×4) no `Data.preco`.
 - Bot guerreiro lurando solta magia andando (`bot._magia_andando`) e não sai lurando se um monstro morre com mais uma (`_morre_com_magia`).
+- Tela travada (12/12, bolso): `scripts/tela_travada.gd` (`hud.tela_travada`, último filho do hud). Botão TRAVAR no HUD e linha no painel do Bot.
+  Esconde `main.world`/`main.entidades`, `Engine.max_fps` 15 (física segue 60/s); `hud._input` ignora tudo enquanto travada.
+  Destrava com 4 toques em 1,6 s ou arrastando o cadeado. Print: `tests/captura_trava.gd`.
 - Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".

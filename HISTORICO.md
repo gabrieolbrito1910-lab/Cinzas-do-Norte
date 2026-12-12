@@ -6,6 +6,17 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 12/12 madrugada — Tela travada para o bolso
+**Pedido:** a caça minimizada conta para os 10 min da CC (casa de caça)? Não: só conta o tempo com o jogo rodando e o bot matando de verdade
+(senão a CC mediria o próprio crédito). Botão de travar a tela "só com tela preta mesmo", para deixar os 10 minutos com o celular no bolso.
+
+**Feito:**
+- Botão TRAVAR (cadeado, ao lado do AUTO) e linha "Travar a tela" no painel do Bot. Tela toda preta com nível, XP ganho, tempo e vida em cinza
+  escuro; o mapa e os monstros param de ser desenhados e o jogo cai para 15 quadros/s, mas a caça segue igual (física a 60/s), então os
+  10 minutos da CC contam normalmente. Destrava com 4 toques seguidos ou arrastando o cadeado. Nada do HUD responde com ela travada.
+- Teste "monstro travado quebra a árvore" (barrava o APK de vez em quando): o laço parava quando OUTRO monstro perto quebrava outra árvore;
+  agora espera a árvore do teste. Passou 3 vezes seguidas.
+
 ## 11/12 noite — Casa de caça, compra automática, nível da hunt sozinho, magia lurando, venda
 **Pedido** (dono, 11/12 15:08–23:49): fragmento dourado não pode ser vendido; laranja vale mais no NPC; nível da hunt muda sozinho;
 guerreiro "nunca parar de usar habilidade andando com monstros perto"; casa de caça no meio da hunt que guarda o recorde de XP/h e rende

@@ -5,6 +5,7 @@ extends Control
 const Visual = preload("res://scripts/visual.gd")
 const IconItem = preload("res://scripts/icon_item.gd")
 const NotasDev = preload("res://scripts/notas_dev.gd")
+const TelaTravada = preload("res://scripts/tela_travada.gd")
 
 const RAIO_JOYSTICK := 75.0
 
@@ -38,6 +39,7 @@ var info_npc: Label
 var lista_npc: VBoxContainer
 var rolagem_npc: ScrollContainer
 var notas_dev: PanelContainer
+var tela_travada: Control   # tela preta para o bolso (tela_travada.gd)
 var npc_aberto: Node = null
 var modo_painel := ""   # loja, barco, construir, vocacao, tasks, wiki, premium
 var voc_escolhendo := ""  # vocação tocada no painel (mostra os 2 modos)
@@ -79,6 +81,10 @@ func _ready() -> void:
 	notas_dev = NotasDev.new()
 	notas_dev.main = main
 	add_child(notas_dev)
+	tela_travada = TelaTravada.new()
+	tela_travada.main = main
+	tela_travada.name = "TelaTravada"
+	add_child(tela_travada)   # por último: fica por cima de tudo
 
 
 func _layout() -> void:
@@ -94,6 +100,7 @@ func _layout() -> void:
 		{"id": "magia2", "texto": _texto_magia(1), "centro": Vector2(t.x - 215, t.y - 345), "raio": 38.0, "cor": _cor_magia(1)},
 		{"id": "luz", "texto": _texto_luz(), "centro": Vector2(t.x - 330, t.y - 300), "raio": 32.0, "cor": Color(1.0, 0.85, 0.45)},
 		{"id": "auto", "texto": "AUTO", "centro": Vector2(t.x - 108, 340), "raio": 30.0, "cor": Color(0.35, 0.85, 0.45) if (main and main.bot and main.bot.ativo) else Color(0.45, 0.45, 0.5)},
+		{"id": "travar", "texto": "TRAVAR", "centro": Vector2(t.x - 40, 392), "raio": 24.0, "cor": Color(0.4, 0.42, 0.5)},
 		{"id": "mic", "texto": " ", "centro": Vector2(386, 46), "raio": 24.0, "cor": Color(0.35, 0.7, 0.95)},
 		{"id": "mochila", "texto": "MOCHILA", "centro": Vector2(t.x - 70, 70), "raio": 40.0, "cor": Color(0.65, 0.5, 0.35)},
 		# ícones do alto: cada informação no seu lugar (a mochila ficou só com itens e equipamento)
@@ -354,6 +361,8 @@ func _process(delta: float) -> void:
 # ---------- toque ----------
 
 func _input(event: InputEvent) -> void:
+	if tela_travada != null and tela_travada.visible:
+		return
 	if morte_ativa:
 		if event is InputEventScreenTouch and event.pressed and t_morte > 1.5:
 			morte_ativa = false
@@ -448,6 +457,8 @@ func _acionar(id: String) -> void:
 			p.lancar_luz()
 		"auto":
 			main.bot.alternar()
+		"travar":
+			tela_travada.travar()
 		"mic":
 			abrir_microfone()
 		"usar":
@@ -614,6 +625,9 @@ func _icone_botao(b: Dictionary) -> bool:
 			_ic_sol(c, tam * 0.3, Color(1, 0.92, 0.55))
 		"auto":
 			_ic_auto(c, tam * 0.42)
+		"travar":
+			draw_rect(Rect2(c + Vector2(-tam * 0.28, -tam * 0.05), Vector2(tam * 0.56, tam * 0.42)), BRANCO_ICONE)
+			draw_arc(c + Vector2(0, -tam * 0.06), tam * 0.19, PI, TAU, 10, BRANCO_ICONE, 2.5)
 		"mochila":
 			_ic_mochila(c, tam * 0.42)
 		"bosses":
@@ -1740,6 +1754,9 @@ func _painel_bot() -> void:
 			var alvo_a := int(main.auto_compra[id_c])
 			_linha(id_c, "%s: %s" % [Data.nome_item(id_c), "não compra" if alvo_a <= 0 else "quando acabar, compra até %d (%d moedas cada)" % [alvo_a, Data.preco_compra(id_c)]], "Trocar  ›", func():
 				main.proxima_auto_compra(id_c))
+	_linha("", "Travar a tela (para o bolso)\nTela preta, o bot continua caçando. Destrava com 4 toques ou arrastando o cadeado.", "Travar  ›", func():
+		fechar_painel_npc()
+		tela_travada.travar())
 	_secao("COM O JOGO MINIMIZADO")
 	var cf: Node = main.caca_fora
 	var txt_fora := ""
