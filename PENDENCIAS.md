@@ -46,7 +46,7 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [ ] Jogar a Bahia no celular: dano das hordas (1260–1560), vida/dano dos de longe (garimpeiro 300 x3, Curupira 340 x4, Caipora 380 x3),
   chance de laranja (0,55–0,65% nas hordas, 1,4–2% nos de longe), barco 10 mil, número de hordas (15–17 por parte).
 - [ ] Ver no celular o tempo para abrir o jogo com a Bahia (no PC a carga foi de 1,6 s para 2,2 s; 1738 monstros no mapa).
-- [ ] Testes instáveis: "monstro travado quebra a árvore" (falhou 1 vez no CI em 11/12) e "kite do arqueiro" (falhou 1 vez local). Passam na repetição; deixar fixos.
+- [ ] Testes instáveis: "monstro travado quebra a árvore" (falhou no CI em 11/12 e 12/12; reforçado: 6 s e o lobo não desiste) e "kite do arqueiro" (falhou 1 vez local). Passam na repetição; deixar fixos.
 - [ ] Bahia: o garimpeiro dropa pérola (não existe item diamante). Criar "diamante" se o dono quiser.
 - [ ] Próximo estado do Brasil depois da Bahia (vizinhos: Alagoas, Sergipe, Piauí, Minas, Goiás, Tocantins). Teto mínimo = o da Bahia (25 mil lurar, 60 mil um por um).
 - [ ] Jogar Pernambuco no celular: dano das hordas (840–1180), Perna Cabeluda e Caranguejo-rei, chance de laranja, preço do barco (6000).

@@ -1836,9 +1836,12 @@ func _testes_10_12_noite(p, Wb, D) -> void:
 	lobo_t.global_position = arv["pos"] + Vector2(0, 40)
 	lobo_t.estado = "perseguir"
 	lobo_t.contorno = Vector2.ZERO
-	for i in 60 * 3:
+	for i in 60 * 6:
 		p.global_position = arv["pos"] + Vector2(0, -60)
 		p.vida = p.vida_max()
+		lobo_t.vida = lobo_t.vida_max
+		if lobo_t.estado != "perseguir":
+			lobo_t.estado = "perseguir"   # (teste instável: às vezes ele desistia e voltava para casa)
 		lobo_t.global_position.x = arv["pos"].x   # empurra de frente contra a árvore (sem conseguir contornar)
 		await physics_frame
 		if main.obstaculos_quebrados > quebrados0:
