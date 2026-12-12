@@ -246,6 +246,7 @@ func _physics_process(delta: float) -> void:
 					ir = _patrulha(p)
 				if corpo_a_corpo and grupo > 0:
 					ir *= _ritmo_do_grupo(p)   # não deixa os mais lentos para trás (longe do aggro eles desistem)
+					_magia_andando(p)          # junta sem parar de soltar magia nos que estão perto
 				_andar(p, ir, dedo_no_joystick, delta)
 				# caminho bloqueado (monstro do grupo ou árvore na frente) e não sai do lugar: luta com o que juntou
 				if vezes_preso >= 6 and grupo > 0:
@@ -259,8 +260,9 @@ func _physics_process(delta: float) -> void:
 			if _loot_proximo(700.0) == null:
 				juntando = true
 				t_juntando = 0.0
-		elif grupo > 0 and grupo <= limite_voltar():
+		elif grupo > 0 and grupo <= limite_voltar() and not (corpo_a_corpo and _morre_com_magia(p)):
 			# sobraram poucos: volta a puxar levando esses junto (não perde tempo matando um só)
+			# (guerreiro: se um deles morre com mais uma magia, solta antes de sair)
 			juntando = true
 			t_juntando = 0.0
 			ultimo_motivo = "Sobraram %d: puxando mais." % grupo
@@ -524,6 +526,34 @@ func _atacar(p: Node) -> void:
 	if p.vocacao in ["mago", "curandeiro"] and p.mana >= p.CUSTO_ORBE and p.mana < p.CUSTO_ORBE + _custo_cura(p):
 		return
 	p.atacar()
+
+
+## Guerreiro lurando (dono, 11/12): "nunca parar de usar habilidade andando com monstros perto".
+## Solta a magia de ataque sem parar de andar quando há monstro no alcance dela. Só gasta mana
+## (o fôlego fica para correr) e guarda o bastante para uma cura.
+func _magia_andando(p: Node) -> bool:
+	var lista: Array = p.magias()
+	if lista.is_empty() or p.cd_magia > 0.0 or p.estado != "normal":
+		return false
+	var cfg: Dictionary = p.MAGIAS[lista[0]]
+	var raio := float(cfg.get("area", cfg.get("alcance", 90.0))) * 0.9
+	if main.inimigo_mais_proximo(p.global_position, raio) == null:
+		return false
+	return _tentar_magia(p, 0, _custo_cura(p))
+
+
+## Algum monstro perto morre com mais uma magia de ataque (para não sair lurando e deixá-lo para trás).
+func _morre_com_magia(p: Node) -> bool:
+	var lista: Array = p.magias()
+	if lista.is_empty() or p.mana < p.custo_magia(lista[0]) + _custo_cura(p):
+		return false
+	var cfg: Dictionary = p.MAGIAS[lista[0]]
+	var raio := float(cfg.get("area", cfg.get("alcance", 90.0)))
+	var estimado := float(p.rolar_dano_medio()) * float(cfg.get("mult", 1.0)) * 0.8
+	for e in get_tree().get_nodes_in_group("inimigos"):
+		if e.visible and not e.eh_chefe and e.vida > 0.0 and e.vida <= estimado and e.global_position.distance_to(p.global_position) < raio:
+			return true
+	return false
 
 
 ## Lança a magia só se ela pode sair agora (sem mensagens de "sem mana" ou "vida cheia").

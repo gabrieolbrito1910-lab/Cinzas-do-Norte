@@ -37,6 +37,15 @@
   Medir: `godot --headless --fixed-fps 60 -s res://tests/boss_luta.gd -- boss voc nivel segundos`. Prints: `tests/captura_bosses.gd`.
 - Nível da hunt (11/12): `Data.NIVEIS_HUNT`, `main.nivel_hunt` (salvo), `abates_total`, `trocar_nivel_hunt`, `definir_nivel_hunt`; spawns a mais
   com `"extra"` no fim da lista; `enemy.configurar` multiplica vida/dano/XP (def duplicado, `mult_raro`). Medir: `tests/hunt_nivel.gd` (use `--fixed-fps 60`).
+- Nível da hunt sobe sozinho (11/12 noite): `main._subir_nivel_hunt(tipo, avisar)` no `_contar_task` e no `_carregar`; o botão nas Tasks é só informação.
+- Casa de caça (11/12 noite): construção `casa_caca` (building.gd, 400 madeira, só uma: `main._tirar_casa_caca`), estado em `caca_fora.casa`
+  (salvo dentro de `caca_fora`): `instalar_casa`, `na_hunt_da_casa` (mesma `bot.regiao` e a < `RAIO_CASA`), `checar_recorde_casa` (janela de
+  10 min, `JANELA_RECORDE_CASA`), `creditar` usa o MAIOR ritmo entre bot e casa (casa até `LIMITE_CASA_HORAS` 24 h, sem treino de skill).
+  Sem o bot, `_process` credita buracos > `GAP_CASA` e `ao_carregar` credita o tempo fechado. Painel "casa" no hud (`abrir_painel_casa`). Print: `tests/captura_casa.gd`.
+- Compra automática premium: `main.auto_compra` (id -> até quanto, salvo), `repor_auto()` a cada 1 s (só repõe o que foi gasto e ficou < `REPOR_ABAIXO`;
+  `vender` limpa `visto_auto`), `comprar_para_fora()` no crédito offline (desconta o que a caça dropa). Linhas no painel do Bot.
+- Venda: `Data.pode_vender` (`NAO_VENDE`: fragmento dourado), `MULT_VENDA_RARIDADE` (laranja ×3, dourado ×4) no `Data.preco`.
+- Bot guerreiro lurando solta magia andando (`bot._magia_andando`) e não sai lurando se um monstro morre com mais uma (`_morre_com_magia`).
 - Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".

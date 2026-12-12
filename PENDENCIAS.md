@@ -2,48 +2,19 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (11/12, tarde)
-- [x] Nível da hunt Fácil/Médio/Difícil por monstro (libera com 2.500 e 50.000 abates), botão nas Tasks e na wiki Hunts.
-- [x] Bug da mochila que descia para fora da tela com ela cheia: Fechar fixo embaixo, coluna do equipamento com rolagem, texto longo corta com "…".
-- [x] Crítico sorteado uma vez por magia em área: todos levam crítico juntos e aparece um "CRÍTICO!" grande no centro.
-- [x] 4 bosses em arenas fora do mapa (Lobisomem Branco 100, Colosso de Cristal 200, Anjo Caído 300, Dragão Dourado 350), ícone BOSS, magias grandes.
-- [x] Guardião das Cinzas e Rei Dourado saíram do mapa (o Dragão Dourado ficou no lugar do Rei para o set dourado).
+## Feito (11/12, noite)
+- [x] Fragmento dourado não vende no mercador; laranja vende ×3 e dourado ×4.
+- [x] Nível da hunt sobe sozinho (2.500 → Médio, 50.000 → Difícil), com aviso; botão virou informação.
+- [x] Guerreiro lurando solta magia andando e mata o que morre com mais uma antes de sair puxando (49 → 86 kk/h no teste).
+- [x] Casa de caça (400 madeira, só uma, recorde de 10 min, rende XP/loot/moedas fora do jogo até 24 h, gasta poção, 50% sem poção).
+- [x] Compra automática de poção e carne para premium (no jogo e fora dele).
 
 ## A fazer
-- [ ] **Próximo pacote (dono, 11/12 15:08, "só anote"):**
-  - Fragmento dourado não pode ser vendido no NPC (o dono vendeu sem querer). Tirar da lista VENDER do mercador e bloquear em `main.vender`.
-  - Preço de venda dos itens laranja maior. Hoje: roxo 101–532, laranja 134–751, dourado 181–1.053 (só ~1,4× o roxo).
-    Proposta: laranja ×3 (uns 400–2.250); ver se o dourado acompanha.
-  - Nível da hunt muda SOZINHO (dono, 15:10): ao chegar em 2.500 abates o monstro vira Médio e em 50.000 vira Difícil,
-    com aviso na tela ("Carranca agora no Médio!"). Saves que já liberaram sobem ao carregar. "Pela quantidade de bicho,
-    o boneco já está forte o suficiente." O botão vira só informação (nível atual e quanto falta pro próximo);
-    deixar um jeito de baixar manualmente só se o dono pedir.
-  - **Guerreiro solta magia enquanto lura (dono, 11/12 23:42):** "nunca parar de usar habilidade andando com monstros perto".
-    Hoje, com `bot.juntando`, o bot só anda e dá `return` (bot.gd, passo 4) — não ataca nada; e no "Sobraram N: puxando mais"
-    ele deixa para trás monstro que morria com mais 1 magia. Fazer: durante o lurar, se a magia (single ou área) estiver pronta e houver
-    monstro no alcance, soltar sem parar de andar; dar prioridade ao monstro que morre com 1 golpe; o fôlego para lurar continua
-    reservado (não gastar a ponto de ficar sem fôlego para correr). Medir antes/depois com `tests/lure_guerreiro.gd` (XP/h e quantos desistem).
-  - **Casa de caça com XP offline (dono, 11/12 23:42; "serviceiros de caça / funcionários"):** construir uma casa no meio da hunt;
-    a casa guarda o RECORDE de XP/hora daquela hunt e sobe sozinha quando o jogador bate um valor maior; depois de instalada,
-    rende essa XP o tempo todo, mesmo deslogado. Por enquanto sem teto e sem custo (balancear depois: teto, custo, funcionários).
-    Sugestões passadas ao dono (aguardando resposta):
-    1. Recorde medido na média de 10 min (a janela que o `caca_fora.gd` já usa), não num pico de 1 minuto, para não inflar.
-    2. Só conta o recorde caçando dentro do círculo da casa (mesma hunt), para a casa não "copiar" XP de outra hunt.
-    3. Não somar com a caça minimizada: fora do jogo, credita o MAIOR dos dois (casa ou bot ligado), nunca os dois juntos.
-    4. Uma casa ativa por vez (ou várias, mas só a melhor rende), senão vira casa em toda hunt.
-    5. Ao entrar: aviso "Sua casa no [lugar] rendeu X de XP em Yh". Painel da casa com o recorde, o total rendido e a hunt.
-    6. Usar o relógio real (unix) salvo; se o relógio do celular voltar para trás, não credita negativo.
-    7. Só XP por enquanto (sem loot e sem skill). Futuro: funcionário caçador com nível, salário e teto (o "serviceiro").
-    **Respostas do dono (11/12 23:47):**
-    - Rende XP, **loot e moedas** (no ritmo do recorde).
-    - **Gasta poções e comida** no mesmo ritmo do recorde (descontar da mochila, como o `caca_fora.gd` já faz).
-    - **Só uma casa de caça** por jogador (construir outra = mudar a casa de lugar; não soma).
-    - **Máximo de 24 h** creditadas por vez com o boneco offline.
-    - Custo por enquanto: **400 madeiras** (aumentar depois para balancear). Prédio próprio (não é a Casa de madeira de 40).
-    Minha decisão a confirmar: sem poção/comida, a casa segue rendendo a 50% (igual à caça minimizada, `RITMO_SEM_POCAO`).
-  - **Compra automática de carne e poção para premium (dono, 11/12 23:47):** quando acabar (no bot, na caça minimizada e na casa),
-    compra sozinho com as moedas, no preço da loja. Sugestão: o jogador escolhe no painel do Bot quanto manter (ex.: 100 poções, 50 carnes)
-    e o jogo repõe até esse número; se faltar moeda, avisa e segue sem.
+- [ ] Ver no celular o XP/h do guerreiro com a magia lurando (no teste subiu 75%: 49 → 86 kk/h). Se ficou forte demais, limitar
+  a magia andando só ao modo área ou só com 3+ monstros perto.
+- [ ] Casa de caça: balancear depois (dono): teto de XP/h, custo de manutenção, "funcionário caçador" com nível e salário. Hoje rende
+  o recorde inteiro, sem custo além das poções. Ícone da casa no mapa e "Ir" na wiki ainda não existem.
+- [ ] Ver se a compra automática começar ligada (100/100/50) agrada; o guerreiro compra poção de mana mesmo sem usar? (só repõe o que gasta).
 - [ ] Ver no celular o XP/hora no Médio e no Difícil (medido no teste: Fácil 47kk → Médio 65kk (+39%) → Difícil 90kk (+91%); ajustar se no celular não der 5/7/10kk).
 - [ ] Ver no celular a dificuldade dos bosses (no teste com o bot: guerreiro mata em 1,5–2,5 min sem poção; mago morre muito). Ajustar vida/dano se ficou fácil.
 - [ ] Ver o lag nas arenas com as magias grandes dos bosses (no xvfb não dá para medir FPS de verdade).

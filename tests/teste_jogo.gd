@@ -1269,7 +1269,10 @@ func _rodar() -> void:
 	p.mochila["pocao_vida"] = 10
 	var xp_f: int = p.xp
 	var couro_f := int(p.mochila.get("osso", 0))
+	var auto_v: int = main.auto_compra["pocao_vida"]
+	main.auto_compra["pocao_vida"] = 0   # sem a compra automática (premium) para ver as poções acabarem
 	var r1: Dictionary = cf.creditar(3600.0)
+	main.auto_compra["pocao_vida"] = auto_v
 	checar(absf(float(r1.get("segundos", 0)) - 3600.0) < 1.0 and String(r1.get("motivo", "")).begins_with("acabou"), "poções acabam: segue caçando a hora toda (%s)" % r1.get("motivo", ""))
 	var esperado := 50 + int(3000.0 * 10.0 / 120.0 * 0.5)
 	checar(absi(int(r1.get("mortos", 0)) - esperado) <= 3 and p.xp - xp_f >= 150 * xp_lobo, "sem poção rende metade (%d monstros, esperado ~%d)" % [int(r1.get("mortos", 0)), esperado])
@@ -1386,11 +1389,14 @@ func _rodar() -> void:
 	print("\n-- nível da hunt --")
 	var tipo_h := "carranca"
 	main.tasks[tipo_h] = {"etapa": 0, "feitos": 10}
-	checar(main.nivel_hunt_liberado(tipo_h) == 0 and main.trocar_nivel_hunt(tipo_h) == 0, "sem 2.500 abates fica no Fácil")
-	main.tasks[tipo_h] = {"etapa": 6, "feitos": 1000}   # 25+50+100+250+500+1000 = 1925 + 1000
-	checar(main.abates_total(tipo_h) == 2925 and main.nivel_hunt_liberado(tipo_h) == 1, "2.500 abates liberam o Médio (%d)" % main.abates_total(tipo_h))
+	main.definir_nivel_hunt(tipo_h, 0)
 	var antes_h: int = main.spawns.filter(func(x): return x["tipo"] == tipo_h).size()
-	checar(main.trocar_nivel_hunt(tipo_h) == 1, "botão troca para o Médio")
+	checar(main.nivel_hunt_liberado(tipo_h) == 0 and main.nivel_hunt_de(tipo_h) == 0, "sem 2.500 abates fica no Fácil")
+	# 25+50+100+250+500+1000 = 1925: faltando 1 para 2.500, o abate seguinte sobe sozinho
+	main.tasks[tipo_h] = {"etapa": 6, "feitos": 574}
+	checar(main.nivel_hunt_de(tipo_h) == 0, "com 2.499 abates ainda é Fácil")
+	main._contar_task(tipo_h)
+	checar(main.abates_total(tipo_h) == 2500 and main.nivel_hunt_de(tipo_h) == 1, "o 2.500º abate sobe sozinho para o Médio (%d)" % main.abates_total(tipo_h))
 	var depois_h: int = main.spawns.filter(func(x): return x["tipo"] == tipo_h).size()
 	var e_h = load("res://scripts/enemy.gd").new()
 	e_h.main = main
@@ -1398,14 +1404,17 @@ func _rodar() -> void:
 	checar(depois_h > antes_h and depois_h < antes_h * 1.5 and int(e_h.def["xp"]) > int(Dd.INIMIGOS[tipo_h]["xp"]) and e_h.vida_max > float(Dd.INIMIGOS[tipo_h]["vida"]),
 		"Médio: mais monstros (%d → %d), mais vida e mais XP (%d)" % [antes_h, depois_h, int(e_h.def["xp"])])
 	e_h.free()
-	checar(main.trocar_nivel_hunt(tipo_h) == 0, "sem 50 mil abates volta para o Fácil")
+	# save que liberou o Difícil mas estava no Fácil: sobe ao carregar
 	main.tasks[tipo_h] = {"etapa": 12, "feitos": 0}
-	main.definir_nivel_hunt(tipo_h, 2)
+	main.definir_nivel_hunt(tipo_h, 0)
+	main.salvar()
+	main._carregar()
 	var dobro: int = main.spawns.filter(func(x): return x["tipo"] == tipo_h).size()
-	checar(main.abates_total(tipo_h) >= 50000 and main.nivel_hunt_de(tipo_h) == 2 and dobro == int(antes_h * 1.5), "50 mil abates: Difícil com 50%% mais monstros (%d)" % dobro)
+	checar(main.abates_total(tipo_h) >= 50000 and main.nivel_hunt_de(tipo_h) == 2 and dobro == int(antes_h * 1.5), "50 mil abates: sobe para o Difícil ao carregar, com 50%% mais monstros (%d)" % dobro)
 	main.salvar()
 	main._carregar()
 	checar(main.nivel_hunt_de(tipo_h) == 2 and main.spawns.filter(func(x): return x["tipo"] == tipo_h).size() == dobro, "nível da hunt fica salvo")
+	main.tasks.erase(tipo_h)
 	main.definir_nivel_hunt(tipo_h, 0)
 	checar(main.spawns.filter(func(x): return x["tipo"] == tipo_h).size() == antes_h, "voltar ao Fácil tira os monstros a mais")
 	# crítico por magia: todos os atingidos levam crítico juntos
@@ -1589,6 +1598,7 @@ func _rodar() -> void:
 	await _testes_treinador_wiki(p, D)
 	await _testes_bahia(p, Wb, D)
 	await _testes_11_12(p, Wb, D)
+	await _testes_casa_caca(p, Wb, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -2228,3 +2238,143 @@ func _esperar_acerto(p, vidas: Dictionary, quadros: int) -> void:
 		for e in vidas.keys():
 			if not is_instance_valid(e) or e.vida < vidas[e]:
 				return
+
+
+
+func _testes_casa_caca(p, Wb, D) -> void:
+	print("\n--- 11/12 noite: venda, magia lurando, casa de caça, compra automática ---")
+	reviver(p)
+	# venda: fragmento dourado não vende; laranja vale 3× (dourado 4×)
+	p.mochila["fragmento_dourado"] = 3
+	checar(main.vender("fragmento_dourado", 3) == 0 and int(p.mochila["fragmento_dourado"]) == 3, "fragmento dourado não vende no mercador")
+	p.mochila.erase("fragmento_dourado")
+	var laranja := ""
+	var roxo := ""
+	for id in D.ITENS_BASE.keys():
+		if D.ITENS_BASE[id].has("slot") and laranja == "" and D.raridade(id) == 4:
+			laranja = id
+		if D.ITENS_BASE[id].has("slot") and roxo == "" and D.raridade(id) == 3:
+			roxo = id
+	checar(D.preco(laranja) > D.preco(roxo) * 2, "laranja vende bem mais caro que roxo (%s %d, %s %d)" % [laranja, D.preco(laranja), roxo, D.preco(roxo)])
+	# guerreiro lurando solta magia sem parar de andar
+	p.trocar_vocacao("guerreiro", "area")
+	p.mana = p.mana_max()
+	p.cd_magia = 0.0
+	p.global_position = Wb.SALVADOR
+	main.camera_reset()
+	await esperar(3)
+	var perto: Node2D = null
+	for s in main.spawns:
+		if s["tipo"] == "carranca" and s["no"] != null and is_instance_valid(s["no"]):
+			perto = s["no"]
+			break
+	perto.global_position = p.global_position + Vector2(60, 0)
+	perto.vida = perto.vida_max
+	await esperar(1)
+	checar(main.bot._magia_andando(p) and p.cd_magia > 0.0, "lurando: guerreiro solta magia com monstro perto")
+	p.cd_magia = 0.0
+	perto.global_position = p.global_position + Vector2(900, 0)
+	await esperar(1)
+	checar(not main.bot._magia_andando(p), "lurando: sem monstro no alcance não gasta mana")
+	p.mana = p.mana_max()
+	perto.global_position = p.global_position + Vector2(60, 0)
+	perto.visible = true
+	await esperar(1)
+	perto.vida = 1.0
+	perto.global_position = p.global_position + Vector2(60, 0)
+	checar(main.bot._morre_com_magia(p), "monstro quase morto: solta a magia antes de sair lurando (vida %.0f, dist %.0f, vis %s)" % [perto.vida, perto.global_position.distance_to(p.global_position), perto.visible])
+	perto.vida = perto.vida_max
+	perto.estado = "voltar"
+	# casa de caça
+	var cf = main.caca_fora
+	cf.casa = {}
+	p.mochila["madeira"] = 399
+	checar(main.construir("casa_caca") != "" and not cf.tem_casa(), "casa de caça precisa de 400 madeira")
+	p.mochila["madeira"] = 800
+	p.direcao = Vector2.RIGHT
+	var erro_c: String = main.construir("casa_caca")
+	checar(erro_c == "" and cf.tem_casa(), "constrói a casa de caça (%s)" % erro_c)
+	var regiao_c := String(cf.casa["regiao"])
+	p.global_position += Vector2(0, 400)
+	var erro_c2: String = main.construir("casa_caca")
+	var casas: int = main.construcoes.filter(func(c): return c.tipo == "casa_caca").size()
+	var lista: int = main.construidas.filter(func(c): return String(c["tipo"]) == "casa_caca").size()
+	checar(erro_c2 == "" and casas == 1 and lista == 1, "só uma casa de caça: a segunda muda ela de lugar (%d)" % casas)
+	var volta_pos: Vector2 = p.global_position
+	p.global_position = main.construcoes.filter(func(c): return c.tipo == "casa_caca")[0].ponto_porta()
+	var obj_c: Array = main.objeto_proximo()
+	checar(not obj_c.is_empty() and obj_c[0] == "casa_caca", "porta da casa de caça abre o painel (%s)" % str(obj_c.slice(0, 1)))
+	p.global_position = volta_pos
+	# recorde: só na hunt da casa, só se for maior
+	main.bot.centro = cf.pos_casa()
+	main.bot.regiao = regiao_c
+	var tx := {"segundos": 600.0, "mortes": {"carranca": 0.5}, "ganhos": {"moedas": 300.0}, "gastos": {"pocao_vida": 0.05}, "treinos": {"espada": 1.0}}
+	checar(cf.checar_recorde_casa(tx) and int(cf.casa["xp_h"]) == cf.xp_hora_de(tx), "10 min na hunt viram o recorde da casa (%d XP/h)" % int(cf.casa["xp_h"]))
+	var menor := tx.duplicate(true)
+	menor["mortes"]["carranca"] = 0.2
+	checar(not cf.checar_recorde_casa(menor), "ritmo menor não troca o recorde")
+	main.bot.regiao = "outro lugar"
+	var maior := tx.duplicate(true)
+	maior["mortes"]["carranca"] = 0.9
+	checar(not cf.checar_recorde_casa(maior), "caçando fora da hunt da casa não conta")
+	main.bot.regiao = regiao_c
+	# rende com o jogo fechado: XP, moedas, gasta poção; 24 h no máximo
+	main.bot.desligar()
+	main.premium = false
+	p.mochila["pocao_vida"] = 10000
+	var xp0: int = p.xp
+	var m0 := int(p.mochila.get("moedas", 0))
+	var r: Dictionary = cf.creditar(3600.0)
+	main.hud.fechar_painel_npc()
+	checar(r.get("casa", false) and p.xp > xp0 and int(p.mochila.get("moedas", 0)) > m0 and int(r["usados"].get("pocao_vida", 0)) == 180, "casa rende 1 h: XP, moedas e gasta 180 poções (%d)" % int(r["usados"].get("pocao_vida", 0)))
+	checar((r.get("skills", {}) as Dictionary).is_empty(), "casa não treina skill")
+	r = cf.creditar(7 * 24 * 3600.0)
+	main.hud.fechar_painel_npc()
+	checar(is_equal_approx(float(r["segundos"]), 24.0 * 3600.0), "casa rende no máximo 24 h")
+	# sem poção: metade
+	p.mochila["pocao_vida"] = 0
+	var mortos_cheio := 0.5 * 3600.0
+	r = cf.creditar(3600.0)
+	main.hud.fechar_painel_npc()
+	checar(int(r["mortos"]) > mortos_cheio * 0.4 and int(r["mortos"]) < mortos_cheio * 0.6, "sem poção a casa rende a 50%% (%d monstros)" % int(r["mortos"]))
+	# premium: compra a poção que vai faltar antes
+	main.premium = true
+	main.auto_compra["pocao_vida"] = 100
+	p.mochila["moedas"] = 1000000
+	r = cf.creditar(3600.0)
+	main.hud.fechar_painel_npc()
+	checar(int(r["comprados"].get("pocao_vida", 0)) == 180 and int(r["mortos"]) > mortos_cheio * 0.8, "premium: casa compra as poções que faltam e rende inteiro")
+	# bot ligado com ritmo menor que a casa: vale o da casa (não soma)
+	main.bot.ligar()
+	cf.taxas = {"segundos": 600.0, "mortes": {"carranca": 0.1}, "ganhos": {}, "gastos": {}, "treinos": {}}
+	r = cf.creditar(3600.0)
+	main.hud.fechar_painel_npc()
+	checar(r.get("casa", false) and int(r["mortos"]) > mortos_cheio * 0.8, "com o bot mais fraco que a casa, vale a casa (sem somar)")
+	main.bot.desligar()
+	# salva e carrega a casa
+	var xp_h := int(cf.casa["xp_h"])
+	main.salvar()
+	main._carregar()
+	main.hud.fechar_painel_npc()
+	checar(cf.casa_pronta() and int(cf.casa["xp_h"]) == xp_h, "casa de caça fica salva")
+	# compra automática no jogo
+	main.auto_compra["pocao_vida"] = 100
+	p.mochila["pocao_vida"] = 10
+	main.repor_auto()
+	p.mochila["pocao_vida"] = 3
+	main.repor_auto()
+	checar(int(p.mochila["pocao_vida"]) == 100, "premium: poção acabou, compra até 100")
+	main.premium = false
+	p.mochila["pocao_vida"] = 10
+	main.repor_auto()
+	p.mochila["pocao_vida"] = 2
+	main.repor_auto()
+	checar(int(p.mochila["pocao_vida"]) == 2, "sem premium não compra sozinho")
+	main.premium = true
+	p.mochila["pocao_vida"] = 10
+	main.repor_auto()
+	main.vender("pocao_vida", 10)
+	main.repor_auto()
+	checar(int(p.mochila.get("pocao_vida", 0)) == 0, "vender poção não dispara a compra automática")
+	cf.casa = {}
+	main._tirar_casa_caca()

@@ -6,6 +6,30 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 11/12 noite — Casa de caça, compra automática, nível da hunt sozinho, magia lurando, venda
+**Pedido** (dono, 11/12 15:08–23:49): fragmento dourado não pode ser vendido; laranja vale mais no NPC; nível da hunt muda sozinho;
+guerreiro "nunca parar de usar habilidade andando com monstros perto"; casa de caça no meio da hunt que guarda o recorde de XP/h e rende
+com o jogo fechado ("serviceiros de caça / funcionários"): XP, loot e moedas, gastando poção, só uma casa, máximo 24 h, 400 madeira, sem poção
+rende pela metade; compra automática de carne e poção para premium. "Já pode aplicar tudo."
+
+**Feito:**
+- Venda: fragmento dourado não aparece no VENDER e `main.vender` recusa ("O mercador não compra"). Equipamento laranja vende ×3 e dourado ×4
+  (ex.: elmo solar 1.028 contra 244 do elmo dracônico roxo).
+- Nível da hunt sobe sozinho: no 2.500º abate vira Médio e no 50.000º Difícil, com aviso grande na tela. Saves que já tinham liberado sobem ao
+  carregar. O botão nas Tasks virou informação (nível e quanto falta).
+- Guerreiro lurando solta a magia (giro/golpe) sem parar de andar quando há monstro no alcance, guardando mana para a cura; e se um monstro
+  perto morre com mais uma magia, termina antes de sair puxando. Medido (`hunt_nivel.gd`, carranca, guerreiro 350, 300 s): **49,2 → 86,0 kk XP/h** (+75%), sem morrer.
+- Casa de caça (400 madeira, telhado verde com chifres e bandeira dourada): só uma (construir outra muda de lugar; na mesma hunt mantém o recorde).
+  Caçando com o bot na hunt dela, a média de 10 min vira o recorde e sobe quando passa. Com o jogo fechado (ou minimizado sem o bot) rende XP,
+  loot e moedas nesse ritmo, gasta poção/comida (sem elas 50%), até 24 h. Com o bot ligado vale o maior dos dois, sem somar. Painel na porta
+  (recorde, moedas/h, gasto/h, quanto já rendeu); o resumo "Enquanto você estava fora" diz que foi a casa.
+- Compra automática (premium): poção de vida, mana e carne; quando o que foi gasto cai abaixo de 5, compra até 100/100/50 (ajustável no painel
+  do Bot: 0, 25, 50, 100, 200, 500). Fora do jogo compra antes o que vai faltar (descontando o que a caça dropa). Vender não dispara a compra.
+- Testes novos (venda, magia lurando, casa, compra automática, nível automático): todos passaram. Prints: `tests/captura_casa.gd`.
+
+**Decisões minhas:** recorde na média de 10 min; "mesma hunt" = mesmo nome de região e até 6000 px da casa; casa não treina skill; compra
+automática só repõe o que foi gasto (não o que foi vendido) e começa ligada para premium; dourado vende ×4 para continuar acima do laranja.
+
 ## 11/12 tarde — Nível da hunt, bosses em arenas, crítico por magia, mochila
 **Pedido** (áudios do dono, 11/12 11:03–12:16): botão de nível da hunt por monstro (Médio com 2.500 mortos, Difícil com 50.000),
 "em vez de muita quantidade, aumentar um pouco vida, XP e dano", 20–25 monstros por lurada, sem mapa vazio, meta 5kk/7kk/10kk XP/h;

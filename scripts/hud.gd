@@ -244,6 +244,8 @@ func _texto_usar() -> String:
 			return "FALAR"
 		"casa":
 			return "DESCANSAR"
+		"casa_caca":
+			return "CASA"
 		"arvore":
 			return "CORTAR"
 		"pescar":
@@ -1098,7 +1100,7 @@ func _painel_vocacao() -> void:
 
 func _painel_tasks() -> void:
 	titulo_npc.text = "Tasks  ·  %d concluídas" % main.tasks_concluidas
-	info_npc.text = "Toda caça conta, sem pegar com ninguém. Cada monstro começa em 25; ao completar você ganha XP (%d%% da XP do monstro por abate da task) e a meta sobe: 25, 50, 100, 250, 500, 1.000, 2.000, 5.000, 10.000... Nível da hunt: com 2.500 mortos libera o Médio e com 50.000 o Difícil (monstro mais forte, mais monstros e mais XP). Toque no botão do nível para trocar." % int(Data.PERCENTUAL_TASK * 100)
+	info_npc.text = "Toda caça conta, sem pegar com ninguém. Cada monstro começa em 25; ao completar você ganha XP (%d%% da XP do monstro por abate da task) e a meta sobe: 25, 50, 100, 250, 500, 1.000, 2.000, 5.000, 10.000... Nível da hunt: com 2.500 mortos o monstro sobe sozinho para o Médio e com 50.000 para o Difícil (monstro mais forte, mais monstros e mais XP)." % int(Data.PERCENTUAL_TASK * 100)
 	var tipos: Array = main.tasks.keys()
 	tipos.sort_custom(func(a, b): return int(Data.INIMIGOS[a]["xp"]) < int(Data.INIMIGOS[b]["xp"]))
 	if tipos.is_empty():
@@ -1167,16 +1169,15 @@ func _linha_dupla(texto: String, acao: String, ao_acao: Callable, ao_texto: Call
 	lista_npc.add_child(caixa)
 
 
-## Botão do nível da hunt (Fácil → Médio → Difícil). Bloqueado mostra quantos abates faltam.
+## Nível da hunt (só informação): sobe sozinho com 2.500 e 50.000 abates.
 func _botao_nivel_hunt(tipo: String) -> Button:
 	var b := Button.new()
 	var n: int = main.nivel_hunt_de(tipo)
-	var liberado: int = main.nivel_hunt_liberado(tipo)
 	var cfg: Dictionary = Data.NIVEIS_HUNT[n]
 	var prox := ""
-	if liberado < Data.NIVEIS_HUNT.size() - 1:
-		var falta: int = int(Data.NIVEIS_HUNT[liberado + 1]["abates"]) - main.abates_total(tipo)
-		prox = "\n%s: faltam %s" % [Data.NIVEIS_HUNT[liberado + 1]["nome"], _numero(falta)]
+	if n < Data.NIVEIS_HUNT.size() - 1:
+		var falta: int = int(Data.NIVEIS_HUNT[n + 1]["abates"]) - main.abates_total(tipo)
+		prox = "\n%s: faltam %s" % [Data.NIVEIS_HUNT[n + 1]["nome"], _numero(maxi(falta, 0))]
 	else:
 		prox = "\nXP ×%s" % str(cfg["xp"]).replace(".", ",")
 	b.text = String(cfg["nome"]) + prox
@@ -1188,13 +1189,11 @@ func _botao_nivel_hunt(tipo: String) -> Button:
 	b.pressed.connect(func():
 		if arrastou:
 			return
-		if main.nivel_hunt_liberado(tipo) == 0:
-			mensagem("%s: o Médio libera com %s abates." % [Data.INIMIGOS[tipo]["nome"], _numero(int(Data.NIVEIS_HUNT[1]["abates"]))], Color(1, 0.8, 0.45))
-			return
-		var novo: int = main.trocar_nivel_hunt(tipo)
-		var c: Dictionary = Data.NIVEIS_HUNT[novo]
-		mensagem("%s agora no %s: vida ×%s, dano ×%s, XP ×%s." % [Data.INIMIGOS[tipo]["nome"], c["nome"], str(c["vida"]).replace(".", ","), str(c["dano"]).replace(".", ","), str(c["xp"]).replace(".", ",")], c["cor"])
-		_atualizar_painel_npc())
+		var c: Dictionary = Data.NIVEIS_HUNT[main.nivel_hunt_de(tipo)]
+		var txt := "%s no %s (vida ×%s, dano ×%s, XP ×%s)." % [Data.INIMIGOS[tipo]["nome"], c["nome"], str(c["vida"]).replace(".", ","), str(c["dano"]).replace(".", ","), str(c["xp"]).replace(".", ",")]
+		if main.nivel_hunt_de(tipo) < Data.NIVEIS_HUNT.size() - 1:
+			txt += " Sobe sozinho com %s abates." % _numero(int(Data.NIVEIS_HUNT[main.nivel_hunt_de(tipo) + 1]["abates"]))
+		mensagem(txt, c["cor"]))
 	return b
 
 
@@ -1396,7 +1395,7 @@ func _wiki_monstro(tipo: String) -> void:
 func _wiki_item(id: String) -> void:
 	var quem := _quem_dropa(id)
 	var rar := (" · " + Data.nome_raridade(id)) if Data.equipavel(id) else ""
-	info_npc.text = "%s%s\n%s\nVende por %d moedas." % [Data.nome_item(id), rar, Data.resumo_item(id), Data.preco(id)]
+	info_npc.text = "%s%s\n%s\n%s" % [Data.nome_item(id), rar, Data.resumo_item(id), ("Vende por %d moedas." % Data.preco(id)) if Data.pode_vender(id) else "O mercador não compra."]
 	_secao("QUEM DROPA (toque para ver e ir)")
 	if quem.is_empty():
 		var vende := ""
@@ -1732,6 +1731,15 @@ func _painel_bot() -> void:
 		p.auto_comer = not p.auto_comer
 		main.salvar())
 	_linha("pocao_mana", "Auto poção de mana: %s\n(bebe sozinho abaixo de 50%% de mana)" % ("SIM" if p.auto_mana else "não"), "Trocar  ›", _alternar_auto_mana)
+	_secao("COMPRA AUTOMÁTICA (PREMIUM)")
+	if not main.premium:
+		_linha("", "Só para premium: quando a poção ou a carne acaba, compra sozinho.", "", func(): pass, false)
+	else:
+		for id_a in main.auto_compra.keys():
+			var id_c: String = id_a
+			var alvo_a := int(main.auto_compra[id_c])
+			_linha(id_c, "%s: %s" % [Data.nome_item(id_c), "não compra" if alvo_a <= 0 else "quando acabar, compra até %d (%d moedas cada)" % [alvo_a, Data.preco_compra(id_c)]], "Trocar  ›", func():
+				main.proxima_auto_compra(id_c))
 	_secao("COM O JOGO MINIMIZADO")
 	var cf: Node = main.caca_fora
 	var txt_fora := ""
@@ -1743,6 +1751,38 @@ func _painel_bot() -> void:
 		var origem := "estimado (ainda medindo, %d s)" % int(cf.t_caca) if cf.estimado else "medido"
 		txt_fora = "Pronto: pode minimizar ou fechar.\nRitmo %s: %s XP/h. Poções e comida saem da mochila; se acabarem, segue caçando a %d%%." % [origem, _numero(cf.xp_por_hora()), int(cf.RITMO_SEM_POCAO * 100)]
 	_linha("", txt_fora, "", func(): pass, false)
+
+
+func abrir_painel_casa() -> void:
+	npc_aberto = null
+	if painel_mochila.visible:
+		alternar_mochila()
+	_abrir_painel("casa")
+
+
+## Casa de caça: recorde da hunt e quanto já rendeu.
+func _painel_casa() -> void:
+	var cf: Node = main.caca_fora
+	titulo_npc.text = "Casa de caça"
+	if not cf.tem_casa():
+		info_npc.text = "Você ainda não tem casa de caça. Construa uma no meio da hunt (400 madeira)."
+		return
+	var c: Dictionary = cf.casa
+	info_npc.text = "Cace com o bot aqui perto: a média de 10 minutos vira o recorde da casa e ela sobe sozinha quando você bate um valor maior. Com o jogo fechado (ou minimizado sem o bot), a casa rende esse ritmo: XP, loot e moedas, gastando poção e comida (sem elas rende a %d%%). Máximo de %d h por vez. Com o bot ligado vale o maior dos dois, nunca os dois juntos." % [int(cf.RITMO_SEM_POCAO * 100), int(cf.LIMITE_CASA_HORAS)]
+	_linha("", "Hunt: %s" % String(c.get("regiao", "")), "", func(): pass, false)
+	if not cf.casa_pronta():
+		_linha("", "Sem recorde ainda.\nLigue o bot nesta hunt e deixe caçar 10 minutos.", "", func(): pass, false)
+	else:
+		var tx: Dictionary = c["taxas"]
+		_linha("", "Recorde: %s XP/h\n%s moedas/h" % [_numero(int(c["xp_h"])), _numero(cf.moedas_hora_de(tx))], "", func(): pass, false)
+		var gastos: Dictionary = tx.get("gastos", {})
+		for id in gastos.keys():
+			if Data.ITENS.has(id):
+				_linha(id, "Gasta %d %s por hora" % [int(round(float(gastos[id]) * 3600.0)), Data.nome_item(id)], "", func(): pass, false)
+	_linha("moedas", "Já rendeu: %s XP · %s moedas" % [_numero(int(c.get("rendeu_xp", 0))), _numero(int(c.get("rendeu_moedas", 0)))], "", func(): pass, false)
+	if cf.na_hunt_da_casa() and main.bot.ativo:
+		var medido: float = cf.t_caca
+		_linha("", "Medindo agora: %s XP/h%s" % [_numero(cf.xp_por_hora()), "" if medido >= cf.JANELA_RECORDE_CASA else " (recorde vale com 10 min; faltam %s)" % cf.tempo_texto(cf.JANELA_RECORDE_CASA - medido)], "", func(): pass, false)
 
 
 func abrir_caca_fora() -> void:
@@ -1758,6 +1798,8 @@ func _painel_caca_fora() -> void:
 	var CF = main.caca_fora
 	titulo_npc.text = "Enquanto você estava fora"
 	var info := "O bot caçou por %s%s." % [CF.tempo_texto(float(r.get("segundos", 0.0))), " (ritmo estimado: deixe caçar uns minutos com o jogo aberto para medir)" if r.get("estimado", false) else ""]
+	if r.get("casa", false):
+		info = "Sua casa de caça em %s rendeu %s." % [String(CF.casa.get("regiao", "")), CF.tempo_texto(float(r.get("segundos", 0.0)))]
 	var motivo := String(r.get("motivo", ""))
 	if motivo != "":
 		info += " Parou: %s (ficou fora %s)." % [motivo, CF.tempo_texto(float(r.get("fora", 0.0)))]
@@ -1779,6 +1821,12 @@ func _painel_caca_fora() -> void:
 		ids.sort_custom(func(a, b): return Data.raridade(a) > Data.raridade(b) or (Data.raridade(a) == Data.raridade(b) and a < b))
 		for id in ids:
 			_linha(id, "+%d %s" % [itens[id], Data.nome_item(id)], "", func(): pass, false)
+	var comprados: Dictionary = r.get("comprados", {})
+	if not comprados.is_empty():
+		_secao("COMPROU (PREMIUM)")
+		for id in comprados.keys():
+			if Data.ITENS.has(id):
+				_linha(id, "+%d %s" % [comprados[id], Data.nome_item(id)], "", func(): pass, false)
 	var usados: Dictionary = r.get("usados", {})
 	if not usados.is_empty():
 		_secao("GASTOU")
@@ -1844,7 +1892,7 @@ func _atualizar_painel_npc() -> void:
 			var ids: Array = p.mochila.keys()
 			ids.sort()
 			for id in ids:
-				if id == "moedas":
+				if not Data.pode_vender(id):
 					continue
 				var item_id: String = id
 				var n_v := mini(qtd_toque(), int(p.mochila[id]))
@@ -1879,6 +1927,8 @@ func _atualizar_painel_npc() -> void:
 			_painel_bot()
 		"fora":
 			_painel_caca_fora()
+		"casa":
+			_painel_casa()
 		"tasks":
 			_painel_tasks()
 		"bosses":
@@ -1939,6 +1989,7 @@ func _atualizar_painel_npc() -> void:
 			titulo_npc.text = "Construir  ·  %d madeira" % madeira
 			info_npc.text = "Corte árvores com um machado (equipado ou na mochila) para ganhar madeira. A construção aparece na sua frente."
 			var opcoes := [
+				["casa_caca", "Casa de caça: construa no meio da hunt. Guarda o seu recorde de XP/h ali e rende sozinha com o jogo fechado (XP, loot e moedas, até 24 h). Só uma: construir outra muda ela de lugar."],
 				["casa", "Casa de madeira: descanse e renasça nela, como numa fogueira."],
 				["fogueira", "Fogueira: ponto de descanso em qualquer lugar."],
 				["cerca", "Cerca: monte a sua vila."],

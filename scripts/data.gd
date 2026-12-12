@@ -1123,7 +1123,19 @@ func preco(id: String) -> int:
 	valor += float(item.get("regen", 0.0)) * 50.0
 	valor += float(item.get("regen_mana", 0.0)) * 60.0
 	valor += float(item.get("vel", 0.0)) * 500.0
+	if item.has("slot"):
+		valor *= float(MULT_VENDA_RARIDADE.get(raridade(id), 1.0))
 	return int(round(valor))
+
+
+## Laranja e dourado valem mais no NPC (dono, 11/12): antes eram só ~1,4× o roxo.
+const MULT_VENDA_RARIDADE := {4: 3.0, 5: 4.0}
+## Itens que o NPC não compra (o dono vendeu fragmento dourado sem querer).
+const NAO_VENDE := ["fragmento_dourado"]
+
+
+func pode_vender(id: String) -> bool:
+	return id != "moedas" and not NAO_VENDE.has(base_item(id))
 
 
 ## O que o mercador vende (id -> preço).

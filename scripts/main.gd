@@ -83,6 +83,12 @@ var caca_fora: Node   # caça com o jogo minimizado (caca_fora.gd)
 var cache_monstros: Node
 var t_autosave := 60.0
 var t_economia := 0.0
+## Compra automática (premium, dono 11/12): quando acaba, compra sozinho até esta quantidade (0 = não compra).
+var auto_compra := {"pocao_vida": 100, "pocao_mana": 100, "carne": 50}
+var t_auto_compra := 0.0
+var visto_auto := {}   # quantos tinha na última olhada (só repõe o que foi gasto)
+const OPCOES_AUTO_COMPRA := [0, 25, 50, 100, 200, 500]
+const REPOR_ABAIXO := 5    # "acabou": repõe quando fica com menos que isso
 
 
 func _ready() -> void:
@@ -832,6 +838,10 @@ func _process(delta: float) -> void:
 		world.rebrotar(tempo_jogo)
 	_atualizar_camera(delta)
 	_atualizar_clima(delta)
+	t_auto_compra -= delta
+	if t_auto_compra <= 0.0:
+		t_auto_compra = 1.0
+		repor_auto()
 	t_economia -= delta
 	if t_economia <= 0.0:
 		t_economia = 0.5
@@ -1090,6 +1100,8 @@ func objeto_proximo() -> Array:
 	for c in construcoes:
 		if c.tipo == "casa" and pos.distance_to(c.ponto_porta()) < RAIO_INTERACAO:
 			return ["casa", c]
+		if c.tipo == "casa_caca" and pos.distance_to(c.ponto_porta()) < RAIO_INTERACAO:
+			return ["casa_caca", c]
 	for b in arbustos:
 		if b.com_frutas and absf(pos.x - b.global_position.x) < RAIO_INTERACAO and pos.distance_to(b.global_position) < RAIO_INTERACAO:
 			return ["arbusto", b]
@@ -1145,6 +1157,8 @@ func interagir() -> void:
 			descansar(obj[1])
 		"casa":
 			_descansar_em(obj[1].ponto_porta(), "Você descansou na casa.")
+		"casa_caca":
+			hud.abrir_painel_casa()
 		"arbusto":
 			var qtd: int = obj[1].colher()
 			if qtd > 0:
@@ -1231,9 +1245,10 @@ func construir(tipo: String) -> String:
 	var custo: int = Building.CUSTO[tipo]
 	if int(player.mochila.get("madeira", 0)) < custo:
 		return "Precisa de %d madeira." % custo
-	var distancia := 110.0 if tipo == "casa" else 50.0
+	var grande: bool = tipo in ["casa", "casa_caca"]
+	var distancia := (125.0 if tipo == "casa_caca" else 110.0) if grande else 50.0
 	var pos: Vector2 = player.global_position + player.direcao * distancia
-	var raio_livre := 95.0 if tipo == "casa" else 36.0
+	var raio_livre := (105.0 if tipo == "casa_caca" else 95.0) if grande else 36.0
 	if world.is_agua(pos) or world.e_montanha(pos):
 		return "Não dá para construir aqui."
 	for a in world.arvores:
@@ -1243,7 +1258,9 @@ func construir(tipo: String) -> String:
 		if pos.distance_to(r[0]) < raio_livre:
 			return "Tem pedra no caminho."
 	for c in construcoes:
-		if pos.distance_to(c.global_position) < raio_livre + (60.0 if c.tipo == "casa" else 20.0):
+		if tipo == "casa_caca" and c.tipo == "casa_caca":
+			continue   # a casa antiga sai do lugar
+		if pos.distance_to(c.global_position) < raio_livre + (60.0 if c.tipo in ["casa", "casa_caca"] else 20.0):
 			return "Muito perto de outra construção."
 	if pos.distance_to(player.global_position) < 20.0:
 		return "Afaste-se um pouco."
@@ -1259,6 +1276,9 @@ func construir(tipo: String) -> String:
 		var ang := 0.0
 		if tipo == "cerca":
 			ang = player.direcao.orthogonal().angle()
+		if tipo == "casa_caca":
+			_tirar_casa_caca()   # só uma casa de caça: construir outra muda ela de lugar
+			caca_fora.instalar_casa(pos, world.nome_regiao(pos))
 		_criar_construcao(tipo, pos, ang, true)
 		construidas.append({"tipo": tipo, "x": pos.x, "y": pos.y, "ang": ang})
 	if tipo == "fogueira":
@@ -1267,15 +1287,86 @@ func construir(tipo: String) -> String:
 	return ""
 
 
+## Tira a casa de caça antiga do mapa e da lista de construções.
+func _tirar_casa_caca() -> void:
+	for c in construcoes.duplicate():
+		if c.tipo == "casa_caca":
+			construcoes.erase(c)
+			c.queue_free()
+	construidas = construidas.filter(func(x): return String(x["tipo"]) != "casa_caca")
+
+
+# ---------- compra automática (premium) ----------
+
+## Repõe poção e comida que acabaram (só premium, só o que foi gasto, até a quantidade escolhida).
+func repor_auto() -> void:
+	if player == null:
+		return
+	for id in auto_compra.keys():
+		var tem := int(player.mochila.get(id, 0))
+		var antes := int(visto_auto.get(id, tem))
+		visto_auto[id] = tem
+		var alvo := int(auto_compra[id])
+		if not premium or alvo <= 0 or tem >= REPOR_ABAIXO or tem >= antes:
+			continue
+		var preco := Data.preco_compra(id)
+		var moedas := int(player.mochila.get("moedas", 0))
+		var n := mini(alvo - tem, moedas / maxi(preco, 1))
+		if n <= 0:
+			if hud:
+				hud.mensagem("Compra automática: sem moedas para %s." % Data.nome_item(id), Color(1, 0.6, 0.4))
+			continue
+		player.remover_item("moedas", preco * n)
+		player.adicionar_item(id, n)
+		visto_auto[id] = tem + n
+		if hud:
+			hud.mensagem("Compra automática: +%d %s (-%d moedas)." % [n, Data.nome_item(id), preco * n], Color(0.6, 0.9, 1))
+
+
+## Fora do jogo (bot minimizado ou casa de caça): compra antes o que vai faltar de cada gasto.
+## `gastos`: id -> por segundo. `moedas_ganhas`: moedas que a caça vai render no período.
+## Põe os itens na mochila e devolve {id: qtd, "_custo": moedas} (o custo sai depois do loot).
+func comprar_para_fora(gastos: Dictionary, segundos: float, moedas_ganhas: float, ganhos: Dictionary = {}) -> Dictionary:
+	var feito := {}
+	if not premium:
+		return feito
+	var caixa := float(player.mochila.get("moedas", 0)) + moedas_ganhas
+	var custo := 0
+	for id in gastos.keys():
+		if not auto_compra.has(id) or int(auto_compra[id]) <= 0:
+			continue
+		# o que a própria caça vai dropar desse item também conta (não compra à toa)
+		var falta := int(ceil((float(gastos[id]) - float(ganhos.get(id, 0.0))) * segundos)) - int(player.mochila.get(id, 0))
+		if falta <= 0:
+			continue
+		var preco := Data.preco_compra(id)
+		var n := mini(falta, int((caixa - custo) / maxi(preco, 1)))
+		if n <= 0:
+			continue
+		custo += preco * n
+		player.adicionar_item(id, n)
+		feito[id] = n
+	if custo > 0:
+		feito["_custo"] = custo
+	return feito
+
+
+func proxima_auto_compra(id: String) -> void:
+	var i := OPCOES_AUTO_COMPRA.find(int(auto_compra.get(id, 0)))
+	auto_compra[id] = OPCOES_AUTO_COMPRA[(i + 1) % OPCOES_AUTO_COMPRA.size()]
+	salvar()
+
+
 # ---------- mercador ----------
 
 func vender(id: String, quantidade: int) -> int:
 	var qtd := mini(quantidade, int(player.mochila.get(id, 0)))
-	if qtd <= 0 or id == "moedas":
+	if qtd <= 0 or not Data.pode_vender(id):
 		return 0
 	var ganho := Data.preco(id) * qtd
 	player.remover_item(id, qtd)
 	player.adicionar_item("moedas", ganho)
+	visto_auto.erase(id)   # vender não é "gastar": a compra automática não repõe
 	return ganho
 
 
@@ -1865,6 +1956,21 @@ func _contar_task(tipo: String) -> void:
 		tasks_concluidas += 1
 		hud.mensagem("Task concluída: %d %s! +%d XP. Próxima: %d." % [alvo, Data.INIMIGOS[tipo]["nome"], premio, Data.etapa_task(int(t["etapa"]))], Color(0.5, 1, 0.6))
 		player.ganhar_xp(premio)
+	_subir_nivel_hunt(tipo, true)
+
+
+## O nível da hunt sobe sozinho (dono, 11/12): com 2.500 abates vira Médio e com 50.000 vira Difícil.
+## "Pela quantidade de bicho, o boneco já está forte o suficiente." Não desce sozinho.
+func _subir_nivel_hunt(tipo: String, avisar: bool) -> void:
+	var liberado := nivel_hunt_liberado(tipo)
+	if liberado <= nivel_hunt_de(tipo):
+		return
+	definir_nivel_hunt(tipo, liberado)
+	if avisar and hud != null:
+		var c: Dictionary = Data.NIVEIS_HUNT[liberado]
+		var texto := "%s agora no %s!" % [Data.INIMIGOS[tipo]["nome"], c["nome"]]
+		texto_flutuante(texto.to_upper(), player.global_position + Vector2(0, -90), c["cor"], "ouro")
+		hud.mensagem("%s Vida e dano ×%s, XP ×%s e mais monstros." % [texto, str(c["vida"]).replace(".", ","), str(c["xp"]).replace(".", ",")], c["cor"])
 
 
 # ---------- eventos ----------
@@ -2129,6 +2235,7 @@ func salvar() -> void:
 		"bencao": player.bencao,
 		"auto_mana": player.auto_mana,
 		"auto_comer": player.auto_comer,
+		"auto_compra": auto_compra,
 		"bot_lurar": bot.lurar,
 		"bot_bater": bot.bater,
 		"bot_voltar": bot.voltar,
@@ -2220,7 +2327,7 @@ func _carregar() -> void:
 	var lista_c = dados.get("construidas", [])
 	if typeof(lista_c) == TYPE_ARRAY:
 		for c in lista_c:
-			if typeof(c) == TYPE_DICTIONARY and String(c.get("tipo", "")) in ["casa", "cerca", "fogueira"]:
+			if typeof(c) == TYPE_DICTIONARY and String(c.get("tipo", "")) in ["casa", "cerca", "fogueira", "casa_caca"]:
 				var pc: Vector2 = world.converter_escala_br(Vector2(float(c.get("x", 0)), float(c.get("y", 0))), escala_br)
 				c["x"] = pc.x
 				c["y"] = pc.y
@@ -2239,11 +2346,23 @@ func _carregar() -> void:
 			if Data.INIMIGOS.has(tipo_h) and int(niveis_h[tipo_h]) > 0:
 				nivel_hunt[tipo_h] = mini(int(niveis_h[tipo_h]), nivel_hunt_liberado(tipo_h))
 				_aplicar_extras_hunt(tipo_h)
+	# o nível sobe sozinho: saves que já tinham liberado e estavam no Fácil sobem ao carregar
+	for tipo_l in tasks.keys():
+		var liberado_l := nivel_hunt_liberado(tipo_l)
+		if liberado_l > nivel_hunt_de(tipo_l):
+			nivel_hunt[tipo_l] = liberado_l
+			_aplicar_extras_hunt(tipo_l)
 	# premium infinito do dono: saves antigos (sem "premium_v6") voltam com premium ligado
 	premium = bool(dados.get("premium", true)) if dados.has("premium_v6") else true
 	player.bencao = bool(dados.get("bencao", false)) or player.nivel <= Data.BENCAO_GRATIS_ATE
 	player.auto_mana = bool(dados.get("auto_mana", true))
 	player.auto_comer = bool(dados.get("auto_comer", true))
+	var ac = dados.get("auto_compra", {})
+	if ac is Dictionary:
+		for id in auto_compra.keys():
+			if ac.has(id):
+				auto_compra[id] = int(ac[id])
+	visto_auto = {}
 	bot.lurar = int(dados.get("bot_lurar", 1))
 	bot.bater = int(dados.get("bot_bater", 0))
 	bot.voltar = int(dados.get("bot_voltar", 0))
