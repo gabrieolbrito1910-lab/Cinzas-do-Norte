@@ -7,14 +7,14 @@ Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até
 - [x] Loot automático para premium (direto na mochila).
 - [x] Cor do número de dano por elemento.
 - [x] Single +45%; bot do mago bate em monstro de longe.
-- [x] Hunt um por um cheia (mais monstros em PE/BA/MG); os +15% de XP saíram.
+- [x] Hunt um por um cheia e mais junta; single +20%; Pisadeira a melhor hunt um por um (mago 270 kk/h, arqueiro 207).
 
 ## A fazer
 - [ ] Ver no celular o FPS nas mulas depois das texturas prontas (meta: bem acima de 7). Se ainda pesar: magias do mago em área e números
   flutuantes (máx. 40) são os próximos; a física tem ~9800 pares de colisão em todo lugar (ver se dá para cortar).
 - [ ] Ver se a memória aguenta as 10 texturas de pedaço (~5,6 MB cada) em celular fraco; dá para baixar `world.MAX_CACHE` ou `RES_CACHE`.
-- [ ] Ver no celular se a hunt um por um ficou cheia (teste 8 min: Saci 190 kk/h, Pisadeira 153, mula lurando 125). Pisadeira ainda
-  fica 1/3 do tempo sem bicho: dá para alargar a parte do Jequitinhonha. Hunts um por um do continente e das ilhas não foram mexidas.
+- [ ] Ver no celular a hunt um por um. Pisadeira de mago (270 kk/h) ficou bem acima de lurar mula (125): se achar demais, baixar a
+  quantidade da Pisadeira. Bahia e PE ficaram mais cheias e não foram medidas.
 - [ ] Jogar o Demônio das Cinzas no celular: no teste o guerreiro chegou a 53% de vida e o mago morreu 1 vez. Se ficou fácil, subir
   `perfura` (0,18) ou o dano (5200); se o mago sofrer demais, baixar o `TETO_GOLPE_BOSS` (40%).
 - [ ] Ver se o guerreiro ainda está "inarranhável" nas hunts com o corte de 95% (antes 97,6%). Próximo passo, se precisar: 92%.

@@ -2450,9 +2450,9 @@ func _testes_12_12(p, Wb, D) -> void:
 	xp_ok = true
 	for t in longe.keys():
 		var xp: int = D.INIMIGOS[t]["xp"]
-		if xp <= 60000 or xp > 110000 or not D.INIMIGOS[t].get("distancia", false):
+		if xp <= 60000 or xp > 120000 or not D.INIMIGOS[t].get("distancia", false):
 			xp_ok = false
-	checar(xp_ok, "um por um em Minas: de longe, acima de 60 mil e até 110 mil XP")
+	checar(xp_ok, "um por um em Minas: de longe, acima de 60 mil e até 120 mil XP (Pisadeira 120 mil desde 12/12 noite)")
 	var por_tipo := {}
 	var fora := 0
 	for s in main.spawns:
@@ -2647,7 +2647,11 @@ func _testes_12_12_tarde(p, Wb, D) -> void:
 	checar(alvo.ultimo_elemento == "energia", "orbe do mago chega como energia")
 	alvo.queue_free()
 	# --- single mais forte e mais XP nos de matar um por um
-	checar(D.MULT_SINGLE >= 1.45, "single dá +45% (era +25%)")
+	checar(D.MULT_SINGLE >= 1.2 and D.MULT_SINGLE < 1.45, "single dá +20% (12/12 noite: dano um pouco menor, hunt mais cheia)")
+	# Pisadeira é a melhor hunt um por um (dono): mais XP por vida e a hunt mais cheia de Minas
+	var raz := func(t): return float(D.INIMIGOS[t]["xp"]) / float(D.INIMIGOS[t]["vida"])
+	checar(raz.call("pisadeira") > raz.call("saci") and raz.call("pisadeira") > raz.call("alma_penada")
+		and D.INIMIGOS["pisadeira"]["xp"] > D.INIMIGOS["alma_penada"]["xp"], "Pisadeira dá mais XP por vida que Saci e Alma penada")
 	# hunt um por um cheia (12/12 tarde: o boneco rodava sem bicho)
 	var n_saci := 0
 	var n_pisa := 0
@@ -2656,5 +2660,5 @@ func _testes_12_12_tarde(p, Wb, D) -> void:
 			n_saci += 1
 		elif sp["tipo"] == "pisadeira":
 			n_pisa += 1
-	checar(n_saci >= 40 and n_pisa >= 25, "hunt um por um com mais monstros (Saci %d, era 26; Pisadeira %d, era 24)" % [n_saci, n_pisa])
+	checar(n_saci >= 35 and n_pisa >= 50 and n_pisa > n_saci, "hunt um por um cheia, Pisadeira a mais cheia (Saci %d, Pisadeira %d)" % [n_saci, n_pisa])
 	checar(main.tempo_renascer("saci") <= 120.0, "Saci volta em até 2 minutos")

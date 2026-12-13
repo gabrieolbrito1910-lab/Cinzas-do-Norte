@@ -49,6 +49,9 @@ func _rodar() -> void:
 	print("equip=", p.equip, " vida=", p.vida_max(), " pos=", p.global_position, " regiao=", main.world.nome_regiao(p.global_position))
 	var xp0: int = p.xp
 	var abates0: int = main.abates_total(tipo)
+	var todos0 := {}
+	for k in main.tasks.keys():
+		todos0[k] = main.abates_total(k)
 	var mortes := 0
 	var pocoes0: int = int(p.mochila["pocao_vida"])
 	var t := 0.0
@@ -71,6 +74,12 @@ func _rodar() -> void:
 			break
 	var xp_h := float(p.xp - xp0) / t * 3600.0
 	print("tempo sem %s a 700 px: %.0f s de %.0f s (%.0f%%)" % [tipo, sem_bicho, t, sem_bicho / t * 100.0])
+	var outros := {}
+	for k in main.tasks.keys():
+		var d: int = main.abates_total(k) - int(todos0.get(k, 0))
+		if d > 0:
+			outros[k] = d
+	print("abates por tipo: ", outros)
 	print("abates=%d (%.1f por minuto)  xp por abate=%d" % [main.abates_total(tipo) - abates0, float(main.abates_total(tipo) - abates0) / t * 60.0, (p.xp - xp0) / maxi(1, main.abates_total(tipo) - abates0)])
 	if mortes > 0:
 		print("morreu em %.0f s" % t)

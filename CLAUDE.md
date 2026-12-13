@@ -70,10 +70,11 @@
 - Cor do número de dano por elemento: `Data.COR_DANO`, `ELEMENTO_DANO`, `elemento_dano(id)`; `enemy.receber_dano(..., elemento)`
   (cor via `main.cor_dano`: o enemy.gd não pode chamar função do Data), `main.dano_area(..., elemento)`, efeito/projétil passam o seu.
   Print: `tests/captura_dano.gd`.
-- Single: `Data.MULT_SINGLE` 1,45 (era 1,25); `Data.MULT_XP_UM_POR_UM` (hoje 1,0, entra no `main.mult_hunt`, só monstros "distancia").
-  Hunt um por um cheia (12/12 tarde): `FORTES_PE/BA/MG` com 2,5x o pedido, espaço mínimo 260 px e até 60 mil tentativas (o espaço limita:
-  Saci 44, Pisadeira 26…); `main.tempo_renascer(tipo)` (`TEMPO_RENASCER_UM_POR_UM`, 120 s; 60 s deixava o single 2x o lurar).
-  Meça SEMPRE com teste longo (≥ 480 s): no começo a hunt está cheia e o XP/h engana. `hunt_nivel.gd` mostra abates/min e o tempo sem bicho.
+- Single: `Data.MULT_SINGLE` 1,2 (12/12 noite; foi 1,25 → 1,45 → 1,2); `Data.MULT_XP_UM_POR_UM` (1,0, entra no `main.mult_hunt`).
+  Hunt um por um cheia: `FORTES_PE/BA/MG` = [parte, monstro, quantos, espaço mínimo] (dono: "mais junto"); o espaço da parte limita
+  (Saci 40, Alma 38, Pisadeira 52, garimpeiro 83, curupira 90, caipora 80). `main.tempo_renascer(tipo)` (120 s).
+  Regra do dono: Pisadeira é a MELHOR hunt um por um (120 mil XP, dano 400, rajada 3; mais cheia que Saci/Alma). Teste checa.
+  Meça SEMPRE com teste longo (≥ 480 s): no começo a hunt está cheia e o XP/h engana. `hunt_nivel.gd` mostra abates por tipo e o tempo sem bicho.
   Bot de longe contra monstro que também atira de longe: vai para perto e usa o alcance da magia (`bot._alcance_magia`), não foge.
   `tests/hunt_nivel.gd -- monstro voc nivel nivel_hunt segundos x lurar bater skill modo ouro` (o 6º argumento não é usado).
 - Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.
@@ -114,7 +115,7 @@
   (volta em `Data.TEMPO_VOLTA_REI`), fragmentos dourados → `main.trocar_fragmentos()` no ferreiro. Ataque de longe dos chefes: `raios_longe` no def (enemy).
   Aviso de item melhor: `player.checar_melhor_item()` → `hud.avisar_melhor_item()`. Modo área: `player._vestir_pecas_de_vida()`.
   Premium: `main.premium` (padrão ligado), teleporte em `main.teleporte_premium(destino)` (lista `main.DESTINOS_TELEPORTE`, painel "teleporte" no hud). `tempo_jogo` soma o tempo real fechado (campo `relogio` do save).
-- Single: `Data.MULT_SINGLE` (+45% desde 12/12). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
+- Single: `Data.MULT_SINGLE` (+20% desde 12/12 noite). Auto mana: `player._auto_pocao_mana()` (`player.auto_mana`).
   Bênção: `player.bencao`, `main.comprar_bencao()`, preço `Data.preco_bencao()`; `jogador_morreu()` não tira nada se abençoado.
   Vender tudo: `main.itens_para_vender()` segue `main.venda_regras` (por raridade: tudo/repetidos/guardar). Botões no alto da mochila.
 - Forja: `Data.ITENS` é var = `ITENS_BASE` + versões forjadas "id#n" (criadas em `Data._init`; `base_item`, `estrelas`,

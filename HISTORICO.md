@@ -6,6 +6,22 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 12/12 noite — hunt um por um mais junta, Pisadeira a melhor
+**Pedido:** "Coloque mais junto e diminua um pouco o dano, o que importa é que a exp hora tem que bater. Pisadeira tem que ser a melhor
+hunt single sem justificativas."
+
+**Feito:**
+- Monstros de um por um mais juntos (espaço mínimo por parte): Minas Saci 40 (210 px), Alma penada 38 (210 px), Pisadeira 52 (180 px);
+  Bahia garimpeiro 83, curupira 90, caipora 80; PE perna cabeluda 24, caranguejo-rei 18 (200 px).
+- Dano do single +45% → +20%.
+- Pisadeira: XP 110 mil → 120 mil; dano 520 → 400 e rajada 4 → 3 (com eles juntos o mago morria em 14 s).
+- Medido 8 min, nível 500, set dourado: Pisadeira mago 269,7 kk/h e arqueiro 206,8; Alma penada mago 189,8 e arqueiro 181,2;
+  Saci mago 170,2 e arqueiro 159,7. Pisadeira mago nível 520 com set laranja (como o do dono): 231,3 kk/h sem morrer (5 min).
+  Guerreiro lurando mula (rodada anterior): 124,7.
+- Teste: Pisadeira com mais XP por vida e a hunt mais cheia de Minas.
+
+**Decisões minhas:** Bahia e PE ficaram mais cheias também (sem medir o XP/h lá); a Pisadeira passa do teto antigo de 110 mil (pedido do dono).
+
 ## 12/12 fim de tarde — hunt um por um vazia
 **Pedido:** "Hunt single não está funcionando, muito pouco bicho, como bateu essa exp?" / "Boneco fica muito tempo rodando sem bicho."
 

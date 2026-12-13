@@ -45,7 +45,7 @@ const MODOS := {
 const MULT_AREA := 0.55
 ## No modo single, ataques e magias de um alvo dão +45% (dono: single estava fraco; 12/12 subiu de 25% para 45%
 ## para a hunt um por um render perto da hunt de lurar).
-const MULT_SINGLE := 1.45
+const MULT_SINGLE := 1.2   # 12/12 noite: 1,45 → 1,2 (dono: diminuir um pouco o dano; hunt mais cheia)
 ## XP extra dos monstros de matar um por um (de longe). 12/12 tarde: voltou para 1,0 (sem extra); com a hunt cheia o single
 ## já rende igual ou mais que lurar (Saci ~190 kk/h, Pisadeira ~150 kk/h, mula lurando ~125–150 kk/h, nível 500).
 const MULT_XP_UM_POR_UM := 1.0
@@ -778,8 +778,8 @@ const INIMIGOS := {
 			["elmo_solar", 0.018, 1, 1], ["armadura_solar", 0.018, 1, 1], ["calca_solar", 0.018, 1, 1], ["botas_solares", 0.018, 1, 1], ["escudo_solar", 0.018, 1, 1], ["capa_solar", 0.018, 1, 1], ["espada_solar", 0.018, 1, 1], ["machado_solar", 0.018, 1, 1], ["martelo_solar", 0.018, 1, 1], ["elmo_fenix", 0.018, 1, 1], ["armadura_fenix", 0.018, 1, 1], ["calca_fenix", 0.018, 1, 1], ["botas_fenix", 0.018, 1, 1], ["capa_fenix", 0.018, 1, 1], ["arco_fenix", 0.018, 1, 1], ["chapeu_astral", 0.018, 1, 1], ["manto_astral", 0.018, 1, 1], ["calca_astral", 0.018, 1, 1], ["botas_astrais", 0.018, 1, 1], ["capa_astral", 0.018, 1, 1], ["cajado_astral", 0.018, 1, 1]],
 	},
 	"pisadeira": {
-		"nome": "Pisadeira", "vida": 78000, "dano": 520, "vel": 112.0, "raio": 24.0,
-		"xp": 110000, "aggro": 480.0, "alcance": 460.0, "preparo": 0.9, "recarga": 2.1, "distancia": true, "projetil": "sombra", "rajada": 4,
+		"nome": "Pisadeira", "vida": 78000, "dano": 400, "vel": 112.0, "raio": 24.0,
+		"xp": 120000, "aggro": 480.0, "alcance": 460.0, "preparo": 0.9, "recarga": 2.1, "distancia": true, "projetil": "sombra", "rajada": 3,
 		"cor": Color(0.32, 0.22, 0.3),
 		"loot": [["fragmento_dourado", 0.015, 1, 1], ["moedas", 1.0, 2400, 4800], ["pocao_mana", 0.75, 3, 6], ["pocao_vida", 0.7, 3, 6],
 			["elmo_solar", 0.02, 1, 1], ["armadura_solar", 0.02, 1, 1], ["calca_solar", 0.02, 1, 1], ["botas_solares", 0.02, 1, 1], ["escudo_solar", 0.02, 1, 1], ["capa_solar", 0.02, 1, 1], ["espada_solar", 0.02, 1, 1], ["machado_solar", 0.02, 1, 1], ["martelo_solar", 0.02, 1, 1], ["elmo_fenix", 0.02, 1, 1], ["armadura_fenix", 0.02, 1, 1], ["calca_fenix", 0.02, 1, 1], ["botas_fenix", 0.02, 1, 1], ["capa_fenix", 0.02, 1, 1], ["arco_fenix", 0.02, 1, 1], ["chapeu_astral", 0.02, 1, 1], ["manto_astral", 0.02, 1, 1], ["calca_astral", 0.02, 1, 1], ["botas_astrais", 0.02, 1, 1], ["capa_astral", 0.02, 1, 1], ["cajado_astral", 0.02, 1, 1]],

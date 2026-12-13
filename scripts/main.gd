@@ -267,7 +267,8 @@ func _gerar_spawns() -> void:
 ## Caranguejo-rei (35 mil, sul), soltos, um por um.
 const FOLGA_PE := 350.0
 const HORDAS_PE := [["capibaribe", "caranguejo_uca", 14], ["beberibe", "guaiamum", 14], ["jacare", "jacare_papo", 13], ["manguetown", "homem_caranguejo", 13]]
-const FORTES_PE := [["perna", "perna_cabeluda", 65], ["rei", "caranguejo_rei", 50]]   # 12/12: 2,5x (hunt um por um vazia)
+## [parte, monstro, quantos, espaço mínimo]. 12/12 noite: mais juntos (dono: "coloque mais junto").
+const FORTES_PE := [["perna", "perna_cabeluda", 80, 200.0], ["rei", "caranguejo_rei", 70, 200.0]]
 
 
 func _gerar_spawns_pe() -> void:
@@ -301,7 +302,7 @@ func _gerar_spawns_pe() -> void:
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "pe" or world.parte_pe(p) != zona[0] or world.folga_parte_pe(p) < FOLGA_PE - 100.0:
 				continue
-			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_na_grade(grade, p, 260.0):
+			if world.distancia_borda_estado(p, "pe") < 200.0 or not _lugar_livre_ilha(p) or _perto_na_grade(grade, p, float(zona[3])):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			_marcar_na_grade(grade, p)
@@ -314,7 +315,7 @@ func _gerar_spawns_pe() -> void:
 ## De longe, um por um: Chapada Diamantina (garimpeiro 40 mil), Mata Atlântica (Curupira 50 mil),
 ## Costa do Descobrimento (Caipora 60 mil). Corpo a corpo a FOLGA_PERTO da divisa da parte, de longe a FOLGA_DISTANCIA.
 const HORDAS_BA := [["raso", "bode_sertao", 17], ["cangaco", "cangaceiro", 17], ["cerrado", "lobo_guara", 21], ["francisco", "carranca", 20]]
-const FORTES_BA := [["chapada", "garimpeiro", 80], ["mata", "curupira", 75], ["descobrimento", "caipora", 60]]   # 12/12: 2,5x
+const FORTES_BA := [["chapada", "garimpeiro", 90, 200.0], ["mata", "curupira", 90, 200.0], ["descobrimento", "caipora", 80, 200.0]]
 
 
 func _gerar_spawns_ba() -> void:
@@ -354,7 +355,7 @@ func _gerar_spawns_ba() -> void:
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "ba" or world.parte_ba(p) != zona[0] or world.folga_parte_ba(p) < FOLGA_DISTANCIA:
 				continue
-			if perto.call(p, 260.0) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
+			if perto.call(p, float(zona[3])) or world.distancia_borda_estado(p, "ba") < 200.0 or not _lugar_livre_ilha(p):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			marcar.call(p)
@@ -366,7 +367,8 @@ func _gerar_spawns_ba() -> void:
 ## (minerador assombrado 38 mil), Sul de Minas (mula sem cabeça 42 mil). De longe: Serra do Espinhaço (Saci 80 mil),
 ## Grande Sertão: Veredas (alma penada 95 mil), Vale do Jequitinhonha (Pisadeira 110 mil).
 const HORDAS_MG := [["triangulo", "tatu_ferro", 16], ["mata_mg", "onca_pintada", 16], ["quadrilatero", "minerador", 16], ["sul_mg", "mula_sem_cabeca", 16]]
-const FORTES_MG := [["espinhaco", "saci", 65], ["veredas", "alma_penada", 65], ["jequitinhonha", "pisadeira", 60]]   # 12/12: 2,5x
+## Pisadeira é a melhor hunt um por um (dono 12/12 noite): a mais cheia e a de mais XP.
+const FORTES_MG := [["espinhaco", "saci", 40, 210.0], ["veredas", "alma_penada", 38, 210.0], ["jequitinhonha", "pisadeira", 75, 180.0]]
 
 
 func _gerar_spawns_mg() -> void:
@@ -401,7 +403,7 @@ func _gerar_spawns_mg() -> void:
 			var p := Vector2(rng.randf_range(caixa.position.x, caixa.end.x), rng.randf_range(caixa.position.y, caixa.end.y))
 			if world.estado_em(p) != "mg" or world.parte_mg(p) != zona[0] or world.folga_parte_mg(p) < FOLGA_DISTANCIA:
 				continue
-			if _perto_na_grade(grade, p, 260.0) or world.distancia_borda_estado(p, "mg") < 200.0 or not _lugar_livre_ilha(p):
+			if _perto_na_grade(grade, p, float(zona[3])) or world.distancia_borda_estado(p, "mg") < 200.0 or not _lugar_livre_ilha(p):
 				continue
 			spawns.append({"tipo": zona[1], "pos": p, "no": null})
 			_marcar_na_grade(grade, p)
