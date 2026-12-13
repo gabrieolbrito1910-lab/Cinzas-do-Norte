@@ -2581,29 +2581,26 @@ func _testes_12_12_tarde(p, Wb, D) -> void:
 	print("\n--- 12/12 tarde: loot automático, cor do dano, single ---")
 	main.bot.desligar()
 	reviver(p)
-	# --- loot automático: premium recebe direto na mochila, sem saco
-	var sacos_antes := 0
-	for c in main.entidades.get_children():
-		if c.get_script() == main.LootBag:
-			sacos_antes += 1
+	# --- loot automático: premium recebe direto na mochila, sem saco (madeira: nada gasta nem compra sozinho)
+	var lugar: Vector2 = p.global_position + Vector2(400, 0)
+	var saco_em := func(pos: Vector2) -> bool:
+		for c in main.entidades.get_children():
+			if c.get_script() == main.LootBag and c.global_position.distance_to(pos) < 5.0 and c.itens.has("madeira"):
+				return true
+		return false
 	main.premium = true
 	main.auto_loot = true
-	var pocoes0 := int(p.mochila.get("pocao_vida", 0))
-	main.entregar_loot({"pocao_vida": 3}, p.global_position + Vector2(400, 0))
+	var madeira0 := int(p.mochila.get("madeira", 0))
+	reviver(p)   # no GitHub o boneco às vezes ainda estava morto aqui (morto não pega loot)
+	main.entregar_loot({"madeira": 3}, lugar)
 	await esperar(3)
-	var sacos := 0
-	for c in main.entidades.get_children():
-		if c.get_script() == main.LootBag:
-			sacos += 1
-	checar(int(p.mochila.get("pocao_vida", 0)) == pocoes0 + 3 and sacos == sacos_antes, "premium: loot vai direto para a mochila (sem saco)")
+	checar(int(p.mochila.get("madeira", 0)) == madeira0 + 3 and not saco_em.call(lugar), "premium: loot vai direto para a mochila (sem saco)")
 	main.auto_loot = false
-	main.entregar_loot({"pocao_vida": 3}, p.global_position + Vector2(400, 0))
+	var lugar2: Vector2 = lugar + Vector2(0, 37)
+	reviver(p)
+	main.entregar_loot({"madeira": 3}, lugar2)
 	await esperar(3)
-	sacos = 0
-	for c in main.entidades.get_children():
-		if c.get_script() == main.LootBag:
-			sacos += 1
-	checar(int(p.mochila.get("pocao_vida", 0)) == pocoes0 + 3 and sacos == sacos_antes + 1, "loot automático desligado: cai o saco no chão")
+	checar(int(p.mochila.get("madeira", 0)) == madeira0 + 3 and saco_em.call(lugar2), "loot automático desligado: cai o saco no chão")
 	main.auto_loot = true
 	main.premium = false
 	checar(not main.loot_direto(), "sem premium não tem loot automático")
