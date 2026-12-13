@@ -24,6 +24,14 @@ const CORES_IMPACTO := {"energia": "impacto_energia", "gelo": "impacto_gelo", "f
 
 
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_fisica(delta)
+	var d = main.diag if main else null
+	if d:
+		d.medir("projeteis", Time.get_ticks_usec() - t0)
+
+
+func _fisica(delta: float) -> void:
 	tempo += delta
 	var vel := float(VELOCIDADES.get(tipo, 470.0))
 	if hostil:

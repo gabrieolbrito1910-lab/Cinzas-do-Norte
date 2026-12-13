@@ -17,6 +17,7 @@ const CacaFora = preload("res://scripts/caca_fora.gd")
 const CacheMonstros = preload("res://scripts/cache_monstros.gd")
 const Visual = preload("res://scripts/visual.gd")
 const Efeito = preload("res://scripts/efeito.gd")
+const Diagnostico = preload("res://scripts/diagnostico.gd")
 
 const SEMENTE_MUNDO := 1910
 const ARQUIVO_SAVE := "user://save.json"
@@ -81,6 +82,7 @@ var pedir_vocacao := true        # os testes desligam para não pausar o jogo
 var t_rebrotar := 0.0
 var bot: Node
 var caca_fora: Node   # caça com o jogo minimizado (caca_fora.gd)
+var diag: Node        # diagnóstico de FPS e XP/h para o relatório (diagnostico.gd)
 var cache_monstros: Node
 var t_autosave := 60.0
 var t_economia := 0.0
@@ -150,6 +152,10 @@ func _ready() -> void:
 	caca_fora.name = "CacaFora"
 	caca_fora.main = self
 	add_child(caca_fora)
+	diag = Diagnostico.new()
+	diag.name = "Diagnostico"
+	diag.main = self
+	add_child(diag)
 
 	var camada := CanvasLayer.new()
 	camada.layer = 10
@@ -189,6 +195,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if player != null and player.estado != "morto":
 			salvar()
+		if diag:
+			diag.salvar()
 
 
 func _configurar_teclas() -> void:
@@ -886,6 +894,13 @@ func _acordar_inimigos(forcar: bool = false) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_passo(delta)
+	if diag:
+		diag.medir("main", Time.get_ticks_usec() - t0)
+
+
+func _passo(delta: float) -> void:
 	_acordar_inimigos()
 	_checar_portal_boss()
 	tempo_jogo += delta
@@ -2128,6 +2143,8 @@ func inimigo_morreu(e: Node2D) -> void:
 	var def: Dictionary = e.def   # já vem com vida/dano/XP do nível da hunt (enemy.configurar)
 	player.ganhar_xp(int(def["xp"]))
 	caca_fora.matou(e.tipo)
+	if diag:
+		diag.matou(e.tipo, int(def["xp"]))
 	_contar_task(e.tipo)
 	texto_flutuante("+%d XP" % int(def["xp"]), e.global_position + Vector2(0, -40), Color(0.6, 1, 0.6))
 	var itens := {}
@@ -2258,6 +2275,8 @@ func _saco_extra(pos: Vector2, id: String) -> void:
 
 func jogador_morreu() -> void:
 	var perda_xp := int(player.xp * Data.PERDA_XP_MORTE)
+	if diag:
+		diag.morreu(perda_xp)
 	var nivel_antes: int = player.nivel
 	player.xp -= perda_xp
 	player.nivel = Data.nivel_para_xp(player.xp)

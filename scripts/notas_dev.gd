@@ -9,6 +9,8 @@ extends PanelContainer
 const ARQUIVO := "user://notas_dev.json"
 const REPOSITORIO := "https://github.com/gabrieolbrito1910-lab/Cinzas-do-Norte"
 const ETIQUETA := "nota-dev"
+const ETIQUETA_DIAG := "diagnostico"
+const LIMITE_URL := 7000   # tamanho máximo do corpo já codificado no endereço
 
 var main: Node
 var notas: Array = []   # {texto, contexto, data, enviada}
@@ -40,7 +42,7 @@ func _ready() -> void:
 	titulo.add_theme_color_override("font_color", Color(0.5, 0.85, 1.0))
 	coluna.add_child(titulo)
 	var dica := Label.new()
-	dica.text = "Toque na caixa e use o microfone do teclado para falar. O lugar, o nível e a arma vão junto com a nota."
+	dica.text = "Toque na caixa e use o microfone do teclado para falar. O lugar, o nível, a arma e o FPS vão junto com a nota. O relatório de lag e de XP/h das hunts vai junto ao enviar."
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dica.add_theme_font_size_override("font_size", 14)
 	dica.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
@@ -113,18 +115,11 @@ func contexto() -> String:
 	var p: Node = main.player
 	var w: Node = main.world
 	var pos: Vector2 = p.global_position
-	var lugar: String = w.nome_regiao(pos)
-	if w.no_brasil(pos):
-		lugar += " (Pernambuco)"
-	elif w.na_ilha3(pos):
-		lugar += " (Ilha Gélida)"
-	elif w.na_ilha(pos):
-		lugar += " (andar 0)"
-	elif w.no_andar_cima(pos):
-		lugar += " (andar de cima)"
-	return "%s em (%d, %d) · nível %d · %s · vida %d/%d · versão %s" % [
+	var lugar: String = main.diag.lugar_de(pos) if main.diag else w.nome_regiao(pos)
+	var fps: int = main.diag.fps_agora() if main.diag else int(Engine.get_frames_per_second())
+	return "%s em (%d, %d) · nível %d · %s · vida %d/%d · %d FPS · versão %s" % [
 		lugar, int(pos.x), int(pos.y), p.nivel, Data.nome_item(p.arma_id()),
-		int(p.vida), int(p.vida_max()), ProjectSettings.get_setting("application/config/version", "?")]
+		int(p.vida), int(p.vida_max()), fps, ProjectSettings.get_setting("application/config/version", "?")]
 
 
 func adicionar_nota(texto: String) -> Dictionary:
@@ -156,7 +151,10 @@ func pendentes() -> Array:
 
 func _texto_pendentes() -> String:
 	var n := pendentes().size()
-	return "Nenhuma nota esperando envio." if n == 0 else "%d nota%s esperando envio." % [n, "" if n == 1 else "s"]
+	var txt := "Nenhuma nota esperando envio." if n == 0 else "%d nota%s esperando envio." % [n, "" if n == 1 else "s"]
+	if main and main.diag:
+		txt += " " + main.diag.resumo()
+	return txt
 
 
 ## Texto em Markdown com as notas (todas ou só as não enviadas).
@@ -168,20 +166,35 @@ func texto_markdown(so_pendentes: bool) -> String:
 
 
 ## Endereço do GitHub para abrir uma issue já preenchida com as notas pendentes.
+## Junta as notas pendentes e o relatório do diagnóstico (encolhe o relatório até caber no endereço).
 func url_github() -> String:
 	var lista_p := pendentes()
-	var titulo := "Notas do desenvolvedor — %s (%d)" % [Time.get_datetime_string_from_system(false, true).replace("T", " ").substr(0, 16), lista_p.size()]
-	var corpo := "Notas ditadas no jogo pelo microfone do desenvolvedor.\n\n" + texto_markdown(true)
-	if corpo.length() > 6000:
-		corpo = corpo.substr(0, 6000) + "\n\n(continua: use \"Copiar tudo\" para o resto)"
-	return "%s/issues/new?labels=%s&title=%s&body=%s" % [REPOSITORIO, ETIQUETA, titulo.uri_encode(), corpo.uri_encode()]
+	var data := Time.get_datetime_string_from_system(false, true).replace("T", " ").substr(0, 16)
+	var titulo := ("Notas do desenvolvedor — %s (%d)" % [data, lista_p.size()]) if not lista_p.is_empty() else "Diagnóstico — " + data
+	var notas_txt := ""
+	if not lista_p.is_empty():
+		notas_txt = "Notas ditadas no jogo pelo microfone do desenvolvedor.\n\n" + texto_markdown(true)
+		if notas_txt.length() > 4000:
+			notas_txt = notas_txt.substr(0, 4000) + "\n\n(continua: use \"Copiar tudo\" para o resto)"
+	var corpo := notas_txt
+	var etiquetas := ETIQUETA
+	if main and main.diag and main.diag.tem_dados():
+		etiquetas += "," + ETIQUETA_DIAG
+		for nivel in [[8, 15, 12], [5, 10, 8], [3, 8, 6], [2, 5, 4], [1, 3, 3], [0, 2, 2]]:
+			corpo = notas_txt + "\n\n" + main.diag.relatorio(nivel[0], nivel[1], nivel[2])
+			if corpo.uri_encode().length() <= LIMITE_URL:
+				break
+		if corpo.uri_encode().length() > LIMITE_URL:
+			corpo = notas_txt + "\n\n(relatório grande demais: use \"Copiar tudo\")"
+	return "%s/issues/new?labels=%s&title=%s&body=%s" % [REPOSITORIO, etiquetas, titulo.uri_encode(), corpo.uri_encode()]
 
 
 func enviar_github() -> void:
 	if caixa.text.strip_edges() != "":
 		salvar_nota_da_caixa()
-	if pendentes().is_empty():
-		aviso.text = "Não há notas novas para enviar."
+	var tem_diag: bool = main != null and main.diag != null and main.diag.tem_dados()
+	if pendentes().is_empty() and not tem_diag:
+		aviso.text = "Não há notas novas nem relatório para enviar."
 		return
 	var erro := OS.shell_open(url_github())
 	if erro != OK:
@@ -190,14 +203,19 @@ func enviar_github() -> void:
 	for n in notas:
 		n["enviada"] = true
 	salvar_arquivo()
-	aviso.text = "O GitHub abriu com as notas: confira e toque em \"Submit new issue\"."
+	if tem_diag:
+		main.diag.zerar()
+	aviso.text = "O GitHub abriu com as notas e o relatório: confira e toque em \"Submit new issue\"."
 	_atualizar_lista()
 
 
 func copiar_tudo() -> void:
 	if caixa.text.strip_edges() != "":
 		salvar_nota_da_caixa()
-	DisplayServer.clipboard_set(texto_markdown(false))
+	var texto := texto_markdown(false)
+	if main and main.diag and main.diag.tem_dados():
+		texto += "\n\n" + main.diag.relatorio(40, 40, 30)
+	DisplayServer.clipboard_set(texto)
 	aviso.text = "Copiei %d nota%s. É só colar no chat." % [notas.size(), "" if notas.size() == 1 else "s"]
 
 

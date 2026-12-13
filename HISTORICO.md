@@ -6,6 +6,29 @@ O que ainda falta fazer fica em `PENDENCIAS.md`; como trabalhar no código fica 
 
 ---
 
+## 12/12 noite (2) — fôlego do mago, relatório de lag e de XP/h, bot mais leve
+**Pedido:** "o mago tá ficando sem fôlego" no single (só o mago; se fosse com todos, pôr regeneração de fôlego no set dourado).
+Lag de 5–10 FPS jogando: "você precisava de informações para saber por que tá tendo esse lag"; e se as taxas de XP das hunts
+chegam até mim: "dá para desenvolver alguma coisa dentro do jogo para gerar dados?"
+
+**Feito:**
+- Fôlego: as calças douradas do guerreiro e do arqueiro tinham roubo de fôlego (1%) e a do mago não. Calça do Sol Eterno +1% e
+  Calça do Abismo (mítica) +1,5% (as forjadas também). Medido Pisadeira, mago 614 single, set dourado, 400 s: tempo parado
+  esperando fôlego 18 s (5%, e crescia com o tempo) → 0 s; XP/h igual (~311–321 kk/h). Arqueiro já era 0%.
+- Diagnóstico no jogo (`scripts/diagnostico.gd`): mede o FPS de segundo em segundo. Abaixo de 25 FPS guarda uma foto do momento
+  (lugar, monstros acordados/na tela/perto, projéteis, efeitos, textos, chamadas de desenho, nós, pares de física, memória, bot e
+  grupo, e quantos ms cada parte do código gastou: inimigos, bot, jogador, projéteis, hud, mundo, main). Guarda também o FPS médio
+  por lugar e cada hunt (lugar, vocação/modo, bot, nível, minutos, XP/h, abates/min, % sem bicho perto, mortes, poções/h).
+  Fica salvo no celular e vai junto com as notas do microfone no "Enviar ao GitHub" (etiqueta `diagnostico` além da `nota-dev`);
+  sem nota, o botão manda só o relatório. Cada nota agora leva o FPS dos últimos 10 s e o estado certo (antes todo o Brasil dizia "Pernambuco").
+- O próprio relatório achou um lag: o bot varria os ~2200 monstros do mapa 7 vezes por passo de física e os ~2200 spawns quando não
+  tinha monstro perto. Agora guarda só os monstros a até 2200 px (refaz a cada 0,15 s) e os spawns da área (a cada 5 s).
+  Medido no PC (xvfb, mula, guerreiro 614 lurando): bot 220–234 ms por segundo → 52–61 ms. XP/h igual.
+- Testes novos (fôlego do mago, quedas de FPS, hunts, tamanho do endereço, salvar): todos passaram.
+
+**Decisões minhas:** o relatório não sai sozinho do celular (precisaria pôr uma senha do GitHub dentro do APK): vai pelo mesmo
+botão das notas. Queda = abaixo de 25 FPS; os 15 s depois de abrir/voltar ao jogo não contam.
+
 ## 12/12 noite — hunt um por um mais junta, Pisadeira a melhor
 **Pedido:** "Coloque mais junto e diminua um pouco o dano, o que importa é que a exp hora tem que bater. Pisadeira tem que ser a melhor
 hunt single sem justificativas."

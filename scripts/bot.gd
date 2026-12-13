@@ -134,11 +134,43 @@ func proximo_lurar() -> void:
 	t_juntando = 0.0
 
 
+## Monstros perto do jogador (12/12 noite: o bot varria os ~2200 monstros do mapa 7 vezes por passo de física
+## e gastava ~220 ms por segundo no PC, mesmo sem monstro perto). Agora uma varredura a cada 0,15 s guarda só
+## os que estão a até RAIO_CANDIDATOS (todas as buscas do bot são a até 1400 px do jogador).
+const RAIO_CANDIDATOS := 2200.0
+var _candidatos: Array = []
+var _t_candidatos := -1000000
+var _pos_candidatos := Vector2.INF
+var _n_grupo := -1
+
+
+func _inimigos() -> Array:
+	var p: Node = main.player
+	var agora := Time.get_ticks_msec()
+	var n_grupo := get_tree().get_node_count_in_group("inimigos")
+	if agora - _t_candidatos > 150 or n_grupo != _n_grupo or p.global_position.distance_squared_to(_pos_candidatos) > 300.0 * 300.0:
+		_t_candidatos = agora
+		_n_grupo = n_grupo
+		_pos_candidatos = p.global_position
+		_candidatos.clear()
+		var r2 := RAIO_CANDIDATOS * RAIO_CANDIDATOS
+		for e in get_tree().get_nodes_in_group("inimigos"):
+			if e.global_position.distance_squared_to(_pos_candidatos) < r2:
+				_candidatos.append(e)
+		return _candidatos
+	# algum morreu/sumiu desde a varredura: tira da lista
+	for e in _candidatos:
+		if not is_instance_valid(e):
+			_candidatos = _candidatos.filter(func(x): return is_instance_valid(x))
+			break
+	return _candidatos
+
+
 ## Quantos monstros estão atrás do jogador (perseguindo/atacando, perto).
 func tamanho_grupo() -> int:
 	var p: Node = main.player
 	var n := 0
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if not e.visible or (e.eh_chefe and not _boss_da_arena(e)) or e.estado in ["parado", "voltar"]:
 			continue
 		if e.global_position.distance_to(p.global_position) < RAIO_GRUPO:
@@ -164,6 +196,14 @@ func alternar() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_passo_bot(delta)
+	var d = main.diag if main else null
+	if d:
+		d.medir("bot", Time.get_ticks_usec() - t0)
+
+
+func _passo_bot(delta: float) -> void:
 	if not ativo:
 		return
 	var p: Node = main.player
@@ -352,7 +392,7 @@ func _ritmo_do_grupo(p: Node) -> float:
 ## Monstros acordados (perseguindo/atacando) até `raio` do jogador.
 func _perseguidores(p: Node, raio: float) -> Array:
 	var lista: Array = []
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if not e.visible or (e.eh_chefe and not _boss_da_arena(e)) or e.is_queued_for_deletion() or e.estado in ["parado", "voltar"]:
 			continue
 		if e.global_position.distance_to(p.global_position) < raio:
@@ -439,7 +479,7 @@ func _mover_de_longe(p: Node, delta: float, alcance: float) -> Vector2:
 func _saida_do_cerco(p: Node) -> Vector2:
 	var angulos: Array = []
 	var soma := Vector2.ZERO
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if not e.visible or e.estado in ["parado", "voltar"]:
 			continue
 		var ate: Vector2 = e.global_position - p.global_position
@@ -561,7 +601,7 @@ func _morre_com_magia(p: Node) -> bool:
 	var cfg: Dictionary = p.MAGIAS[lista[0]]
 	var raio := float(cfg.get("area", cfg.get("alcance", 90.0)))
 	var estimado := float(p.rolar_dano_medio()) * float(cfg.get("mult", 1.0)) * 0.8
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if e.visible and not e.eh_chefe and e.vida > 0.0 and e.vida <= estimado and e.global_position.distance_to(p.global_position) < raio:
 			return true
 	return false
@@ -598,7 +638,7 @@ func _escolher_alvo() -> Node2D:
 	var p: Node = main.player
 	var melhor: Node2D = null
 	var melhor_d := RAIO_BUSCA
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if (e.eh_chefe and not _boss_da_arena(e)) or e.is_queued_for_deletion():
 			continue
 		if _boss_da_arena(e):
@@ -615,17 +655,39 @@ func _escolher_alvo() -> Node2D:
 	return melhor
 
 
+## Spawns com a casa dentro da área de caça (12/12 noite: varrer os ~2200 spawns com nome_regiao a cada
+## passo pesava ~125 ms por segundo com o bot sem monstro perto). Refaz quando a área muda ou a cada 5 s.
+var _spawns_area: Array = []
+var _chave_spawns := ""
+var _t_spawns := -1000000
+
+
+func _spawns_da_area() -> Array:
+	var chave := "%s|%s|%s|%s|%d" % [centro, raio_area, regiao, mesmo_bioma, main.spawns.size()]
+	var agora := Time.get_ticks_msec()
+	if chave != _chave_spawns or agora - _t_spawns > 5000:
+		_chave_spawns = chave
+		_t_spawns = agora
+		_spawns_area.clear()
+		for s in main.spawns:
+			var no = s["no"]
+			var casa: Vector2 = no.casa if no != null and is_instance_valid(no) else s["pos"]
+			if na_area(casa):
+				_spawns_area.append(s)
+	return _spawns_area
+
+
 ## Posição do monstro vivo mais perto do jogador cuja casa fica dentro da área de caça.
 func _proximo_da_area() -> Vector2:
 	var p: Node = main.player
 	var melhor := Vector2.INF
 	var melhor_d := INF
-	for s in main.spawns:
+	for s in _spawns_da_area():
 		var no = s["no"]
 		if no == null or not is_instance_valid(no) or no.eh_chefe:
 			continue
 		var casa: Vector2 = no.casa
-		if not na_area(casa) or ignorados.has(no.get_instance_id()):
+		if ignorados.has(no.get_instance_id()):
 			continue
 		var d: float = casa.distance_to(p.global_position)
 		if d < melhor_d:
@@ -639,7 +701,7 @@ func _proximo_quieto(max_d: float = 1400.0) -> Node2D:
 	var p: Node = main.player
 	var melhor: Node2D = null
 	var melhor_d := max_d
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if e.eh_chefe or e.is_queued_for_deletion() or e.estado != "parado":
 			continue
 		if not na_area(e.global_position) or ignorados.has(e.get_instance_id()):
@@ -667,7 +729,7 @@ func _loot_proximo(raio: float) -> Node2D:
 
 
 func _monstro_encostado(p: Node, raio: float) -> bool:
-	for e in get_tree().get_nodes_in_group("inimigos"):
+	for e in _inimigos():
 		if e.visible and e.estado != "parado" and e.global_position.distance_to(p.global_position) < raio + float(e.raio):
 			return true
 	return false

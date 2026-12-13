@@ -120,6 +120,8 @@ func pegou(id: String, qtd: int) -> void:
 
 
 func gastou(id: String, qtd: int = 1) -> void:
+	if main and main.diag:
+		main.diag.gastou(id, qtd)
 	if _contando():
 		gastos[id] = int(gastos.get(id, 0)) + qtd
 

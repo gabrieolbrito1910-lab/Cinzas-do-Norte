@@ -2,14 +2,18 @@
 
 Lista do que o dono pediu e das ideias abertas. Itens feitos ficam marcados até a rodada seguinte.
 
-## Feito (12/12, tarde)
-- [x] FPS nas mulas: pedaços do mapa e botões do HUD em textura pronta (915 → ~400 chamadas de desenho na horda).
-- [x] Loot automático para premium (direto na mochila).
-- [x] Cor do número de dano por elemento.
-- [x] Single +45%; bot do mago bate em monstro de longe.
-- [x] Hunt um por um cheia e mais junta; single +20%; Pisadeira a melhor hunt um por um (mago 270 kk/h, arqueiro 207).
+## Feito (12/12, noite)
+- [x] Fôlego do mago no single: roubo de fôlego na calça do Sol Eterno e do Abismo.
+- [x] Relatório de lag (FPS por lugar e quedas com foto) e de XP/h das hunts, enviado junto com as notas do microfone.
+- [x] Bot 4x mais leve (não varre mais o mapa inteiro a cada passo).
 
 ## A fazer
+- [ ] **Dono:** jogar normalmente e, depois de uma hunt com lag, tocar no microfone → "Enviar ao GitHub". Na próxima rodada, ler a
+  issue com a etiqueta `diagnostico` e atacar o que a foto mostrar (parte do código com mais ms/s, chamadas de desenho, monstros).
+- [ ] O bot ainda gasta ~55 ms/s no PC (era ~225): `na_area` chama `world.nome_regiao` para cada monstro perto; dá para guardar.
+- [ ] O jogo tem ~24.700 nós e ~10.800 pares de física (medido no relatório): ver se dá para cortar (arbustos/fogueiras com `_process`, colisões).
+- [ ] Fôlego em geral: o fôlego só volta 0,7 s depois do último ataque, e o cajado ataca a cada 0,45 s; sem roubo de fôlego, quem
+  ataca sem parar nunca recupera. Hoje só os sets dourado/mítico têm roubo. Ver se o dono quer mudar isso para todos.
 - [ ] Ver no celular o FPS nas mulas depois das texturas prontas (meta: bem acima de 7). Se ainda pesar: magias do mago em área e números
   flutuantes (máx. 40) são os próximos; a física tem ~9800 pares de colisão em todo lugar (ver se dá para cortar).
 - [ ] Ver se a memória aguenta as 10 texturas de pedaço (~5,6 MB cada) em celular fraco; dá para baixar `world.MAX_CACHE` ou `RES_CACHE`.

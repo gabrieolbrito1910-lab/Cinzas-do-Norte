@@ -35,6 +35,7 @@ func esperar(quadros: int) -> void:
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://notas_dev.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://diagnostico.json"))
 	main = load("res://scenes/main.tscn").instantiate()
 	main.pedir_vocacao = false
 	root.add_child(main)
@@ -1605,6 +1606,7 @@ func _rodar() -> void:
 	await _testes_casa_caca(p, Wb, D)
 	await _testes_12_12(p, Wb, D)
 	await _testes_12_12_tarde(p, Wb, D)
+	await _testes_diagnostico(p, Wb, D)
 
 	print("\nRESULTADO: %s (%d falhas)" % ["PASSOU" if falhas == 0 else "FALHOU", falhas])
 	quit(1 if falhas > 0 else 0)
@@ -2659,3 +2661,71 @@ func _testes_12_12_tarde(p, Wb, D) -> void:
 			n_pisa += 1
 	checar(n_saci >= 35 and n_pisa >= 50 and n_pisa > n_saci, "hunt um por um cheia, Pisadeira a mais cheia (Saci %d, Pisadeira %d)" % [n_saci, n_pisa])
 	checar(main.tempo_renascer("saci") <= 120.0, "Saci volta em até 2 minutos")
+
+
+func _testes_diagnostico(p, Wb, D) -> void:
+	print("\n--- 12/12 noite: fôlego do mago e diagnóstico ---")
+	main.bot.desligar()
+	reviver(p)
+	# fôlego: a calça do mago (dourada e mítica) rouba fôlego como as do guerreiro e do arqueiro
+	checar(float(D.ITENS["calca_sol"].get("roubo_folego", 0.0)) >= 0.01 and float(D.ITENS["calca_abismo"].get("roubo_folego", 0.0)) >= 0.015,
+		"calça do Sol Eterno e do Abismo roubam fôlego")
+	checar(float(D.ITENS["calca_sol#3"].get("roubo_folego", 0.0)) >= 0.01, "a calça forjada continua roubando fôlego")
+	var diag = main.diag
+	checar(diag != null, "diagnóstico ligado no jogo")
+	diag.zerar()
+	diag.sessao = {}
+	diag.tempos.clear()
+	diag.aquecendo = 0.0
+	# um segundo lento vira episódio com a foto do momento
+	diag.quadros = 6
+	diag.pior_quadro = 0.31
+	diag.medir("inimigos", 120000)
+	diag._fechar_segundo(1.0)
+	for i in 3:
+		diag.quadros = 60
+		diag._fechar_segundo(1.0)
+	checar(diag.episodios.size() == 1 and int(diag.episodios[0]["foto"]["pior_ms"]) == 310
+		and float(diag.episodios[0]["foto"]["ms_partes"]["inimigos"]) == 120.0, "FPS baixo vira uma queda com a foto do momento")
+	diag.quadros = 8
+	diag._fechar_segundo(5.0)
+	checar(diag.episodios.size() == 1, "buraco grande (app minimizado) não conta como lag")
+	checar(diag.aquecendo > 0.0, "volta do minimizado: espera o jogo assentar antes de medir")
+	diag.aquecendo = 0.0
+	var lugar: String = diag.lugar_de(p.global_position)
+	checar(diag.por_regiao.has(lugar) and int(diag.por_regiao[lugar]["ruins"]) == 1, "FPS por lugar guarda os segundos ruins")
+	# hunt: abates viram sessão com XP/h
+	for i in 70:
+		if i % 5 == 0:
+			diag.matou("lobo", 1000)
+		diag.quadros = 60
+		diag._fechar_segundo(1.0)
+	diag.gastou("pocao_vida", 2)
+	diag._fechar_sessao()
+	print("    sessões: ", diag.sessoes, " episodios: ", diag.episodios.size())
+	checar(diag.sessoes.size() == 1 and int(diag.sessoes[0]["abates"]) == 14 and int(diag.sessoes[0]["xp"]) == 14000
+		and int(diag.sessoes[0]["gastos"].get("pocao_vida", 0)) == 2, "abates viram uma sessão de hunt (14 abates, 14 mil XP)")
+	var txt: String = diag.relatorio()
+	checar(txt.contains("### FPS por lugar") and txt.contains("### Quedas de FPS") and txt.contains("### Hunts") and txt.contains("inimigos 120"),
+		"relatório tem FPS por lugar, quedas e hunts")
+	# muitas quedas: o endereço do GitHub ainda cabe
+	for i in 40:
+		diag.quadros = 5 + i % 10
+		diag._fechar_segundo(1.0)
+		for k in 3:
+			diag.quadros = 60
+			diag._fechar_segundo(1.0)
+	checar(diag.episodios.size() <= diag.MAX_EPISODIOS, "guarda no máximo %d quedas" % diag.MAX_EPISODIOS)
+	var notas = main.hud.notas_dev
+	var url: String = notas.url_github()
+	var corpo := url.substr(url.find("&body=") + 6)
+	checar(url.contains("diagnostico") and corpo.length() <= notas.LIMITE_URL and corpo.uri_decode().contains("Quedas de FPS"),
+		"relatório vai junto no GitHub e cabe no endereço (%d)" % corpo.length())
+	checar(notas.contexto().contains("FPS"), "nota do microfone leva o FPS")
+	diag.salvar()
+	var outro = load("res://scripts/diagnostico.gd").new()
+	outro.carregar()
+	checar(outro.sessoes.size() == 1 and outro.episodios.size() == diag.episodios.size(), "relatório fica salvo no aparelho")
+	outro.free()
+	diag.zerar()
+	checar(not diag.tem_dados() or diag.por_regiao.is_empty(), "depois de enviar começa do zero")

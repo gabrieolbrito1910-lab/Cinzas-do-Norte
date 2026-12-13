@@ -118,6 +118,14 @@ func reiniciar() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_fisica(delta)
+	var d = main.diag if main else null
+	if d:
+		d.medir("inimigos", Time.get_ticks_usec() - t0)
+
+
+func _fisica(delta: float) -> void:
 	var jogador: Node2D = main.player
 	var ate_jogador: Vector2 = jogador.global_position - global_position
 	var dist := ate_jogador.length()

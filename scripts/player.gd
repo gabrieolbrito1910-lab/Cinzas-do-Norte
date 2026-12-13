@@ -633,6 +633,14 @@ func custo_ataque() -> float:
 # ---------- ciclo ----------
 
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_fisica(delta)
+	var d = main.diag if main else null
+	if d:
+		d.medir("jogador", Time.get_ticks_usec() - t0)
+
+
+func _fisica(delta: float) -> void:
 	tempo += delta
 	if estado == "morto":
 		velocity = Vector2.ZERO

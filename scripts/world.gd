@@ -1581,6 +1581,14 @@ var _mat_premult: CanvasItemMaterial
 
 
 func _process(_delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_passo_mundo()
+	var d = get_parent().get("diag") if get_parent() else null
+	if d:
+		d.medir("mundo", Time.get_ticks_usec() - t0)
+
+
+func _passo_mundo() -> void:
 	if not cache_ligado or nos_pedaco.is_empty():
 		return
 	if DisplayServer.get_name() == "headless":

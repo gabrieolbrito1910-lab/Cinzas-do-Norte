@@ -316,6 +316,14 @@ func mensagem(texto: String, cor: Color = Color(0.92, 0.92, 0.9)) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_passo_hud(delta)
+	var d = main.diag if main else null
+	if d:
+		d.medir("hud", Time.get_ticks_usec() - t0)
+
+
+func _passo_hud(delta: float) -> void:
 	var tela := get_viewport_rect().size
 	if size != tela:
 		position = Vector2.ZERO
@@ -2920,6 +2928,14 @@ func _botoes_no_quadro() -> void:
 
 
 func _draw() -> void:
+	var t0 := Time.get_ticks_usec()
+	_desenhar_hud()
+	var d = main.diag if main else null
+	if d:
+		d.medir("hud_desenho", Time.get_ticks_usec() - t0)
+
+
+func _desenhar_hud() -> void:
 	if main == null or main.player == null:
 		return
 	_adiando = true

@@ -77,6 +77,14 @@
   Meça SEMPRE com teste longo (≥ 480 s): no começo a hunt está cheia e o XP/h engana. `hunt_nivel.gd` mostra abates por tipo e o tempo sem bicho.
   Bot de longe contra monstro que também atira de longe: vai para perto e usa o alcance da magia (`bot._alcance_magia`), não foge.
   `tests/hunt_nivel.gd -- monstro voc nivel nivel_hunt segundos x lurar bater skill modo ouro` (o 6º argumento não é usado).
+- Diagnóstico (12/12 noite): `scripts/diagnostico.gd` (`main.diag`). FPS por segundo, quedas < `FPS_RUIM` com foto (`foto()`),
+  FPS por lugar, sessões de hunt (`matou`/`morreu`/`gastou`). Tempo por parte: `diag.medir(parte, us)`; os `_physics_process`/`_process`/`_draw`
+  de enemy, bot, player, projectile, hud, world e main viraram um invólucro que chama `_fisica`/`_passo*`/`_desenhar_hud` e mede.
+  Salvo em `user://diagnostico.json`; `relatorio(ep, sess, lug)` vai no `notas_dev.url_github()` (etiquetas `nota-dev,diagnostico`, corpo
+  codificado ≤ `LIMITE_URL` 7000) e é zerado depois de enviar. Ver no PC: `RELATORIO=1 xvfb-run godot --rendering-driver opengl3 -s res://tests/hunt_nivel.gd -- ...`.
+  No começo da sessão, as issues `nota-dev` podem trazer o relatório: leia as quedas (ms/s por parte) antes de mexer em desempenho.
+- Bot: `bot._inimigos()` (monstros a até `RAIO_CANDIDATOS` 2200 px, refeito a cada 0,15 s, quando o grupo muda de tamanho ou o jogador anda 300 px)
+  e `_spawns_da_area()` (a cada 5 s ou quando a área muda). Não volte a varrer `get_nodes_in_group("inimigos")` nem `main.spawns` a cada passo.
 - Crítico em área: `main.dano_area` sorteia uma vez e passa `critico_golpe` para `enemy.receber_dano`.
 - Regra de spawn (dono, 10/12): corpo a corpo e de longe nunca no mesmo ambiente. Os de longe a `main.FOLGA_DISTANCIA` (600) da divisa,
   os corpo a corpo a `FOLGA_PERTO` (300). Teste: "corpo a corpo e de longe a mais de 600 px".

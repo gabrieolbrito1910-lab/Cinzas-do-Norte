@@ -56,6 +56,7 @@ func _rodar() -> void:
 	var pocoes0: int = int(p.mochila["pocao_vida"])
 	var t := 0.0
 	var sem_bicho := 0.0
+	var sem_folego := 0.0
 	while t < segundos:
 		await physics_frame
 		t += 1.0 / 60.0
@@ -69,10 +70,13 @@ func _rodar() -> void:
 				break
 		if not tem_perto:
 			sem_bicho += 1.0 / 60.0
+		if p.stamina < p.custo_ataque() or main.bot.recarregando:
+			sem_folego += 1.0 / 60.0
 		if p.estado == "morto":
 			mortes += 1
 			break
 	var xp_h := float(p.xp - xp0) / t * 3600.0
+	print("tempo sem fôlego (esperando recarregar): %.0f s (%.0f%%)" % [sem_folego, sem_folego / t * 100.0])
 	print("tempo sem %s a 700 px: %.0f s de %.0f s (%.0f%%)" % [tipo, sem_bicho, t, sem_bicho / t * 100.0])
 	var outros := {}
 	for k in main.tasks.keys():
@@ -83,5 +87,8 @@ func _rodar() -> void:
 	print("abates=%d (%.1f por minuto)  xp por abate=%d" % [main.abates_total(tipo) - abates0, float(main.abates_total(tipo) - abates0) / t * 60.0, (p.xp - xp0) / maxi(1, main.abates_total(tipo) - abates0)])
 	if mortes > 0:
 		print("morreu em %.0f s" % t)
+	if OS.get_environment("RELATORIO") != "":
+		main.diag._fechar_sessao()
+		print(main.diag.relatorio())
 	print("RESULTADO %s %s nível %d hunt %s: %.1f kk XP/h em %.0f s, mortes %d, poções %d" % [tipo, voc, nivel, root.get_node("Data").NIVEIS_HUNT[nh]["nome"], xp_h / 1000000.0, t, mortes, pocoes0 - int(p.mochila.get("pocao_vida", 0))])
 	quit()
